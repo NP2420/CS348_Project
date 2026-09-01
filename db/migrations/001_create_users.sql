@@ -1,0 +1,14 @@
+-- CREATE TABLE forms (
+--     form_id SERIAL PRIMARY KEY,
+--     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+--     title TEXT NOT NULL,
+--     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+-- );
+
+CREATE TABLE users (
+    user_id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
