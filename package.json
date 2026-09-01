@@ -1,0 +1,21 @@
+{
+  "name": "forms",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run typecheck && npm run format:check"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.6"
+  },
+  "dependencies": {
+    "zod": "^4.5.4"
+  }
+}

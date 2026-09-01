@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: forms-postgres
+    environment:
+      POSTGRES_USER: forms_user
+      POSTGRES_PASSWORD: forms_password
+      POSTGRES_DB: forms
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/01_init.sql:/docker-entrypoint-initdb.d/01_init.sql
+      - ./db/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forms_user -d forms"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      
+
+volumes:
+  postgres_data:
