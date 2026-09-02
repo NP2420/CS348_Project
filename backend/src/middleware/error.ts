@@ -1,39 +1,87 @@
-/**
- * PURPOSE:
- *   Provides centralized error-handling middleware for converting errors
- *   raised throughout the backend into consistent HTTP responses.
- *
- * RESPONSIBILITIES:
- *   - Catch errors propagated through the Express request pipeline.
- *   - Map known application errors to appropriate HTTP status codes.
- *   - Return errors using a consistent API response format.
- *   - Handle unexpected errors as internal server errors.
- *   - Log unexpected errors for server-side diagnosis.
- *
- * ARCHITECTURAL ROLE:
- *   HTTP middleware. This module acts as the boundary between the backend's
- *   internal error model and its external HTTP API.
- *
- * REQUIREMENTS:
- *   - Known application errors must map to their appropriate HTTP status.
- *   - Unexpected errors must result in an HTTP 500 response.
- *   - Error responses must follow a consistent structure.
- *   - Internal implementation details must not be exposed to clients.
- *
- * CONSTRAINTS:
- *   - Must not contain business logic.
- *   - Must not perform database operations.
- *   - Must not define application error types.
- *   - Must not duplicate error-handling logic across routes.
- *
- * DEPENDENCIES:
- *   - Express error-handling middleware interfaces.
- *   - Application error types from lib/errors.ts.
- *   - Logger from lib/logger.ts.
- *
- * NOTES:
- *   lib/errors.ts defines the application's error vocabulary, while this
- *   middleware determines how those errors are represented as HTTP responses.
- *   Unexpected errors should be logged while returning only a safe,
- *   generic response to the client.
- */
+import type { NextFunction, Request, Response } from "express";
+import { z, ZodError } from "zod";
+
+import { AppError, NotFoundError } from "../lib/errors.js";
+import { logger } from "../lib/logger.js";
+
+type ErrorBody = {
+    error: {
+        code: string;
+        message: string;
+        details?: unknown;
+        requestId?: string;
+    };
+};
+
+// 404: Unmatched routes. Mount after all other routes.
+export function notFoundHandler(req: Request, _res: Response, next: NextFunction): void {
+    next(new NotFoundError(`No route for ${req.method} ${req.path}`));
+}
+
+// Convert application and unexpected errors into HTTP responses
+export function errorHandler(
+    error: unknown,
+    req: Request,
+    res: Response,
+    next: NextFunction
+): void {
+    // Let Express handle errors if response already started
+    if (res.headersSent) {
+        next(error);
+        return;
+    }
+
+    const requestId = req.id;
+
+    // 400: Handle request validation errors
+    if (error instanceof ZodError) {
+        logger.warn({ err: error, requestId }, "Request validation failed");
+
+        const body: ErrorBody = {
+            error: {
+                code: "VALIDATION_ERROR",
+                message: "Invalid request",
+                details: z.flattenError(error),
+                ...(requestId !== undefined && { requestId }),
+            },
+        };
+
+        res.status(400).json(body);
+        return;
+    }
+
+    // Handle known app errors
+    if (error instanceof AppError) {
+        const level = error.status >= 500 ? "error" : "warn";
+        logger[level]({ err: error, requestId }, error.message);
+
+        const body: ErrorBody = {
+            error: {
+                code: error.code,
+                message: error.expose
+                    ? error.message
+                    : "An internal error occurred",
+                details: error.expose
+                    ? error.details
+                    : undefined,
+                ...(requestId !== undefined && { requestId }),
+            },
+        };
+
+        res.status(error.status).json(body);
+        return;
+    }
+
+    // 500: Handle unknown errors
+    logger.error({ err: error, requestId }, "Unhandled error");
+
+    const body: ErrorBody = {
+        error: {
+            code: "INTERNAL_ERROR",
+            message: "An internal error occurred",
+            ...(requestId !== undefined && { requestId }),
+        },
+    };
+
+    res.status(500).json(body);
+}

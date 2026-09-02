@@ -1,37 +1,94 @@
-/**
- * PURPOSE:
- *   Defines standardized application error types used throughout the backend
- *   to represent expected failure conditions.
- *
- * RESPONSIBILITIES:
- *   - Define the base application error type.
- *   - Define standardized errors for common application failure conditions.
- *   - Provide structured information that error-handling middleware can use
- *     to determine the appropriate HTTP response.
- *
- * ARCHITECTURAL ROLE:
- *   Shared backend primitive. This module provides a common error vocabulary
- *   that can be used by routes, services, and repositories without coupling
- *   those layers to HTTP response handling.
- *
- * REQUIREMENTS:
- *   - Application errors must contain a stable error code.
- *   - Errors must preserve a human-readable message.
- *   - Errors may optionally contain additional structured details.
- *   - Error types must be distinguishable from unexpected JavaScript errors.
- *
- * CONSTRAINTS:
- *   - Must not send HTTP responses.
- *   - Must not import Express request or response types.
- *   - Must not contain business logic.
- *   - Must not perform database operations.
- *   - Must not determine HTTP response formatting.
- *
- * DEPENDENCIES:
- *   - None.
- *
- * NOTES:
- *   Error handling is intentionally split into two responsibilities:
- *   this module defines application-level errors, while error middleware
- *   translates those errors into HTTP responses.
+export abstract class AppError extends Error {
+    abstract readonly status: number;
+    abstract readonly code: string;
+
+    /* Whether `message` may be shown to the client. */
+    readonly expose: boolean = true;
+
+    constructor(
+        message: string,
+        public readonly details?: unknown
+    ) {
+        super(message);
+        this.name = new.target.name;
+
+        Object.setPrototypeOf(this, new.target.prototype);
+        Error.captureStackTrace(this, new.target);
+    }
+}
+
+/* 400: the request was malformed or failed validation. */
+export class ValidationError extends AppError {
+    readonly status = 400;
+    readonly code = "VALIDATION_ERROR";
+
+    constructor(message = "Invalid request", details?: unknown) {
+        super(message, details);
+    }
+}
+
+/* 401: the caller is not authenticated, or credentials were wrong. */
+export class UnauthorizedError extends AppError {
+    readonly status = 401;
+    readonly code = "UNAUTHORIZED";
+
+    constructor(message = "Unauthorized", details?: unknown) {
+        super(message, details);
+    }
+}
+
+/*
+ * 403: the caller is authenticated but not permitted.
  */
+export class ForbiddenError extends AppError {
+    readonly status = 403;
+    readonly code = "FORBIDDEN";
+
+    constructor(message = "Forbidden", details?: unknown) {
+        super(message, details);
+    }
+}
+
+/* 404: no such resource, or none visible to this caller. */
+export class NotFoundError extends AppError {
+    readonly status = 404;
+    readonly code = "NOT_FOUND";
+
+    constructor(message = "Resource not found", details?: unknown) {
+        super(message, details);
+    }
+}
+
+/* 409: the request conflicts with current state (usually a uniqueness rule). */
+export class ConflictError extends AppError {
+    readonly status = 409;
+    readonly code = "CONFLICT";
+
+    constructor(message = "Resource conflict", details?: unknown) {
+        super(message, details);
+    }
+}
+
+/* 429: rate limit exceeded for requests. */
+export class TooManyRequestsError extends AppError {
+    readonly status = 429;
+    readonly code = "RATE_LIMIT_EXCEEDED";
+
+    constructor(
+        message = "Too many requests. Please try again later.",
+        details?: unknown
+    ) {
+        super(message, details);
+    }
+}
+
+/* 500: an unexpected failure. Its message is never sent to the client. */
+export class InternalError extends AppError {
+    readonly status = 500;
+    readonly code = "INTERNAL_ERROR";
+    readonly expose = false;
+
+    constructor(message = "An internal error occurred", details?: unknown) {
+        super(message, details);
+    }
+}

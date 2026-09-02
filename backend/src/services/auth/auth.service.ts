@@ -1,50 +1,125 @@
-/**
- * PURPOSE:
- *   Implements the application's authentication workflows, including user
- *   registration, login, logout, and session management.
- *
- * RESPONSIBILITIES:
- *   - Register new users after validating the required account information.
- *   - Authenticate users by verifying their credentials.
- *   - Create and invalidate authentication sessions.
- *   - Coordinate user and session repositories as part of authentication
- *     workflows.
- *   - Return the authenticated user's identity and session information needed
- *     by the HTTP layer.
- *
- * ARCHITECTURAL ROLE:
- *   Application service. This module coordinates authentication workflows
- *   between the HTTP layer and the data-access layer. It defines what should
- *   happen during authentication without handling HTTP requests or directly
- *   performing database queries.
- *
- * REQUIREMENTS:
- *   - User credentials must be validated before authentication succeeds.
- *   - Passwords must be securely hashed and verified; plaintext passwords
- *     must never be stored.
- *   - Successful authentication must create a valid authentication session.
- *   - Invalid credentials must not reveal whether a specific account exists.
- *   - Logout must invalidate the relevant authentication session.
- *   - Authentication workflows must use the appropriate repositories rather
- *     than accessing the database directly.
- *
- * CONSTRAINTS:
- *   - Must not depend on Express request or response objects.
- *   - Must not contain HTTP status codes or response formatting.
- *   - Must not contain raw SQL or directly access PostgreSQL.
- *   - Must not implement resource-specific authorization rules.
- *   - Must not expose passwords, password hashes, session secrets, or other
- *     sensitive authentication data to callers.
- *
- * DEPENDENCIES:
- *   - User repository for user account persistence and lookup.
- *   - Session repository for authentication session persistence.
- *   - Password hashing and verification mechanism.
- *   - Application error types from lib/errors.ts.
- *
- * NOTES:
- *   Authentication answers "Who is this user?" Authorization answers
- *   "Is this user allowed to perform this action?" This service is responsible
- *   for the authentication workflow; resource-specific authorization belongs
- *   to the appropriate domain services and authorization logic.
- */
+import { createHash, randomBytes } from "node:crypto";
+import argon2 from "argon2";
+
+import {
+    createSession,
+    revokeSession,
+    revokeSessionsForUser,
+} from "../../repositories/sessions.repository.js";
+
+import {
+    createUser,
+    deleteUser,
+    findUserByEmail,
+    findUserById,
+} from "../../repositories/users.repository.js";
+
+import { config } from "../../config/index.js";
+import { withTransaction } from "../../db/transactions.js";
+import { UnauthorizedError } from "../../lib/errors.js";
+import type { PublicUser, UserRecord } from "../../types/user.js";
+
+// Use a dummy Argon2 hash when the user does not exist to reduce timing differences.
+const DUMMY_PASSWORD_HASH = await argon2.hash(
+    randomBytes(32).toString("hex")
+);
+
+// Type conversion
+function toPublicUser(user: UserRecord): PublicUser {
+    return {
+        userId: user.userId,
+        name: user.name,
+        email: user.email,
+        createdAt: user.createdAt,
+    };
+}
+
+// Use SHA-256 hash function to generate session token
+export function hashSessionToken(token: string): string {
+    return createHash("sha256").update(token).digest("hex");
+}
+
+function normaliseEmail(email: string): string {
+    return email.trim().toLowerCase();
+}
+
+type RegisterUserInput = {
+    name: string;
+    email: string;
+    password: string;
+};
+
+// Hash password and create user
+export async function registerUser(
+    input: RegisterUserInput
+): Promise<PublicUser> {
+    const passwordHash = await argon2.hash(input.password);
+
+    const user = await createUser(
+        input.name.trim(),
+        normaliseEmail(input.email),
+        passwordHash
+    );
+
+    return toPublicUser(user);
+}
+
+type LoginUserInput = {
+    email: string;
+    password: string;
+};
+
+type LoginResult = {
+    user: PublicUser;
+    sessionToken: string;
+    expiresAt: Date;
+};
+
+// Auth and establish new session
+export async function loginUser(input: LoginUserInput): Promise<LoginResult> {
+    const user = await findUserByEmail(normaliseEmail(input.email));
+
+    const passwordValid = await argon2.verify(
+        user?.passwordHash ?? DUMMY_PASSWORD_HASH,
+        input.password
+    );
+
+    if (!user || !passwordValid) {
+        throw new UnauthorizedError("Invalid email or password");
+    }
+
+    const sessionToken = randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + config.session.ttlMs);
+
+    await createSession(hashSessionToken(sessionToken), user.userId, expiresAt);
+
+    return {
+        user: toPublicUser(user),
+        sessionToken,
+        expiresAt,
+    };
+}
+
+// End the current session by revoking its stored token hash.
+export async function logoutUser(sessionToken: string): Promise<void> {
+    await revokeSession(hashSessionToken(sessionToken));
+}
+
+// Retrieve the authenticated user's public information.
+export async function getCurrentUser(userId: number): Promise<PublicUser> {
+    const user = await findUserById(userId);
+
+    if (!user) {
+        throw new UnauthorizedError("Not authenticated");
+    }
+
+    return toPublicUser(user);
+}
+
+// Delete the user's account and invalidate all of their sessions as one atomic operation.
+export async function deleteAccount(userId: number): Promise<void> {
+    await withTransaction(async (client) => {
+        await revokeSessionsForUser(userId, client);
+        await deleteUser(userId, client);
+    });
+}

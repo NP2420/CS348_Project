@@ -1,0 +1,90 @@
+import { pool } from "../db/pool.js";
+import type { Executor } from "../db/executor.js";
+import { ConflictError, InternalError } from "../lib/errors.js";
+import { isUniqueViolation } from "../lib/pg-errors.js";
+import type { UserRecord } from "../types/user.js";
+
+const USER_COLUMNS = `
+    user_id       AS "userId",
+    name,
+    email,
+    password_hash AS "passwordHash",
+    created_at    AS "createdAt"
+`;
+
+export async function createUser(
+    name: string,
+    email: string,
+    passwordHash: string,
+    db: Executor = pool
+): Promise<UserRecord> {
+    try {
+        const result = await db.query<UserRecord>(
+            `
+            INSERT INTO users (name, email, password_hash)
+            VALUES ($1, $2, $3)
+            RETURNING ${USER_COLUMNS}
+            `,
+            [name, email, passwordHash]
+        );
+
+        const user = result.rows[0];
+
+        if (!user) {
+            throw new InternalError("Insert returned no row");
+        }
+
+        return user;
+    } catch (error) {
+        if (isUniqueViolation(error, "users_email_key")) {
+            throw new ConflictError("Email is already registered");
+        }
+
+        throw error;
+    }
+}
+
+export async function findUserByEmail(
+    email: string,
+    db: Executor = pool
+): Promise<UserRecord | null> {
+    const result = await db.query<UserRecord>(
+        `
+        SELECT ${USER_COLUMNS}
+        FROM users
+        WHERE email = $1
+        `,
+        [email]
+    );
+
+    return result.rows[0] ?? null;
+}
+
+export async function findUserById(
+    userId: number,
+    db: Executor = pool
+): Promise<UserRecord | null> {
+    const result = await db.query<UserRecord>(
+        `
+        SELECT ${USER_COLUMNS}
+        FROM users
+        WHERE user_id = $1
+        `,
+        [userId]
+    );
+
+    return result.rows[0] ?? null;
+}
+
+export async function deleteUser(
+    userId: number,
+    db: Executor = pool
+): Promise<void> {
+    await db.query(
+        `
+        DELETE FROM users
+        WHERE user_id = $1
+        `,
+        [userId]
+    );
+}

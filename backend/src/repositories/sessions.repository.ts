@@ -1,47 +1,99 @@
-/**
- * PURPOSE:
- *   Provides database access operations for creating, retrieving, and
- *   invalidating user authentication sessions.
- *
- * RESPONSIBILITIES:
- *   - Execute SQL queries related to authentication sessions.
- *   - Create and persist new session records.
- *   - Retrieve sessions needed to authenticate requests.
- *   - Invalidate or delete sessions when authentication ends.
- *   - Provide reusable session data-access operations for the authentication
- *     service and middleware.
- *
- * ARCHITECTURAL ROLE:
- *   Repository layer. This module isolates PostgreSQL-specific session
- *   persistence from the authentication service and HTTP middleware.
- *
- * REQUIREMENTS:
- *   - All session-related SQL must be contained within this repository.
- *   - Queries must use parameterized values.
- *   - Session lookups must be able to determine whether a session is valid
- *     and associated with the expected user.
- *   - Session invalidation must be persisted in the database.
- *   - Sensitive session credentials must not be unnecessarily exposed.
- *
- * CONSTRAINTS:
- *   - Must not contain HTTP request or response handling.
- *   - Must not contain authentication workflow logic.
- *   - Must not determine whether a user is authorized to perform a
- *     particular action.
- *   - Must not manage cookies, headers, or other HTTP authentication
- *     mechanisms.
- *   - Must not format HTTP responses.
- *   - Must not expose raw database errors as API responses.
- *   - Must access PostgreSQL through the shared database layer.
- *
- * DEPENDENCIES:
- *   - PostgreSQL database layer from db/pool.ts or db/transaction.ts.
- *   - Session database types from types/database.ts.
- *
- * NOTES:
- *   This repository is responsible for persisting and retrieving sessions,
- *   while the authentication service and middleware determine how sessions
- *   are used to establish a user's identity. Session credentials should be
- *   stored and queried using a secure representation rather than exposing
- *   sensitive authentication data unnecessarily.
- */
+import { pool } from "../db/pool.js";
+import type { Executor } from "../db/executor.js";
+import { InternalError } from "../lib/errors.js";
+import type { SessionRecord } from "../types/session.js";
+
+const SESSION_COLUMNS = `
+    token_hash AS "tokenHash",
+    user_id    AS "userId",
+    expires_at AS "expiresAt",
+    created_at AS "createdAt",
+    revoked_at AS "revokedAt"
+`;
+
+export async function createSession(
+    tokenHash: string,
+    userId: number,
+    expiresAt: Date,
+    db: Executor = pool
+): Promise<SessionRecord> {
+    const result = await db.query<SessionRecord>(
+        `
+        INSERT INTO sessions (token_hash, user_id, expires_at)
+        VALUES ($1, $2, $3)
+        RETURNING ${SESSION_COLUMNS}
+        `,
+        [tokenHash, userId, expiresAt]
+    );
+
+    const session = result.rows[0];
+
+    if (!session) {
+        throw new InternalError("Insert returned no row");
+    }
+
+    return session;
+}
+
+// Session where non-expired, non-revoked
+export async function findValidSession(
+    tokenHash: string,
+    db: Executor = pool
+): Promise<SessionRecord | null> {
+    const result = await db.query<SessionRecord>(
+        `
+        SELECT ${SESSION_COLUMNS}
+        FROM sessions
+        WHERE token_hash = $1
+          AND expires_at > now()
+          AND revoked_at IS NULL
+        `,
+        [tokenHash]
+    );
+
+    return result.rows[0] ?? null;
+}
+
+export async function revokeSession(
+    tokenHash: string,
+    db: Executor = pool
+): Promise<void> {
+    await db.query(
+        `
+        UPDATE sessions
+        SET revoked_at = now()
+        WHERE token_hash = $1
+          AND revoked_at IS NULL
+        `,
+        [tokenHash]
+    );
+}
+
+export async function revokeSessionsForUser(
+    userId: number,
+    db: Executor = pool
+): Promise<void> {
+    await db.query(
+        `
+        UPDATE sessions
+        SET revoked_at = now()
+        WHERE user_id = $1
+          AND revoked_at IS NULL
+        `,
+        [userId]
+    );
+}
+
+// Deletes sessions expired for at least 30 days
+export async function deleteExpiredSessions(
+    db: Executor = pool
+): Promise<number> {
+    const result = await db.query(
+        `
+        DELETE FROM sessions
+        WHERE expires_at < now() - INTERVAL '30 days'
+        `
+    );
+
+    return result.rowCount ?? 0;
+}

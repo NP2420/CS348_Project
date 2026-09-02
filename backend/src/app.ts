@@ -1,39 +1,37 @@
-/**
- * PURPOSE:
- *   Constructs and configures the Express application, including middleware,
- *   routes, and centralized error handling.
- *
- * RESPONSIBILITIES:
- *   - Create the Express application instance.
- *   - Register global middleware.
- *   - Register API routes.
- *   - Register centralized error-handling middleware.
- *   - Define the HTTP request/response pipeline.
- *
- * ARCHITECTURAL ROLE:
- *   HTTP application layer. This module defines how the backend handles
- *   incoming HTTP requests and routes them through the appropriate layers.
- *
- * REQUIREMENTS:
- *   - All API routes must be registered here or through route modules imported here.
- *   - Global middleware must be registered before the routes that depend on it.
- *   - Error-handling middleware must be registered after all routes.
- *   - The configured application must be exportable without starting an HTTP server.
- *
- * CONSTRAINTS:
- *   - Must not call `listen()`.
- *   - Must not contain business logic.
- *   - Must not contain database queries.
- *   - Must not contain application startup or shutdown logic.
- *   - Route-specific logic belongs in the appropriate route module.
- *
- * DEPENDENCIES:
- *   - Express.
- *   - Route modules.
- *   - Global middleware.
- *   - Error-handling middleware.
- *
- * NOTES:
- *   `app.ts` is intentionally separated from `server.ts` so the application
- *   can be imported by tests without starting an HTTP server.
- */
+import express from "express";
+import cookieParser from "cookie-parser";
+
+import { pool } from "./db/pool.js";
+import { errorHandler, notFoundHandler } from "./middleware/error.js";
+import { requestId } from "./middleware/request-id.js";
+import { globalRateLimiter } from "./middleware/rate-limit.js";
+import { authRouter } from "./routes/auth.routes.js";
+
+// Build and configure the Express application.
+export function createApp() {
+    const app = express();
+
+    // Trust one reverse proxy for client IP information.
+    app.set("trust proxy", 1);
+
+    // Register request-wide middleware before routes.
+    app.use(requestId);
+    app.use(express.json({ limit: "1mb" }));
+    app.use(cookieParser());
+    app.use(globalRateLimiter);
+
+    // Verify database connectivity for application health checks.
+    app.get("/api/health", async (_req, res) => {
+        await pool.query("SELECT 1");
+        res.status(200).json({ status: "ok" });
+    });
+
+    // Mount application routes.
+    app.use("/api/auth", authRouter);
+
+    // Handle unmatched routes and application errors last.
+    app.use(notFoundHandler);
+    app.use(errorHandler);
+
+    return app;
+}

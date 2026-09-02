@@ -1,169 +1,101 @@
-# Docker / Development
+# Forms Project Development Roadmap
 
-### Start
+## Development Commands
+
+### Docker
+
+**Start PostgreSQL**
 
 ```bash
-docker compose up -d
+npm run db:up
 ```
 
-### Diagnostics
+**Stop PostgreSQL**
+
+```bash
+npm run db:down
+```
+
+**Diagnostics**
 
 ```bash
 docker ps
 ```
 
-### Stop
-
-```bash
-docker compose down
-```
-
-### Stop + Remove Volume
+**Stop + remove database volume**
 
 ```bash
 docker compose down -v
 ```
 
-## WIP
+### Database
 
-### Phase 0 — Foundations
+**Create migration**
 
-* [ ] Root workspace setup
-* [ ] ESLint / Prettier
-* [ ] `.env` / `.env.example`
-* [ ] `.gitignore`
-* [ ] CI workflow
-* [ ] Architecture Decision Records
-* [ ] README setup instructions
+```bash
+npm run db:new -- migration_name
+```
 
-### Phase 1 — Data Modeling
+**Apply migrations**
 
-* [ ] ERD
-* [ ] Define entities and relationships
-* [ ] Define question types
-* [ ] Decide answer storage model
-* [ ] Define constraints
-* [ ] Decide form editing / publication behavior
-* [ ] Define analytical questions the database must answer
+```bash
+npm run db:migrate
+```
 
-### Phase 2 — Database
+**Check migration status**
 
-* [ ] Replace `init.sql` with migrations
-* [ ] Implement schema
-* [ ] Implement foreign keys / constraints
-* [ ] Implement question ordering
-* [ ] Implement publication-lock behavior
-* [ ] Create reproducible database reset
-* [ ] Generate `schema.sql`
+```bash
+npm run db:status
+```
 
-### Phase 3 — Seed Data / SQL
+**Rollback latest migration**
 
-* [ ] Create realistic seed forms
-* [ ] Generate thousands of responses
-* [ ] Add deliberately interesting statistical structure
-* [ ] Write analytical SQL
-* [ ] Test aggregates / percentiles / cross-tabs / correlation
-* [ ] Record baseline `EXPLAIN ANALYZE` results
+```bash
+npm run db:rollback
+```
 
-### Phase 4 — Backend
+**Generate schema snapshot**
 
-* [ ] Node + TypeScript backend
-* [ ] PostgreSQL connection pool
-* [ ] Configuration validation
-* [ ] Routes
-* [ ] Services
-* [ ] Repositories
-* [ ] Request validation
-* [ ] Error handling
-* [ ] Structured logging
-* [ ] Health check
-* [ ] Read endpoints
+```bash
+npm run db:schema:dump
+```
 
-### Phase 5 — Write Path
+**Seed development data**
 
-* [ ] Create / update forms
-* [ ] Add / reorder / delete questions
-* [ ] Publish forms
-* [ ] Submit responses
-* [ ] Database transactions
-* [ ] Idempotency keys
-* [ ] Response validation
+```bash
+npm run db:seed
+```
 
-### Phase 6 — Frontend
+**Rebuild database from scratch**
 
-* [ ] Form list
-* [ ] Form builder
-* [ ] Form fill view
-* [ ] Response view
-* [ ] Typed API client
-* [ ] Loading / empty / error states
-* [ ] Frontend ↔ backend integration
+```bash
+npm run db:reset
+```
 
-### Phase 7 — Authentication
+### Development
 
-* [ ] User registration
-* [ ] Login
-* [ ] Password hashing
-* [ ] Sessions
-* [ ] Authentication middleware
-* [ ] Authorization
-* [ ] Anonymous responses
+**Start backend + frontend**
 
-### Phase 8 — Testing / CI
+```bash
+npm run dev
+```
 
-* [ ] Unit tests
-* [ ] Integration tests with real PostgreSQL
-* [ ] API tests
-* [ ] Authorization test matrix
-* [ ] CI PostgreSQL service
-* [ ] Required CI checks
+**Build shared package**
 
-### Phase 9 — Analytics
+```bash
+npm run build -w @forms/shared
+```
 
-* [ ] Descriptive statistics
-* [ ] Frequency / percentage analysis
-* [ ] Mean / median / quartiles
-* [ ] Histograms
-* [ ] Cross-tabulation
-* [ ] Correlation / regression
-* [ ] Chi-square test
-* [ ] t-test / ANOVA
-* [ ] Effect sizes
-* [ ] Insufficient-data guards
-* [ ] Analysis registry
-* [ ] Consistent dashboard snapshot
+### Project Checks
 
-### Phase 10 — Analytics UI
+```bash
+npm run lint
 
-* [ ] Analytics dashboard
-* [ ] Per-question visualizations
-* [ ] Cross-question analysis
-* [ ] Statistical results
-* [ ] Sample sizes / effect sizes
-* [ ] Insufficient-data states
-* [ ] No statistical calculations in frontend
+npm run typecheck
 
-### Phase 11 — Database Performance
+npm run format:check
 
-* [ ] `pg_stat_statements`
-* [ ] Identify slow queries
-* [ ] Add justified indexes
-* [ ] Compare `EXPLAIN ANALYZE`
-* [ ] Materialized view
-* [ ] Regular view
-* [ ] Expand / contract migration
-* [ ] Document performance improvements
-* [ ] Backup / restore test
+npm run check
 
-### Phase 12 — Release
-
-* [ ] Backend Dockerfile
-* [ ] Multi-stage build
-* [ ] Non-root container
-* [ ] Graceful shutdown
-* [ ] Full Docker Compose stack
-* [ ] Final README
-* [ ] Final ERD / documentation
-* [ ] Final ADRs
-* [ ] Clean-clone test
-* [ ] Optional deployment
+npm run build
+```
