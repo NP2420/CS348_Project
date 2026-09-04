@@ -53,6 +53,8 @@ type RegisterUserInput = {
 export async function registerUser(
     input: RegisterUserInput
 ): Promise<PublicUser> {
+
+    // Contains Hash & Salt
     const passwordHash = await argon2.hash(input.password);
 
     const user = await createUser(
