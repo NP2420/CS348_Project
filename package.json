@@ -1,47 +1,50 @@
 {
-  "name": "forms",
-  "private": true,
-  "type": "module",
-  "workspaces": [
-    "shared",
-    "frontend",
-    "backend"
-  ],
-  "scripts": {
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "typecheck": "npm run build -w @forms/shared && npm run typecheck --workspaces",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "check": "npm run lint && npm run typecheck && npm run format:check",
-    "build": "npm run build -w @forms/shared && npm run build --workspaces --if-present",
-    "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w frontend\"",
-    "db:up": "docker compose up -d --wait postgres",
-    "db:down": "docker compose down",
-    "db:migrate": "dbmate --no-dump-schema up",
-    "db:rollback": "dbmate --no-dump-schema rollback",
-    "db:status": "dbmate status",
-    "db:new": "dbmate new",
-    "db:schema:dump": "tsx db/scripts/dump-schema.ts",
-    "db:seed": "tsx db/seeds/generate.ts",
-    "db:reset": "docker compose down -v && npm run db:up && npm run db:migrate && npm run db:schema:dump && npm run db:seed"
-  },
-  "devDependencies": {
-    "@eslint-react/eslint-plugin": "^5.18.7",
-    "@eslint/js": "^9.39.5",
-    "@types/node": "^26.4.1",
-    "concurrently": "^10.0.5",
-    "dbmate": "^2.0.0",
-    "dotenv": "^16.0.0",
-    "eslint": "^9.39.5",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.6",
-    "globals": "^17.12.0",
-    "pg": "^8.13.0",
-    "prettier": "^3.9.6",
-    "tsx": "^4.19.0",
-    "typescript-eslint": "^8.69.0"
-  }
+    "name": "cs348-project",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "workspaces": [
+        "shared",
+        "frontend",
+        "backend"
+    ],
+    "scripts": {
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "typecheck": "npm run build -w shared && npm run typecheck --workspaces",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "check": "npm run lint && npm run typecheck && npm run format:check",
+        "build": "npm run build -w shared && npm run build --workspaces --if-present",
+        "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+        "db:up": "docker compose up -d --wait postgres",
+        "db:down": "docker compose down",
+        "db:migrate": "dbmate --no-dump-schema up",
+        "db:rollback": "dbmate --no-dump-schema rollback",
+        "db:status": "dbmate status",
+        "db:new": "dbmate new",
+        "db:schema:dump": "tsx db/scripts/dump-schema.ts",
+        "db:seed": "tsx db/seeds/generate.ts",
+        "db:reset": "docker compose down -v && npm run db:up && npm run db:migrate && npm run db:schema:dump && npm run db:seed"
+    },
+    "devDependencies": {
+        "@eslint-react/eslint-plugin": "^5.18.7",
+        "@eslint/js": "^9.39.5",
+        "@types/node": "^24.13.3",
+        "concurrently": "^10.0.5",
+        "dbmate": "^2.0.0",
+        "dotenv": "^16.0.0",
+        "eslint": "^9.39.5",
+        "eslint-config-prettier": "^10.1.8",
+        "eslint-plugin-react": "^7.37.5",
+        "eslint-plugin-react-hooks": "^7.1.1",
+        "eslint-plugin-react-refresh": "^0.5.6",
+        "globals": "^17.12.0",
+        "pg": "^8.13.0",
+        "prettier": "^3.9.6",
+        "tsx": "^4.19.0",
+        "typescript-eslint": "^8.69.0"
+    }
 }

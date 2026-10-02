@@ -16,7 +16,7 @@ export async function createUser(
     name: string,
     email: string,
     passwordHash: string,
-    db: Executor = pool
+    db: Executor = pool,
 ): Promise<UserRecord> {
     try {
         const result = await db.query<UserRecord>(
@@ -25,7 +25,7 @@ export async function createUser(
             VALUES ($1, $2, $3)
             RETURNING ${USER_COLUMNS}
             `,
-            [name, email, passwordHash]
+            [name, email, passwordHash],
         );
 
         const user = result.rows[0];
@@ -46,7 +46,7 @@ export async function createUser(
 
 export async function findUserByEmail(
     email: string,
-    db: Executor = pool
+    db: Executor = pool,
 ): Promise<UserRecord | null> {
     const result = await db.query<UserRecord>(
         `
@@ -54,7 +54,7 @@ export async function findUserByEmail(
         FROM users
         WHERE email = $1
         `,
-        [email]
+        [email],
     );
 
     return result.rows[0] ?? null;
@@ -62,7 +62,7 @@ export async function findUserByEmail(
 
 export async function findUserById(
     userId: string,
-    db: Executor = pool
+    db: Executor = pool,
 ): Promise<UserRecord | null> {
     const result = await db.query<UserRecord>(
         `
@@ -70,21 +70,18 @@ export async function findUserById(
         FROM users
         WHERE id = $1
         `,
-        [userId]
+        [userId],
     );
 
     return result.rows[0] ?? null;
 }
 
-export async function deleteUser(
-    userId: string,
-    db: Executor = pool
-): Promise<void> {
+export async function deleteUser(userId: string, db: Executor = pool): Promise<void> {
     await db.query(
         `
         DELETE FROM users
         WHERE id = $1
         `,
-        [userId]
+        [userId],
     );
 }

@@ -1,7 +1,6 @@
-
 import { Router } from "express";
-import { loginBody, registerBody } from "@forms/shared";
- 
+import { loginBody, registerBody } from "shared";
+
 import { config } from "../config/index.js";
 import { authenticated, requireAuth } from "../middleware/auth.js";
 import {
@@ -11,11 +10,7 @@ import {
     logoutUser,
     registerUser,
 } from "../services/auth/auth.service.js";
-import {
-    loginRateLimiter,
-    registerRateLimiter,
-} from "../middleware/rate-limit.js";
-
+import { loginRateLimiter, registerRateLimiter } from "../middleware/rate-limit.js";
 
 export const authRouter = Router();
 
@@ -42,21 +37,16 @@ const clearCookieOptions = {
 authRouter.post("/register", registerRateLimiter, async (req, res) => {
     const input = registerBody.parse(req.body);
     const user = await registerUser(input);
- 
+
     res.status(201).json({ user });
 });
-
 
 // Authenticates a user and establish session
 authRouter.post("/login", loginRateLimiter, async (req, res) => {
     const input = loginBody.parse(req.body);
     const { user, sessionToken, expiresAt } = await loginUser(input);
 
-    res.cookie(
-        config.session.cookieName,
-        sessionToken,
-        sessionCookieOptions(expiresAt)
-    );
+    res.cookie(config.session.cookieName, sessionToken, sessionCookieOptions(expiresAt));
 
     res.status(200).json({ user });
 });
@@ -65,7 +55,7 @@ authRouter.post("/login", loginRateLimiter, async (req, res) => {
 authRouter.post("/logout", async (req, res) => {
     const cookies = req.cookies as Record<string, string | undefined>;
     const token: unknown = cookies[config.session.cookieName];
-    
+
     if (typeof token === "string" && token.length > 0) {
         await logoutUser(token);
     }

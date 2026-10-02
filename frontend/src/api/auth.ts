@@ -1,8 +1,4 @@
-import {
-    authResponse,
-    type LoginBody,
-    type RegisterBody,
-} from "@forms/shared";
+import { authResponse, type LoginBody, type RegisterBody } from "shared";
 import { z } from "zod";
 
 import { apiFetch } from "./client.js";

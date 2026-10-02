@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { registerBody } from "@forms/shared";
+import { registerBody } from "shared";
 
 import { useRegister } from "../hooks/auth/useAuth.js";
 
@@ -29,15 +29,13 @@ function Register() {
                     });
 
                     if (!result.success) {
-                        setValidationError(
-                            result.error.issues[0]?.message ?? "Invalid input"
-                        );
+                        setValidationError(result.error.issues[0]?.message ?? "Invalid input");
                         return;
                     }
 
                     register.mutate(result.data, {
                         onSuccess: () => {
-                            navigate("/login", { replace: true });
+                            void navigate("/login", { replace: true });
                         },
                     });
                 }}
@@ -47,7 +45,9 @@ function Register() {
                     <input
                         type="text"
                         value={name}
-                        onChange={(event) => setName(event.target.value)}
+                        onChange={(event) => {
+                            setName(event.target.value);
+                        }}
                         autoComplete="name"
                         required
                     />
@@ -58,7 +58,9 @@ function Register() {
                     <input
                         type="email"
                         value={email}
-                        onChange={(event) => setEmail(event.target.value)}
+                        onChange={(event) => {
+                            setEmail(event.target.value);
+                        }}
                         autoComplete="email"
                         required
                     />
@@ -69,19 +71,17 @@ function Register() {
                     <input
                         type="password"
                         value={password}
-                        onChange={(event) => setPassword(event.target.value)}
+                        onChange={(event) => {
+                            setPassword(event.target.value);
+                        }}
                         autoComplete="new-password"
                         required
                     />
                 </label>
 
-                {validationError && (
-                    <p role="alert">{validationError}</p>
-                )}
+                {validationError && <p role="alert">{validationError}</p>}
 
-                {register.isError && (
-                    <p role="alert">{register.error.message}</p>
-                )}
+                {register.isError && <p role="alert">{register.error.message}</p>}
 
                 <button type="submit" disabled={register.isPending}>
                     {register.isPending ? "Signing up..." : "Sign up"}
@@ -89,8 +89,7 @@ function Register() {
             </form>
 
             <p>
-                Already have an account?{" "}
-                <Link to="/login">Log in</Link>
+                Already have an account? <Link to="/login">Log in</Link>
             </p>
         </main>
     );

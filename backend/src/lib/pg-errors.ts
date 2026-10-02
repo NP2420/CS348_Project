@@ -14,10 +14,7 @@ function isPostgresError(error: unknown): error is PostgresError {
 }
 
 /* 23505: Unique Violation */
-export function isUniqueViolation(
-    error: unknown,
-    constraint?: string
-): boolean {
+export function isUniqueViolation(error: unknown, constraint?: string): boolean {
     if (!isPostgresError(error) || error.code !== UNIQUE_VIOLATION) {
         return false;
     }
@@ -26,10 +23,7 @@ export function isUniqueViolation(
 }
 
 /* 23503: Foreign Key Violation */
-export function isForeignKeyViolation(
-    error: unknown,
-    constraint?: string
-): boolean {
+export function isForeignKeyViolation(error: unknown, constraint?: string): boolean {
     if (!isPostgresError(error) || error.code !== FOREIGN_KEY_VIOLATION) {
         return false;
     }

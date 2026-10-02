@@ -39,11 +39,11 @@ async function main(): Promise<void> {
     for (const user of SEED_USERS) {
         await pool.query(
             `INSERT INTO users (display_name, email, password_hash) VALUES ($1, $2, $3)`,
-            [user.name, user.email, passwordHash]
+            [user.name, user.email, passwordHash],
         );
     }
 
-    console.log(`Seeded ${SEED_USERS.length} users.`);
+    console.log(`Seeded ${String(SEED_USERS.length)} users.`);
     console.log(`All seeded accounts use the password: ${SEED_PASSWORD}`);
 }
 

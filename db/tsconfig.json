@@ -1,12 +1,9 @@
 {
-  "compilerOptions": {
-    "module": "nodenext",
-    "target": "esnext",
-    "types": ["node"],
-    "strict": true,
-    "verbatimModuleSyntax": true,
-    "isolatedModules": true,
-    "skipLibCheck": true
-  },
-  "include": ["**/*.ts"]
+    "extends": "../tsconfig.base.json",
+    "compilerOptions": {
+        "module": "nodenext",
+        "target": "esnext",
+        "types": ["node"]
+    },
+    "include": ["**/*.ts"]
 }

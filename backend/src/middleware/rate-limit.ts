@@ -8,18 +8,14 @@ import { TooManyRequestsError } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
 
 // Handles rate-limit violations
-function rateLimitHandler(
-    req: Request,
-    _res: Response,
-    next: NextFunction
-): void {
+function rateLimitHandler(req: Request, _res: Response, next: NextFunction): void {
     logger.warn(
         {
             requestId: req.id,
             path: req.originalUrl,
             ip: req.ip,
         },
-        "Rate limit exceeded"
+        "Rate limit exceeded",
     );
 
     next(new TooManyRequestsError());
@@ -45,9 +41,7 @@ function loginKeyGenerator(req: Request): string {
 
     const ip = ipKeyGenerator(req.ip ?? "unknown");
 
-    return createHash("sha256")
-        .update(`${ip}:${email}`)
-        .digest("hex");
+    return createHash("sha256").update(`${ip}:${email}`).digest("hex");
 }
 
 // Limit failed login attempts per IP/email combination

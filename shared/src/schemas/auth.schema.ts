@@ -12,11 +12,7 @@ export const passwordField = z
     .min(12, "Password must be at least 12 characters")
     .max(256, "Password is too long");
 
-export const nameField = z
-    .string()
-    .trim()
-    .min(1, "Name is required")
-    .max(100, "Name is too long");
+export const nameField = z.string().trim().min(1, "Name is required").max(100, "Name is too long");
 
 // Registration request.
 export const registerBodyBase = z.object({
@@ -41,10 +37,7 @@ export const registerBody = registerBodyBase.superRefine((data, ctx) => {
         });
     }
 
-    if (
-        emailLocalPart.length >= MIN_SUBSTRING_LENGTH &&
-        password.includes(emailLocalPart)
-    ) {
+    if (emailLocalPart.length >= MIN_SUBSTRING_LENGTH && password.includes(emailLocalPart)) {
         ctx.addIssue({
             code: "custom",
             message: "Password cannot contain part of your email",

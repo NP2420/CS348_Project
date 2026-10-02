@@ -23,7 +23,7 @@ export function errorHandler(
     error: unknown,
     req: Request,
     res: Response,
-    next: NextFunction
+    next: NextFunction,
 ): void {
     // Let Express handle errors if response already started
     if (res.headersSent) {
@@ -58,12 +58,8 @@ export function errorHandler(
         const body: ErrorBody = {
             error: {
                 code: error.code,
-                message: error.expose
-                    ? error.message
-                    : "An internal error occurred",
-                details: error.expose
-                    ? error.details
-                    : undefined,
+                message: error.expose ? error.message : "An internal error occurred",
+                details: error.expose ? error.details : undefined,
                 ...(requestId !== undefined && { requestId }),
             },
         };

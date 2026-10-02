@@ -10,13 +10,9 @@ export type AuthenticatedRequest = Request & {
     sessionTokenHash: string;
 };
 
-export async function requireAuth(
-    req: Request,
-    _res: Response,
-    next: NextFunction
-): Promise<void> {
+export async function requireAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
     const token: unknown = req.cookies[config.session.cookieName];
-    
+
     // Invalid token: 401
     if (typeof token !== "string" || token.length === 0) {
         throw new UnauthorizedError();
