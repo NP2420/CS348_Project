@@ -1,13 +1,13 @@
 export type UserRecord = {
-    userId: number;
+    userId: string;
     name: string;
     email: string;
-    passwordHash: string;
+    passwordHash: string | null;
     createdAt: Date;
 };
 
 export type PublicUser = {
-    userId: number;
+    userId: string;
     name: string;
     email: string;
     createdAt: Date;

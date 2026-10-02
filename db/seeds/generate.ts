@@ -32,13 +32,13 @@ const SEED_USERS = [
 async function main(): Promise<void> {
     console.log("Seeding development data...");
 
-    await pool.query("TRUNCATE TABLE sessions, users RESTART IDENTITY CASCADE");
+    await pool.query("TRUNCATE TABLE users CASCADE");
 
     const passwordHash = await argon2.hash(SEED_PASSWORD);
 
     for (const user of SEED_USERS) {
         await pool.query(
-            `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)`,
+            `INSERT INTO users (display_name, email, password_hash) VALUES ($1, $2, $3)`,
             [user.name, user.email, passwordHash]
         );
     }

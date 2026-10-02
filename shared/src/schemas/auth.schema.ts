@@ -65,7 +65,7 @@ export type LoginBody = z.infer<typeof loginBody>;
 
 // Public user returned by the authentication API.
 export const publicUser = z.object({
-    userId: z.number().int().positive(),
+    userId: z.uuid(),
     name: z.string(),
     email: z.string(),
     createdAt: z.iso.datetime(),

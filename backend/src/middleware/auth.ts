@@ -6,7 +6,7 @@ import { findValidSession } from "../repositories/sessions.repository.js";
 import { hashSessionToken } from "../services/auth/auth.service.js";
 
 export type AuthenticatedRequest = Request & {
-    userId: number;
+    userId: string;
     sessionTokenHash: string;
 };
 

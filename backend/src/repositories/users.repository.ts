@@ -5,8 +5,8 @@ import { isUniqueViolation } from "../lib/pg-errors.js";
 import type { UserRecord } from "../types/user.js";
 
 const USER_COLUMNS = `
-    user_id       AS "userId",
-    name,
+    id            AS "userId",
+    display_name  AS "name",
     email,
     password_hash AS "passwordHash",
     created_at    AS "createdAt"
@@ -21,7 +21,7 @@ export async function createUser(
     try {
         const result = await db.query<UserRecord>(
             `
-            INSERT INTO users (name, email, password_hash)
+            INSERT INTO users (display_name, email, password_hash)
             VALUES ($1, $2, $3)
             RETURNING ${USER_COLUMNS}
             `,
@@ -61,14 +61,14 @@ export async function findUserByEmail(
 }
 
 export async function findUserById(
-    userId: number,
+    userId: string,
     db: Executor = pool
 ): Promise<UserRecord | null> {
     const result = await db.query<UserRecord>(
         `
         SELECT ${USER_COLUMNS}
         FROM users
-        WHERE user_id = $1
+        WHERE id = $1
         `,
         [userId]
     );
@@ -77,13 +77,13 @@ export async function findUserById(
 }
 
 export async function deleteUser(
-    userId: number,
+    userId: string,
     db: Executor = pool
 ): Promise<void> {
     await db.query(
         `
         DELETE FROM users
-        WHERE user_id = $1
+        WHERE id = $1
         `,
         [userId]
     );

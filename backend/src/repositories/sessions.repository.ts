@@ -13,7 +13,7 @@ const SESSION_COLUMNS = `
 
 export async function createSession(
     tokenHash: string,
-    userId: number,
+    userId: string,
     expiresAt: Date,
     db: Executor = pool
 ): Promise<SessionRecord> {
@@ -70,7 +70,7 @@ export async function revokeSession(
 }
 
 export async function revokeSessionsForUser(
-    userId: number,
+    userId: string,
     db: Executor = pool
 ): Promise<void> {
     await db.query(

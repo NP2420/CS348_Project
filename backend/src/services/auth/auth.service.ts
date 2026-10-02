@@ -108,7 +108,7 @@ export async function logoutUser(sessionToken: string): Promise<void> {
 }
 
 // Retrieve the authenticated user's public information.
-export async function getCurrentUser(userId: number): Promise<PublicUser> {
+export async function getCurrentUser(userId: string): Promise<PublicUser> {
     const user = await findUserById(userId);
 
     if (!user) {
@@ -119,7 +119,7 @@ export async function getCurrentUser(userId: number): Promise<PublicUser> {
 }
 
 // Delete the user's account and invalidate all of their sessions as one atomic operation.
-export async function deleteAccount(userId: number): Promise<void> {
+export async function deleteAccount(userId: string): Promise<void> {
     await withTransaction(async (client) => {
         await revokeSessionsForUser(userId, client);
         await deleteUser(userId, client);
