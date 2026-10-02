@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Field primitives used by authentication forms.
+// Field primitives used by authentication.
 export const emailField = z
     .string()
     .trim()

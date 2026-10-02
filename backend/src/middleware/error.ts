@@ -52,7 +52,7 @@ export function errorHandler(
 
     // Handle known app errors
     if (error instanceof AppError) {
-        const level = error.status >= 500 ? "error" : "warn";
+        const level = error.status >= 500 ? "error" : error.silent ? "debug" : "warn";
         logger[level]({ err: error, requestId }, error.message);
 
         const body: ErrorBody = {

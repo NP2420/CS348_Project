@@ -5,6 +5,9 @@ export abstract class AppError extends Error {
     /* Whether `message` may be shown to the client. */
     readonly expose: boolean = true;
 
+    /* Whether this error is an expected outcome, not worth a WARN-level log. */
+    readonly silent: boolean = false;
+
     constructor(
         message: string,
         public readonly details?: unknown,
@@ -35,6 +38,14 @@ export class UnauthorizedError extends AppError {
     constructor(message = "Unauthorized", details?: unknown) {
         super(message, details);
     }
+}
+
+/*
+ * 401: the caller has no active session (no cookie, or an expired/revoked
+ * one). Routine for anonymous or logged-out requests, not worth a WARN.
+ */
+export class NoSessionError extends UnauthorizedError {
+    override readonly silent = true;
 }
 
 /*
