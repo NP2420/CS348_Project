@@ -2,8 +2,8 @@ import type { NextFunction, Request, Response } from "express";
 
 import { config } from "../config/index.js";
 import { NoSessionError, UnauthorizedError } from "../lib/errors.js";
+import { hashToken } from "../lib/tokens.js";
 import { findValidSession } from "../repositories/sessions.repository.js";
-import { hashSessionToken } from "../services/auth/auth.service.js";
 
 export type AuthenticatedRequest = Request & {
     userId: string;
@@ -18,7 +18,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
         throw new NoSessionError();
     }
 
-    const tokenHash = hashSessionToken(token);
+    const tokenHash = hashToken(token);
     // Check whether the token corresponds to a valid session
     const session = await findValidSession(tokenHash);
 

@@ -1,5 +1,6 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import argon2 from "argon2";
+import { isValidTimeZone, type RegisterBody } from "shared";
 
 import {
     createSession,
@@ -14,45 +15,45 @@ import {
     findUserById,
 } from "../../repositories/users.repository.js";
 
-import { config } from "../../config/index.js";
+import { DEFAULT_TIMEZONE, config } from "../../config/index.js";
 import { withTransaction } from "../../db/transactions.js";
-import { UnauthorizedError } from "../../lib/errors.js";
+import { EmailNotVerifiedError, UnauthorizedError } from "../../lib/errors.js";
+import { sendSignupVerificationEmail } from "../../lib/mailer.js";
+import { hashToken } from "../../lib/tokens.js";
 import type { PublicUser, UserRecord } from "../../types/user.js";
+import { buildVerifyUrl, issueEmailVerificationToken } from "./email-verification.service.js";
 
 // Use a dummy Argon2 hash when the user does not exist to reduce timing differences.
 const DUMMY_PASSWORD_HASH = await argon2.hash(randomBytes(32).toString("hex"));
 
 // Type conversion
-function toPublicUser(user: UserRecord): PublicUser {
+export function toPublicUser(user: UserRecord): PublicUser {
     return {
         userId: user.userId,
         name: user.name,
         email: user.email,
+        timezone: user.timezone,
         createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
     };
-}
-
-// Use SHA-256 hash function to generate session token
-export function hashSessionToken(token: string): string {
-    return createHash("sha256").update(token).digest("hex");
 }
 
 function normaliseEmail(email: string): string {
     return email.trim().toLowerCase();
 }
 
-type RegisterUserInput = {
-    name: string;
-    email: string;
-    password: string;
-};
-
-// Hash password and create user
-export async function registerUser(input: RegisterUserInput): Promise<PublicUser> {
-    // Contains Hash & Salt
+// Hash password, create the (unverified) user, and send a verification email.
+export async function registerUser(input: RegisterBody): Promise<PublicUser> {
     const passwordHash = await argon2.hash(input.password);
+    const timezone =
+        input.timezone !== undefined && isValidTimeZone(input.timezone)
+            ? input.timezone
+            : DEFAULT_TIMEZONE;
 
-    const user = await createUser(input.name.trim(), normaliseEmail(input.email), passwordHash);
+    const user = await createUser(input.name.trim(), normaliseEmail(input.email), passwordHash, timezone);
+
+    const token = await issueEmailVerificationToken(user.userId, "signup", null);
+    await sendSignupVerificationEmail(user.email, buildVerifyUrl(token));
 
     return toPublicUser(user);
 }
@@ -68,7 +69,7 @@ type LoginResult = {
     expiresAt: Date;
 };
 
-// Auth and establish new session
+// Authenticate credentials and establish a session.
 export async function loginUser(input: LoginUserInput): Promise<LoginResult> {
     const user = await findUserByEmail(normaliseEmail(input.email));
 
@@ -81,10 +82,14 @@ export async function loginUser(input: LoginUserInput): Promise<LoginResult> {
         throw new UnauthorizedError("Invalid email or password");
     }
 
+    if (user.emailVerifiedAt === null) {
+        throw new EmailNotVerifiedError();
+    }
+
     const sessionToken = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + config.session.ttlMs);
 
-    await createSession(hashSessionToken(sessionToken), user.userId, expiresAt);
+    await createSession(hashToken(sessionToken), user.userId, expiresAt);
 
     return {
         user: toPublicUser(user),
@@ -95,7 +100,7 @@ export async function loginUser(input: LoginUserInput): Promise<LoginResult> {
 
 // End the current session by revoking its stored token hash.
 export async function logoutUser(sessionToken: string): Promise<void> {
-    await revokeSession(hashSessionToken(sessionToken));
+    await revokeSession(hashToken(sessionToken));
 }
 
 // Retrieve the authenticated user's public information.

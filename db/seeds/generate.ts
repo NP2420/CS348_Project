@@ -38,7 +38,8 @@ async function main(): Promise<void> {
 
     for (const user of SEED_USERS) {
         await pool.query(
-            `INSERT INTO users (display_name, email, password_hash) VALUES ($1, $2, $3)`,
+            `INSERT INTO users (display_name, email, password_hash, email_verified_at)
+             VALUES ($1, $2, $3, now())`,
             [user.name, user.email, passwordHash],
         );
     }

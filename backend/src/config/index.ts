@@ -20,6 +20,15 @@ const envSchema = z.object({
         .positive()
         .default(1000 * 60 * 60 * 24 * 7),
 
+    // Used to build links sent in verification emails.
+    FRONTEND_URL: z.url().default("http://localhost:5173"),
+
+    EMAIL_VERIFICATION_TTL_MS: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(1000 * 60 * 60 * 24),
+
     // Rate Limit Configs
     LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(5),
     LOGIN_RATE_WINDOW_MS: z.coerce
@@ -42,6 +51,20 @@ const envSchema = z.object({
         .positive()
         .default(1000 * 60 * 15),
 
+    RESEND_VERIFICATION_RATE_LIMIT: z.coerce.number().int().positive().default(3),
+    RESEND_VERIFICATION_RATE_WINDOW_MS: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(1000 * 60 * 15),
+
+    ACCOUNT_SECURITY_RATE_LIMIT: z.coerce.number().int().positive().default(5),
+    ACCOUNT_SECURITY_RATE_WINDOW_MS: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(1000 * 60 * 15),
+
     // Logging Configs
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
@@ -54,6 +77,10 @@ if (!parsed.success) {
 }
 
 const env = parsed.data;
+
+// Mirrors the `users.timezone` column default. Used when registration omits
+// (or sends an invalid) client-detected timezone.
+export const DEFAULT_TIMEZONE = "America/Indiana/Indianapolis";
 
 export const config = {
     env: env.NODE_ENV,
@@ -72,6 +99,12 @@ export const config = {
         cookieName: "sid",
     },
 
+    frontendUrl: env.FRONTEND_URL,
+
+    emailVerification: {
+        ttlMs: env.EMAIL_VERIFICATION_TTL_MS,
+    },
+
     rateLimit: {
         login: {
             limit: env.LOGIN_RATE_LIMIT,
@@ -84,6 +117,14 @@ export const config = {
         global: {
             limit: env.GLOBAL_RATE_LIMIT,
             windowMs: env.GLOBAL_RATE_WINDOW_MS,
+        },
+        resendVerification: {
+            limit: env.RESEND_VERIFICATION_RATE_LIMIT,
+            windowMs: env.RESEND_VERIFICATION_RATE_WINDOW_MS,
+        },
+        accountSecurity: {
+            limit: env.ACCOUNT_SECURITY_RATE_LIMIT,
+            windowMs: env.ACCOUNT_SECURITY_RATE_WINDOW_MS,
         },
     },
 

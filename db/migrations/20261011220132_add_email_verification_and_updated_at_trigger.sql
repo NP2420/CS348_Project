@@ -46,6 +46,12 @@ CREATE INDEX email_verification_tokens_active_idx
     ON email_verification_tokens (expires_at)
     WHERE consumed_at IS NULL;
 
+-- At most one active (unconsumed) token per user per purpose, enforced by
+-- the DB rather than left to application-level "invalidate, then insert" races.
+CREATE UNIQUE INDEX email_verification_tokens_active_unique_idx
+    ON email_verification_tokens (user_id, purpose)
+    WHERE consumed_at IS NULL;
+
 -- migrate:down
 
 DROP TABLE email_verification_tokens;

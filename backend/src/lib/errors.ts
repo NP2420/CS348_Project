@@ -60,6 +60,17 @@ export class ForbiddenError extends AppError {
     }
 }
 
+/* 403: credentials are correct, but the account's email isn't verified yet. */
+export class EmailNotVerifiedError extends AppError {
+    readonly status = 403;
+    readonly code = "EMAIL_NOT_VERIFIED";
+    override readonly silent = true;
+
+    constructor(message = "Please verify your email before logging in.") {
+        super(message);
+    }
+}
+
 /* 404: no such resource, or none visible to this caller. */
 export class NotFoundError extends AppError {
     readonly status = 404;

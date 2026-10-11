@@ -4,7 +4,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict IGILpREvlLosF5ZmwfSBSvKhvkTbeSEPaF9PSGKS2dP1JMtWwXuk0FlLMy4NY6O
+\restrict GK9iFfBPGi5g3MCeoln33VU5R6KsianmcZGPzPbdtLGhmmtaemrgrqbaqaa5drs
 
 -- Dumped from database version 17.11 (Debian 17.11-1.pgdg13+2)
 -- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
@@ -237,6 +237,13 @@ CREATE INDEX email_verification_tokens_active_idx ON public.email_verification_t
 
 
 --
+-- Name: email_verification_tokens_active_unique_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX email_verification_tokens_active_unique_idx ON public.email_verification_tokens USING btree (user_id, purpose) WHERE (consumed_at IS NULL);
+
+
+--
 -- Name: email_verification_tokens_user_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -300,5 +307,5 @@ ALTER TABLE ONLY public.user_settings
 -- PostgreSQL database dump complete
 --
 
-\unrestrict IGILpREvlLosF5ZmwfSBSvKhvkTbeSEPaF9PSGKS2dP1JMtWwXuk0FlLMy4NY6O
+\unrestrict GK9iFfBPGi5g3MCeoln33VU5R6KsianmcZGPzPbdtLGhmmtaemrgrqbaqaa5drs
 
