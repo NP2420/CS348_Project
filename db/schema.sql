@@ -4,7 +4,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ZYmBb58z9SNbbU665teJyFbNG9PWDS0O4shkvscprqkxMsF8bzSJMt63FDbqb3s
+\restrict IGILpREvlLosF5ZmwfSBSvKhvkTbeSEPaF9PSGKS2dP1JMtWwXuk0FlLMy4NY6O
 
 -- Dumped from database version 17.11 (Debian 17.11-1.pgdg13+2)
 -- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
@@ -36,6 +36,16 @@ COMMENT ON EXTENSION citext IS 'data type for case-insensitive character strings
 
 
 --
+-- Name: email_verification_purpose; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.email_verification_purpose AS ENUM (
+    'signup',
+    'email_change'
+);
+
+
+--
 -- Name: oauth_provider; Type: TYPE; Schema: public; Owner: -
 --
 
@@ -43,6 +53,20 @@ CREATE TYPE public.oauth_provider AS ENUM (
     'google',
     'microsoft'
 );
+
+
+--
+-- Name: set_updated_at(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.set_updated_at() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    NEW.updated_at = now();
+    RETURN NEW;
+END;
+$$;
 
 
 SET default_tablespace = '';
@@ -64,6 +88,24 @@ CREATE TABLE public.connected_accounts (
     token_expires_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: email_verification_tokens; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.email_verification_tokens (
+    token_hash text NOT NULL,
+    user_id uuid NOT NULL,
+    purpose public.email_verification_purpose NOT NULL,
+    new_email public.citext,
+    expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    consumed_at timestamp with time zone,
+    CONSTRAINT email_verification_tokens_expiry_after_creation CHECK ((expires_at > created_at)),
+    CONSTRAINT email_verification_tokens_new_email_matches_purpose CHECK ((((purpose = 'email_change'::public.email_verification_purpose) AND (new_email IS NOT NULL)) OR ((purpose = 'signup'::public.email_verification_purpose) AND (new_email IS NULL)))),
+    CONSTRAINT email_verification_tokens_token_hash_check CHECK ((length(token_hash) = 64))
 );
 
 
@@ -118,6 +160,7 @@ CREATE TABLE public.users (
     timezone text DEFAULT 'America/Indiana/Indianapolis'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    email_verified_at timestamp with time zone,
     CONSTRAINT users_display_name_check CHECK (((length(TRIM(BOTH FROM display_name)) >= 1) AND (length(TRIM(BOTH FROM display_name)) <= 100)))
 );
 
@@ -136,6 +179,14 @@ ALTER TABLE ONLY public.connected_accounts
 
 ALTER TABLE ONLY public.connected_accounts
     ADD CONSTRAINT connected_accounts_user_provider_key UNIQUE (user_id, provider);
+
+
+--
+-- Name: email_verification_tokens email_verification_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_verification_tokens
+    ADD CONSTRAINT email_verification_tokens_pkey PRIMARY KEY (token_hash);
 
 
 --
@@ -179,6 +230,20 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: email_verification_tokens_active_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX email_verification_tokens_active_idx ON public.email_verification_tokens USING btree (expires_at) WHERE (consumed_at IS NULL);
+
+
+--
+-- Name: email_verification_tokens_user_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX email_verification_tokens_user_id_idx ON public.email_verification_tokens USING btree (user_id);
+
+
+--
 -- Name: sessions_active_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -193,11 +258,26 @@ CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id);
 
 
 --
+-- Name: users users_set_updated_at; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER users_set_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+--
 -- Name: connected_accounts connected_accounts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.connected_accounts
     ADD CONSTRAINT connected_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: email_verification_tokens email_verification_tokens_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_verification_tokens
+    ADD CONSTRAINT email_verification_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -220,5 +300,5 @@ ALTER TABLE ONLY public.user_settings
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ZYmBb58z9SNbbU665teJyFbNG9PWDS0O4shkvscprqkxMsF8bzSJMt63FDbqb3s
+\unrestrict IGILpREvlLosF5ZmwfSBSvKhvkTbeSEPaF9PSGKS2dP1JMtWwXuk0FlLMy4NY6O
 
