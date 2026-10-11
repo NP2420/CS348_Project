@@ -11,8 +11,8 @@
         "backend"
     ],
     "scripts": {
-        "lint": "eslint .",
-        "lint:fix": "eslint . --fix",
+        "lint": "npm run build -w shared && eslint .",
+        "lint:fix": "npm run build -w shared && eslint . --fix",
         "typecheck": "npm run build -w shared && npm run typecheck --workspaces",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
