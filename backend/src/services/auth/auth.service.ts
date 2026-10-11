@@ -20,9 +20,7 @@ import { UnauthorizedError } from "../../lib/errors.js";
 import type { PublicUser, UserRecord } from "../../types/user.js";
 
 // Use a dummy Argon2 hash when the user does not exist to reduce timing differences.
-const DUMMY_PASSWORD_HASH = await argon2.hash(
-    randomBytes(32).toString("hex")
-);
+const DUMMY_PASSWORD_HASH = await argon2.hash(randomBytes(32).toString("hex"));
 
 // Type conversion
 function toPublicUser(user: UserRecord): PublicUser {
@@ -50,18 +48,11 @@ type RegisterUserInput = {
 };
 
 // Hash password and create user
-export async function registerUser(
-    input: RegisterUserInput
-): Promise<PublicUser> {
-
+export async function registerUser(input: RegisterUserInput): Promise<PublicUser> {
     // Contains Hash & Salt
     const passwordHash = await argon2.hash(input.password);
 
-    const user = await createUser(
-        input.name.trim(),
-        normaliseEmail(input.email),
-        passwordHash
-    );
+    const user = await createUser(input.name.trim(), normaliseEmail(input.email), passwordHash);
 
     return toPublicUser(user);
 }
@@ -83,7 +74,7 @@ export async function loginUser(input: LoginUserInput): Promise<LoginResult> {
 
     const passwordValid = await argon2.verify(
         user?.passwordHash ?? DUMMY_PASSWORD_HASH,
-        input.password
+        input.password,
     );
 
     if (!user || !passwordValid) {
@@ -108,7 +99,7 @@ export async function logoutUser(sessionToken: string): Promise<void> {
 }
 
 // Retrieve the authenticated user's public information.
-export async function getCurrentUser(userId: number): Promise<PublicUser> {
+export async function getCurrentUser(userId: string): Promise<PublicUser> {
     const user = await findUserById(userId);
 
     if (!user) {
@@ -119,7 +110,7 @@ export async function getCurrentUser(userId: number): Promise<PublicUser> {
 }
 
 // Delete the user's account and invalidate all of their sessions as one atomic operation.
-export async function deleteAccount(userId: number): Promise<void> {
+export async function deleteAccount(userId: string): Promise<void> {
     await withTransaction(async (client) => {
         await revokeSessionsForUser(userId, client);
         await deleteUser(userId, client);

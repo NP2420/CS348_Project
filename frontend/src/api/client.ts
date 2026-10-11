@@ -1,4 +1,4 @@
-import { errorResponse } from "@forms/shared";
+import { errorResponse } from "shared";
 
 export class ApiError extends Error {
     readonly status: number;
@@ -11,7 +11,7 @@ export class ApiError extends Error {
         code: string,
         message: string,
         details?: unknown,
-        requestId?: string
+        requestId?: string,
     ) {
         super(message);
         this.name = "ApiError";
@@ -19,7 +19,10 @@ export class ApiError extends Error {
         this.status = status;
         this.code = code;
         this.details = details;
-        this.requestId = requestId;
+
+        if (requestId !== undefined) {
+            this.requestId = requestId;
+        }
     }
 
     /** Field-level validation errors, keyed by field name, when present. */
@@ -28,9 +31,7 @@ export class ApiError extends Error {
             return undefined;
         }
 
-        const details = this.details as
-            | { fieldErrors?: Record<string, string[]> }
-            | undefined;
+        const details = this.details as { fieldErrors?: Record<string, string[]> } | undefined;
 
         return details?.fieldErrors;
     }
@@ -45,7 +46,7 @@ type RequestOptions = {
 export async function apiFetch<T>(
     path: string,
     schema: { parse: (data: unknown) => T },
-    options: RequestOptions = {}
+    options: RequestOptions = {},
 ): Promise<T> {
     const { method = "GET", body, signal } = options;
     const hasBody = body !== undefined;
@@ -56,22 +57,18 @@ export async function apiFetch<T>(
         response = await fetch(`/api${path}`, {
             method,
             credentials: "include",
-            headers: hasBody
-                ? { "Content-Type": "application/json" }
-                : undefined,
-            body: hasBody ? JSON.stringify(body) : undefined,
-            signal,
+            ...(hasBody && {
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+            }),
+            ...(signal && { signal }),
         });
     } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
             throw error;
         }
 
-        throw new ApiError(
-            0,
-            "NETWORK_ERROR",
-            "Unable to connect to the server."
-        );
+        throw new ApiError(0, "NETWORK_ERROR", "Unable to connect to the server.");
     }
 
     if (!response.ok) {
@@ -94,13 +91,13 @@ async function toApiError(response: Response): Promise<ApiError> {
             parsed.error.code,
             parsed.error.message,
             parsed.error.details,
-            parsed.error.requestId
+            parsed.error.requestId,
         );
     } catch {
         return new ApiError(
             response.status,
             "UNKNOWN_ERROR",
-            `Request failed with status ${String(response.status)}`
+            `Request failed with status ${String(response.status)}`,
         );
     }
 }

@@ -1,26 +1,13 @@
-import {
-    useMutation,
-    useQuery,
-    useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import {
-    deleteAccount,
-    fetchCurrentUser,
-    login,
-    logout,
-    register,
-} from "../../api/auth.js";
-import { ApiError } from "../../api/client.js";
+import { deleteAccount, fetchCurrentUser, login, logout, register } from "../../api/auth.js";
+import type { ApiError } from "../../api/client.js";
 
 const AUTH_QUERY_KEY = ["auth", "current-user"] as const;
 
 // Retrieve the currently authenticated user.
 export function useCurrentUser() {
-    return useQuery<
-        Awaited<ReturnType<typeof fetchCurrentUser>>,
-        ApiError
-    >({
+    return useQuery<Awaited<ReturnType<typeof fetchCurrentUser>>, ApiError>({
         queryKey: AUTH_QUERY_KEY,
         queryFn: fetchCurrentUser,
         retry: false,

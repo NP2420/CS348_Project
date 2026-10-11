@@ -16,5 +16,5 @@ createRoot(root).render(
                 <App />
             </BrowserRouter>
         </QueryClientProvider>
-    </StrictMode>
+    </StrictMode>,
 );

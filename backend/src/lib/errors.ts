@@ -5,9 +5,12 @@ export abstract class AppError extends Error {
     /* Whether `message` may be shown to the client. */
     readonly expose: boolean = true;
 
+    /* Whether this error is an expected outcome, not worth a WARN-level log. */
+    readonly silent: boolean = false;
+
     constructor(
         message: string,
-        public readonly details?: unknown
+        public readonly details?: unknown,
     ) {
         super(message);
         this.name = new.target.name;
@@ -35,6 +38,14 @@ export class UnauthorizedError extends AppError {
     constructor(message = "Unauthorized", details?: unknown) {
         super(message, details);
     }
+}
+
+/*
+ * 401: the caller has no active session (no cookie, or an expired/revoked
+ * one). Routine for anonymous or logged-out requests, not worth a WARN.
+ */
+export class NoSessionError extends UnauthorizedError {
+    override readonly silent = true;
 }
 
 /*
@@ -74,10 +85,7 @@ export class TooManyRequestsError extends AppError {
     readonly status = 429;
     readonly code = "RATE_LIMIT_EXCEEDED";
 
-    constructor(
-        message = "Too many requests. Please try again later.",
-        details?: unknown
-    ) {
+    constructor(message = "Too many requests. Please try again later.", details?: unknown) {
         super(message, details);
     }
 }
@@ -86,7 +94,7 @@ export class TooManyRequestsError extends AppError {
 export class InternalError extends AppError {
     readonly status = 500;
     readonly code = "INTERNAL_ERROR";
-    readonly expose = false;
+    override readonly expose = false;
 
     constructor(message = "An internal error occurred", details?: unknown) {
         super(message, details);

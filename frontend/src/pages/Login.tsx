@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { loginBody } from "@forms/shared";
+import { loginBody } from "shared";
 
 import { useLogin } from "../hooks/auth/useAuth.js";
 
@@ -27,15 +27,13 @@ function Login() {
                     });
 
                     if (!result.success) {
-                        setValidationError(
-                            result.error.issues[0]?.message ?? "Invalid input"
-                        );
+                        setValidationError(result.error.issues[0]?.message ?? "Invalid input");
                         return;
                     }
 
                     login.mutate(result.data, {
                         onSuccess: () => {
-                            navigate("/", { replace: true });
+                            void navigate("/", { replace: true });
                         },
                     });
                 }}
@@ -45,7 +43,9 @@ function Login() {
                     <input
                         type="email"
                         value={email}
-                        onChange={(event) => setEmail(event.target.value)}
+                        onChange={(event) => {
+                            setEmail(event.target.value);
+                        }}
                         autoComplete="email"
                         required
                     />
@@ -56,19 +56,17 @@ function Login() {
                     <input
                         type="password"
                         value={password}
-                        onChange={(event) => setPassword(event.target.value)}
+                        onChange={(event) => {
+                            setPassword(event.target.value);
+                        }}
                         autoComplete="current-password"
                         required
                     />
                 </label>
 
-                {validationError && (
-                    <p role="alert">{validationError}</p>
-                )}
+                {validationError && <p role="alert">{validationError}</p>}
 
-                {login.isError && (
-                    <p role="alert">{login.error.message}</p>
-                )}
+                {login.isError && <p role="alert">{login.error.message}</p>}
 
                 <button type="submit" disabled={login.isPending}>
                     {login.isPending ? "Logging in..." : "Log in"}
@@ -76,8 +74,7 @@ function Login() {
             </form>
 
             <p>
-                Don't have an account?{" "}
-                <Link to="/register">Sign up</Link>
+                Don&apos;t have an account? <Link to="/register">Sign up</Link>
             </p>
         </main>
     );

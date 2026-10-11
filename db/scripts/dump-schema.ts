@@ -27,11 +27,7 @@ const require = (name: string): string => {
 const postgresUser = require("POSTGRES_USER");
 const postgresDb = require("POSTGRES_DB");
 
-const outputPath = path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    "..",
-    "schema.sql"
-);
+const outputPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "schema.sql");
 
 console.log("Dumping schema from the postgres container...");
 
@@ -50,7 +46,7 @@ const output = execFileSync(
         postgresUser,
         postgresDb,
     ],
-    { encoding: "utf8" }
+    { encoding: "utf8" },
 );
 
 const header = [

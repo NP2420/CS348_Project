@@ -32,7 +32,7 @@ export default tseslint.config(
         languageOptions: {
             parserOptions: {
                 projectService: true,
-                tsconfigRootDir: new URL(".", import.meta.url).pathname,
+                tsconfigRootDir: import.meta.dirname,
             },
         },
 
@@ -177,10 +177,7 @@ export default tseslint.config(
     {
         files: ["frontend/**/*.{ts,tsx}"],
 
-        extends: [
-            react.configs.flat.recommended,
-            react.configs.flat["jsx-runtime"],
-        ],
+        extends: [react.configs.flat.recommended, react.configs.flat["jsx-runtime"]],
 
         languageOptions: {
             globals: globals.browser,
@@ -203,10 +200,7 @@ export default tseslint.config(
 
             "react-hooks/exhaustive-deps": "error",
 
-            "react-refresh/only-export-components": [
-                "warn",
-                { allowConstantExport: true },
-            ],
+            "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
 
             "no-restricted-globals": [
                 "error",
@@ -224,7 +218,7 @@ export default tseslint.config(
                         {
                             group: ["../../backend/*", "**/backend/**"],
                             message:
-                                "Frontend must not import backend code. Row types carry password hashes; use @forms/shared for the wire contract.",
+                                "Frontend must not import backend code. Row types carry password hashes; use shared for the wire contract.",
                         },
                     ],
                 },

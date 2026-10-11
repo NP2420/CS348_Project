@@ -4,7 +4,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Tz1M4TqijWXIFbfm2AYC4BM3Pct4AwxGP3VgA26fnelmZmnsxbwdqoqoV3SyMgu
+\restrict ZYmBb58z9SNbbU665teJyFbNG9PWDS0O4shkvscprqkxMsF8bzSJMt63FDbqb3s
 
 -- Dumped from database version 17.11 (Debian 17.11-1.pgdg13+2)
 -- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
@@ -35,9 +35,37 @@ CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA public;
 COMMENT ON EXTENSION citext IS 'data type for case-insensitive character strings';
 
 
+--
+-- Name: oauth_provider; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.oauth_provider AS ENUM (
+    'google',
+    'microsoft'
+);
+
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
+
+--
+-- Name: connected_accounts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.connected_accounts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    provider public.oauth_provider NOT NULL,
+    provider_account_id text NOT NULL,
+    scopes text[] DEFAULT '{}'::text[] NOT NULL,
+    access_token_enc bytea NOT NULL,
+    refresh_token_enc bytea,
+    token_expires_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
 
 --
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
@@ -53,12 +81,28 @@ CREATE TABLE public.schema_migrations (
 --
 
 CREATE TABLE public.sessions (
-    token_hash character(64) NOT NULL,
-    user_id bigint NOT NULL,
+    token_hash text NOT NULL,
+    user_id uuid NOT NULL,
     expires_at timestamp with time zone NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     revoked_at timestamp with time zone,
-    CONSTRAINT sessions_expiry_after_creation CHECK ((expires_at > created_at))
+    CONSTRAINT sessions_expiry_after_creation CHECK ((expires_at > created_at)),
+    CONSTRAINT sessions_token_hash_check CHECK ((length(token_hash) = 64))
+);
+
+
+--
+-- Name: user_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_settings (
+    user_id uuid NOT NULL,
+    google_write_calendar_id text,
+    google_busy_calendar_ids text[] DEFAULT '{primary}'::text[] NOT NULL,
+    default_min_chunk_minutes smallint DEFAULT 25 NOT NULL,
+    agent_max_followups smallint DEFAULT 2 NOT NULL,
+    CONSTRAINT user_settings_agent_max_followups_check CHECK (((agent_max_followups >= 0) AND (agent_max_followups <= 5))),
+    CONSTRAINT user_settings_default_min_chunk_minutes_check CHECK (((default_min_chunk_minutes >= 5) AND (default_min_chunk_minutes <= 240)))
 );
 
 
@@ -67,27 +111,31 @@ CREATE TABLE public.sessions (
 --
 
 CREATE TABLE public.users (
-    user_id bigint NOT NULL,
-    name text NOT NULL,
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
     email public.citext NOT NULL,
-    password_hash text NOT NULL,
+    password_hash text,
+    display_name text NOT NULL,
+    timezone text DEFAULT 'America/Indiana/Indianapolis'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT users_name_check CHECK (((length(TRIM(BOTH FROM name)) >= 1) AND (length(TRIM(BOTH FROM name)) <= 100)))
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT users_display_name_check CHECK (((length(TRIM(BOTH FROM display_name)) >= 1) AND (length(TRIM(BOTH FROM display_name)) <= 100)))
 );
 
 
 --
--- Name: users_user_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: connected_accounts connected_accounts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE public.users ALTER COLUMN user_id ADD GENERATED ALWAYS AS IDENTITY (
-    SEQUENCE NAME public.users_user_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1
-);
+ALTER TABLE ONLY public.connected_accounts
+    ADD CONSTRAINT connected_accounts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: connected_accounts connected_accounts_user_provider_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.connected_accounts
+    ADD CONSTRAINT connected_accounts_user_provider_key UNIQUE (user_id, provider);
 
 
 --
@@ -107,6 +155,14 @@ ALTER TABLE ONLY public.sessions
 
 
 --
+-- Name: user_settings user_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_settings
+    ADD CONSTRAINT user_settings_pkey PRIMARY KEY (user_id);
+
+
+--
 -- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -119,7 +175,7 @@ ALTER TABLE ONLY public.users
 --
 
 ALTER TABLE ONLY public.users
-    ADD CONSTRAINT users_pkey PRIMARY KEY (user_id);
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
 
 
 --
@@ -137,16 +193,32 @@ CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id);
 
 
 --
+-- Name: connected_accounts connected_accounts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.connected_accounts
+    ADD CONSTRAINT connected_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: sessions sessions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.sessions
-    ADD CONSTRAINT sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
+    ADD CONSTRAINT sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_settings user_settings_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_settings
+    ADD CONSTRAINT user_settings_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Tz1M4TqijWXIFbfm2AYC4BM3Pct4AwxGP3VgA26fnelmZmnsxbwdqoqoV3SyMgu
+\unrestrict ZYmBb58z9SNbbU665teJyFbNG9PWDS0O4shkvscprqkxMsF8bzSJMt63FDbqb3s
 

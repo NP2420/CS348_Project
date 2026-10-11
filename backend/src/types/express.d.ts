@@ -2,7 +2,7 @@ declare global {
     namespace Express {
         interface Request {
             id?: string;
-            userId?: number;
+            userId?: string;
             sessionTokenHash?: string;
         }
     }

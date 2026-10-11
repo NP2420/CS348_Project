@@ -5,14 +5,14 @@ import { logger } from "../lib/logger.js";
 
 // Postgres isolation levels.
 export type IsolationLevel =
-    | "READ COMMITTED"          // Knows committed prior
-    | "REPEATABLE READ"         // Knows consistent snapshot
-    | "SERIALIZABLE";           // Concurrent transaction behaves sequentially
+    | "READ COMMITTED" // Knows committed prior
+    | "REPEATABLE READ" // Knows consistent snapshot
+    | "SERIALIZABLE"; // Concurrent transaction behaves sequentially
 
 // Execute a group of database operations atomically within a transaction.
 export async function withTransaction<T>(
     fn: (client: PoolClient) => Promise<T>,
-    isolationLevel: IsolationLevel = "READ COMMITTED"
+    isolationLevel: IsolationLevel = "READ COMMITTED",
 ): Promise<T> {
     const client = await pool.connect();
 
@@ -28,10 +28,7 @@ export async function withTransaction<T>(
         try {
             await client.query("ROLLBACK");
         } catch (rollbackError) {
-            logger.error(
-                { error: rollbackError },
-                "Failed to rollback database transaction"
-            );
+            logger.error({ error: rollbackError }, "Failed to rollback database transaction");
         }
 
         throw error;

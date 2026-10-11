@@ -2,9 +2,7 @@ import { z } from "zod";
 
 const envSchema = z.object({
     // Application Env & Server Settings
-    NODE_ENV: z
-        .enum(["development", "test", "production"])
-        .default("development"),
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
     PORT: z.coerce.number().int().positive().default(3000),
 
@@ -45,18 +43,13 @@ const envSchema = z.object({
         .default(1000 * 60 * 15),
 
     // Logging Configs
-    LOG_LEVEL: z
-        .enum(["fatal", "error", "warn", "info", "debug", "trace"])
-        .default("info"),
+    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
 
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
-    console.error(
-        "Invalid environment configuration:",
-        z.flattenError(parsed.error).fieldErrors
-    );
+    console.error("Invalid environment configuration:", z.flattenError(parsed.error).fieldErrors);
     process.exit(1);
 }
 

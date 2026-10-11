@@ -5,8 +5,8 @@ import { isUniqueViolation } from "../lib/pg-errors.js";
 import type { UserRecord } from "../types/user.js";
 
 const USER_COLUMNS = `
-    user_id       AS "userId",
-    name,
+    id            AS "userId",
+    display_name  AS "name",
     email,
     password_hash AS "passwordHash",
     created_at    AS "createdAt"
@@ -16,16 +16,16 @@ export async function createUser(
     name: string,
     email: string,
     passwordHash: string,
-    db: Executor = pool
+    db: Executor = pool,
 ): Promise<UserRecord> {
     try {
         const result = await db.query<UserRecord>(
             `
-            INSERT INTO users (name, email, password_hash)
+            INSERT INTO users (display_name, email, password_hash)
             VALUES ($1, $2, $3)
             RETURNING ${USER_COLUMNS}
             `,
-            [name, email, passwordHash]
+            [name, email, passwordHash],
         );
 
         const user = result.rows[0];
@@ -46,7 +46,7 @@ export async function createUser(
 
 export async function findUserByEmail(
     email: string,
-    db: Executor = pool
+    db: Executor = pool,
 ): Promise<UserRecord | null> {
     const result = await db.query<UserRecord>(
         `
@@ -54,37 +54,34 @@ export async function findUserByEmail(
         FROM users
         WHERE email = $1
         `,
-        [email]
+        [email],
     );
 
     return result.rows[0] ?? null;
 }
 
 export async function findUserById(
-    userId: number,
-    db: Executor = pool
+    userId: string,
+    db: Executor = pool,
 ): Promise<UserRecord | null> {
     const result = await db.query<UserRecord>(
         `
         SELECT ${USER_COLUMNS}
         FROM users
-        WHERE user_id = $1
+        WHERE id = $1
         `,
-        [userId]
+        [userId],
     );
 
     return result.rows[0] ?? null;
 }
 
-export async function deleteUser(
-    userId: number,
-    db: Executor = pool
-): Promise<void> {
+export async function deleteUser(userId: string, db: Executor = pool): Promise<void> {
     await db.query(
         `
         DELETE FROM users
-        WHERE user_id = $1
+        WHERE id = $1
         `,
-        [userId]
+        [userId],
     );
 }

@@ -1,4 +1,4 @@
-# Forms Project Development Roadmap
+# CS348 Project Development Roadmap
 
 ## Development Commands
 
@@ -83,7 +83,7 @@ npm run dev
 **Build shared package**
 
 ```bash
-npm run build -w @forms/shared
+npm run build -w @cs348/shared
 ```
 
 ### Project Checks
