@@ -17,7 +17,7 @@ import {
     verifyEmail,
 } from "../../api/auth.js";
 import type { ApiError } from "../../api/client.js";
-import { clearTheme } from "../../lib/theme.js";
+import { applyTheme, clearTheme } from "../../lib/theme.js";
 
 const AUTH_QUERY_KEY = ["auth", "current-user"] as const;
 
@@ -38,8 +38,10 @@ export function useLogin() {
 
     return useMutation<CurrentUserData, ApiError, Parameters<typeof login>[0]>({
         mutationFn: login,
-        onSuccess: (data) => {
+        onSuccess: async (data) => {
+            await queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEY });
             queryClient.setQueryData(AUTH_QUERY_KEY, data);
+            applyTheme(data.user.theme);
         },
     });
 }
@@ -182,9 +184,9 @@ export function useUpdateTheme() {
             const previous = queryClient.getQueryData<CurrentUserData>(AUTH_QUERY_KEY);
 
             if (previous) {
-                queryClient.setQueryData(AUTH_QUERY_KEY, {
-                    user: { ...previous.user, theme: { ...previous.user.theme, ...patch } },
-                });
+                const theme = { ...previous.user.theme, ...patch };
+                queryClient.setQueryData(AUTH_QUERY_KEY, { user: { ...previous.user, theme } });
+                applyTheme(theme);
             }
 
             return { previous };
@@ -192,10 +194,12 @@ export function useUpdateTheme() {
         onError: (_error, _patch, context) => {
             if (context?.previous) {
                 queryClient.setQueryData(AUTH_QUERY_KEY, context.previous);
+                applyTheme(context.previous.user.theme);
             }
         },
         onSuccess: (data) => {
             queryClient.setQueryData(AUTH_QUERY_KEY, data);
+            applyTheme(data.user.theme);
         },
     });
 }
