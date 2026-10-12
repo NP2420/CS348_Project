@@ -9,12 +9,14 @@ import { Alert } from "../components/ui/Alert.js";
 import { Button } from "../components/ui/Button.js";
 import { TextField } from "../components/ui/TextField.js";
 import { useLogin, useResendVerification } from "../hooks/auth/useAuth.js";
+import { useResendCooldown } from "../hooks/auth/useResendCooldown.js";
 
 function Login() {
     const [attemptedEmail, setAttemptedEmail] = useState<string | null>(null);
 
     const login = useLogin();
     const resend = useResendVerification();
+    const cooldown = useResendCooldown();
     const navigate = useNavigate();
 
     const {
@@ -56,6 +58,12 @@ function Login() {
                     {...register("password")}
                 />
 
+                <p className="-mt-2 text-right text-sm">
+                    <Link to="/forgot-password" className="text-primary hover:underline">
+                        Forgot password?
+                    </Link>
+                </p>
+
                 {login.isError && !isUnverified && <Alert variant="error">{login.error.message}</Alert>}
 
                 {isUnverified && attemptedEmail && (
@@ -70,9 +78,15 @@ function Login() {
                             type="button"
                             variant="secondary"
                             loading={resend.isPending}
-                            onClick={() => { resend.mutate({ email: attemptedEmail }); }}
+                            disabled={cooldown.isActive}
+                            onClick={() => {
+                                cooldown.start();
+                                resend.mutate({ email: attemptedEmail });
+                            }}
                         >
-                            Resend verification email
+                            {cooldown.isActive
+                                ? `Resend available in ${String(cooldown.remaining)}s`
+                                : "Resend verification email"}
                         </Button>
                     </div>
                 )}

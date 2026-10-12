@@ -1,19 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { UserTheme } from "shared";
 
 import {
     changeEmail,
     changePassword,
     deleteAccount,
     fetchCurrentUser,
+    forgotPassword,
     login,
     logout,
     register,
     resendVerification,
+    resetPassword,
     updateProfile,
     updateTheme,
     verifyEmail,
 } from "../../api/auth.js";
 import type { ApiError } from "../../api/client.js";
+import { clearTheme } from "../../lib/theme.js";
 
 const AUTH_QUERY_KEY = ["auth", "current-user"] as const;
 
@@ -54,6 +58,7 @@ export function useLogout() {
     return useMutation<Awaited<ReturnType<typeof logout>>, ApiError>({
         mutationFn: logout,
         onSuccess: () => {
+            clearTheme();
             queryClient.removeQueries({
                 queryKey: AUTH_QUERY_KEY,
             });
@@ -65,9 +70,14 @@ export function useLogout() {
 export function useDeleteAccount() {
     const queryClient = useQueryClient();
 
-    return useMutation<Awaited<ReturnType<typeof deleteAccount>>, ApiError>({
+    return useMutation<
+        Awaited<ReturnType<typeof deleteAccount>>,
+        ApiError,
+        Parameters<typeof deleteAccount>[0]
+    >({
         mutationFn: deleteAccount,
         onSuccess: () => {
+            clearTheme();
             queryClient.removeQueries({
                 queryKey: AUTH_QUERY_KEY,
             });
@@ -123,6 +133,30 @@ export function useChangeEmail() {
     });
 }
 
+// Request a password reset link.
+export function useForgotPassword() {
+    return useMutation<
+        Awaited<ReturnType<typeof forgotPassword>>,
+        ApiError,
+        Parameters<typeof forgotPassword>[0]
+    >({
+        mutationFn: forgotPassword,
+    });
+}
+
+// Consume a password reset token and set a new password.
+export function useResetPassword() {
+    return useMutation<
+        Awaited<ReturnType<typeof resetPassword>>,
+        ApiError,
+        Parameters<typeof resetPassword>[0]
+    >({
+        mutationFn: resetPassword,
+    });
+}
+
+const DEFAULT_THEME: UserTheme = { mode: "system", primary: null, accent: null, background: null };
+
 // Update theme mode/colors, applying the change optimistically so picking a
 // color feels instant rather than waiting on a round-trip.
 export function useUpdateTheme() {
@@ -131,33 +165,37 @@ export function useUpdateTheme() {
     return useMutation<
         CurrentUserData,
         ApiError,
-        Parameters<typeof updateTheme>[0],
+        Partial<UserTheme>,
         { previous: CurrentUserData | undefined }
     >({
-        mutationFn: updateTheme,
-        onMutate: async (input) => {
+        // Scoped so rapid changes (e.g. mode, then a color swatch) run one at
+        // a time instead of racing
+        scope: { id: "update-theme" },
+        mutationFn: (patch) => {
+            const current = queryClient.getQueryData<CurrentUserData>(AUTH_QUERY_KEY);
+
+            return updateTheme({ ...(current?.user.theme ?? DEFAULT_THEME), ...patch });
+        },
+        onMutate: async (patch) => {
             await queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEY });
 
             const previous = queryClient.getQueryData<CurrentUserData>(AUTH_QUERY_KEY);
 
             if (previous) {
                 queryClient.setQueryData(AUTH_QUERY_KEY, {
-                    user: { ...previous.user, theme: input },
+                    user: { ...previous.user, theme: { ...previous.user.theme, ...patch } },
                 });
             }
 
             return { previous };
         },
-        onError: (_error, _input, context) => {
+        onError: (_error, _patch, context) => {
             if (context?.previous) {
                 queryClient.setQueryData(AUTH_QUERY_KEY, context.previous);
             }
         },
         onSuccess: (data) => {
             queryClient.setQueryData(AUTH_QUERY_KEY, data);
-        },
-        onSettled: () => {
-            void queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEY });
         },
     });
 }

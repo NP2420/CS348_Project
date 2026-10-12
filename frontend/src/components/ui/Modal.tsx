@@ -38,7 +38,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             onClose={onClose}
             onCancel={onClose}
             onClick={handleBackdropClick}
-            className="rounded-xl border border-border bg-paper p-6 text-ink backdrop:bg-ink/40"
+            className="m-auto w-full max-w-md rounded-xl border border-border bg-paper p-6 text-ink backdrop:bg-ink/40"
         >
             <h2 className="font-display text-lg font-semibold">{title}</h2>
             <div className="mt-4">{children}</div>

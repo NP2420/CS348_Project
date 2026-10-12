@@ -8,18 +8,24 @@ import {
 } from "shared";
 
 import { withTransaction } from "../../db/transactions.js";
-import { ValidationError } from "../../lib/errors.js";
-import { sendEmailChangeVerificationEmail, sendPasswordChangedNotification } from "../../lib/mailer.js";
+import { ConflictError, ValidationError } from "../../lib/errors.js";
+import {
+    sendEmailChangeRequestedNotification,
+    sendEmailChangeVerificationEmail,
+    sendPasswordChangedNotification,
+} from "../../lib/mailer.js";
 import { revokeOtherSessionsForUser } from "../../repositories/sessions.repository.js";
 import { findUserSettings, updateUserTheme } from "../../repositories/user-settings.repository.js";
 import {
+    findUserByEmail,
     findUserById,
     updateUserPassword,
     updateUserProfile,
 } from "../../repositories/users.repository.js";
-import type { PublicUser, UserRecord } from "../../types/user.js";
+import type { PublicUser } from "../../types/user.js";
 import { toPublicUser } from "./auth.service.js";
-import { buildVerifyUrl, issueEmailVerificationToken } from "./email-verification.service.js";
+import { buildTokenUrl, issueEmailVerificationToken } from "./email-verification.service.js";
+import { verifyCurrentPassword } from "./verify-password.js";
 
 export async function updateProfile(userId: string, profile: UpdateProfileBody): Promise<PublicUser> {
     const user = await updateUserProfile(userId, profile);
@@ -39,26 +45,20 @@ export async function updateTheme(userId: string, theme: UpdateThemeBody): Promi
     return toPublicUser(user, settings);
 }
 
-async function verifyCurrentPassword(userId: string, currentPassword: string): Promise<UserRecord> {
-    const user = await findUserById(userId);
-
-    if (!user?.passwordHash) {
-        throw new ValidationError("Current password is incorrect");
-    }
-
-    if (!(await argon2.verify(user.passwordHash, currentPassword))) {
-        throw new ValidationError("Current password is incorrect");
-    }
-
-    return user;
-}
-
 export async function changePassword(
     userId: string,
     input: ChangePasswordBody,
     currentSessionTokenHash: string,
 ): Promise<void> {
     const user = await verifyCurrentPassword(userId, input.currentPassword);
+
+    if (input.newPassword === input.currentPassword) {
+        throw new ValidationError("New password must be different from your current password.", {
+            fieldErrors: {
+                newPassword: ["New password must be different from your current password."],
+            },
+        });
+    }
 
     const identityIssues = getPasswordIdentityIssues(input.newPassword, user);
 
@@ -79,9 +79,24 @@ export async function changePassword(
 }
 
 export async function requestEmailChange(userId: string, input: ChangeEmailBody): Promise<void> {
-    await verifyCurrentPassword(userId, input.currentPassword);
+    const user = await verifyCurrentPassword(userId, input.currentPassword);
+
+    if (input.newEmail === user.email) {
+        throw new ValidationError("That's already your current email address.", {
+            fieldErrors: { newEmail: ["That's already your current email address."] },
+        });
+    }
+
+    const existing = await findUserByEmail(input.newEmail);
+
+    if (existing) {
+        throw new ConflictError("That email is already registered to another account.", {
+            fieldErrors: { newEmail: ["That email is already registered to another account."] },
+        });
+    }
 
     const token = await issueEmailVerificationToken(userId, "email_change", input.newEmail);
 
-    await sendEmailChangeVerificationEmail(input.newEmail, buildVerifyUrl(token));
+    await sendEmailChangeVerificationEmail(input.newEmail, buildTokenUrl("/verify-email", token));
+    await sendEmailChangeRequestedNotification(user.email, input.newEmail);
 }

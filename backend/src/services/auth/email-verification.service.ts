@@ -14,8 +14,8 @@ import {
 import { findUserByEmail, markEmailVerified, updateUserEmail } from "../../repositories/users.repository.js";
 import type { EmailVerificationPurpose } from "../../types/email-verification-token.js";
 
-export function buildVerifyUrl(token: string): string {
-    return `${config.frontendUrl}/verify-email?token=${token}`;
+export function buildTokenUrl(path: string, token: string): string {
+    return `${config.frontendUrl}${path}?token=${token}`;
 }
 
 // Invalidates any still-active token of this purpose, then issues a fresh one.
@@ -65,5 +65,5 @@ export async function resendVerification(email: string): Promise<void> {
 
     const token = await issueEmailVerificationToken(user.userId, "signup", null);
 
-    await sendSignupVerificationEmail(user.email, buildVerifyUrl(token));
+    await sendSignupVerificationEmail(user.email, buildTokenUrl("/verify-email", token));
 }

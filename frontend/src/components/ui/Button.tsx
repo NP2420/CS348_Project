@@ -27,7 +27,8 @@ export function Button({
     return (
         <button
             type="button"
-            disabled={disabled ?? loading}
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+            disabled={disabled || loading}
             className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${className}`}
             {...rest}
         >

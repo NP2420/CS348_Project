@@ -12,7 +12,11 @@ export const passwordField = z
     .min(12, "Password must be at least 12 characters")
     .max(256, "Password is too long");
 
-export const nameField = z.string().trim().min(1, "Name is required").max(100, "Name is too long");
+export const nameField = z
+    .string()
+    .trim()
+    .min(3, "Name must be at least 3 characters")
+    .max(100, "Name is too long");
 
 const IANA_TIME_ZONES = new Set(Intl.supportedValuesOf("timeZone"));
 
@@ -37,7 +41,7 @@ export const userTheme = z.object({
 
 export type UserTheme = z.infer<typeof userTheme>;
 
-const MIN_SUBSTRING_LENGTH = 4;
+const MIN_SUBSTRING_LENGTH = 3;
 
 export function getPasswordIdentityIssues(
     password: string,

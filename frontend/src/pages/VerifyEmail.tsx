@@ -6,6 +6,7 @@ import { Alert } from "../components/ui/Alert.js";
 import { Button } from "../components/ui/Button.js";
 import { TextField } from "../components/ui/TextField.js";
 import { useResendVerification, useVerifyEmail } from "../hooks/auth/useAuth.js";
+import { useResendCooldown } from "../hooks/auth/useResendCooldown.js";
 
 function VerifyEmail() {
     const [searchParams] = useSearchParams();
@@ -15,6 +16,7 @@ function VerifyEmail() {
 
     const verify = useVerifyEmail();
     const resend = useResendVerification();
+    const cooldown = useResendCooldown();
     const navigate = useNavigate();
 
     const hasStartedRef = useRef(false);
@@ -74,10 +76,15 @@ function VerifyEmail() {
                                 type="button"
                                 variant="secondary"
                                 loading={resend.isPending}
-                                disabled={resendEmail.length === 0}
-                                onClick={() => { resend.mutate({ email: resendEmail }); }}
+                                disabled={resendEmail.length === 0 || cooldown.isActive}
+                                onClick={() => {
+                                    cooldown.start();
+                                    resend.mutate({ email: resendEmail });
+                                }}
                             >
-                                Send new link
+                                {cooldown.isActive
+                                    ? `Resend available in ${String(cooldown.remaining)}s`
+                                    : "Send new link"}
                             </Button>
                         </>
                     )}

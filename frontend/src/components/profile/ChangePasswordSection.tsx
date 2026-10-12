@@ -1,12 +1,22 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { changePasswordBody, type ChangePasswordBody } from "shared";
+import { changePasswordBody } from "shared";
+import { z } from "zod";
 
 import { Alert } from "../ui/Alert.js";
 import { Button } from "../ui/Button.js";
 import { CollapsibleCard } from "../ui/CollapsibleCard.js";
 import { TextField } from "../ui/TextField.js";
 import { useChangePassword } from "../../hooks/auth/useAuth.js";
+
+const changePasswordFormSchema = changePasswordBody
+    .extend({ confirmPassword: z.string().min(1, "Please confirm your password") })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+        message: "Passwords do not match",
+        path: ["confirmPassword"],
+    });
+
+type ChangePasswordFormInputs = z.infer<typeof changePasswordFormSchema>;
 
 export function ChangePasswordSection() {
     const changePassword = useChangePassword();
@@ -16,8 +26,8 @@ export function ChangePasswordSection() {
         handleSubmit,
         reset,
         formState: { errors },
-    } = useForm<ChangePasswordBody>({
-        resolver: zodResolver(changePasswordBody),
+    } = useForm<ChangePasswordFormInputs>({
+        resolver: zodResolver(changePasswordFormSchema),
     });
 
     const newPasswordError =
@@ -26,8 +36,10 @@ export function ChangePasswordSection() {
     return (
         <CollapsibleCard title="Password" summary="Change your password." actionLabel="Change password">
             {(close) => {
-                function onSubmit(data: ChangePasswordBody) {
-                    changePassword.mutate(data, {
+                function onSubmit(data: ChangePasswordFormInputs) {
+                    const { confirmPassword: _confirmPassword, ...rest } = data;
+
+                    changePassword.mutate(rest, {
                         onSuccess: () => {
                             reset();
                         },
@@ -50,6 +62,13 @@ export function ChangePasswordSection() {
                             hint="At least 12 characters"
                             error={newPasswordError}
                             {...register("newPassword")}
+                        />
+                        <TextField
+                            label="Confirm new password"
+                            type="password"
+                            autoComplete="new-password"
+                            error={errors.confirmPassword?.message}
+                            {...register("confirmPassword")}
                         />
 
                         {changePassword.isError && !newPasswordError && (

@@ -1,4 +1,4 @@
-export type EmailVerificationPurpose = "signup" | "email_change";
+export type EmailVerificationPurpose = "signup" | "email_change" | "password_reset";
 
 export type EmailVerificationTokenRecord = {
     tokenHash: string;

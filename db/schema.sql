@@ -4,7 +4,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 99lrfMVPXQMDbBBdUPZQDjkweOCS0rb4ItfKKRdfZddqeMm4vchEO4vJUw5AgZU
+\restrict KPaxVGNgtUFwIQZ9bRyxhEhJNnzNm0reo5Y3MXb1fLe53i947E354aGimKxkHVB
 
 -- Dumped from database version 17.11 (Debian 17.11-1.pgdg13+2)
 -- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
@@ -41,7 +41,8 @@ COMMENT ON EXTENSION citext IS 'data type for case-insensitive character strings
 
 CREATE TYPE public.email_verification_purpose AS ENUM (
     'signup',
-    'email_change'
+    'email_change',
+    'password_reset'
 );
 
 
@@ -104,7 +105,7 @@ CREATE TABLE public.email_verification_tokens (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     consumed_at timestamp with time zone,
     CONSTRAINT email_verification_tokens_expiry_after_creation CHECK ((expires_at > created_at)),
-    CONSTRAINT email_verification_tokens_new_email_matches_purpose CHECK ((((purpose = 'email_change'::public.email_verification_purpose) AND (new_email IS NOT NULL)) OR ((purpose = 'signup'::public.email_verification_purpose) AND (new_email IS NULL)))),
+    CONSTRAINT email_verification_tokens_new_email_matches_purpose CHECK ((((purpose = 'email_change'::public.email_verification_purpose) AND (new_email IS NOT NULL)) OR ((purpose = ANY (ARRAY['signup'::public.email_verification_purpose, 'password_reset'::public.email_verification_purpose])) AND (new_email IS NULL)))),
     CONSTRAINT email_verification_tokens_token_hash_check CHECK ((length(token_hash) = 64))
 );
 
@@ -165,7 +166,7 @@ CREATE TABLE public.users (
     email public.citext NOT NULL,
     password_hash text,
     display_name text NOT NULL,
-    timezone text DEFAULT 'America/Indiana/Indianapolis'::text NOT NULL,
+    timezone text DEFAULT 'America/Indianapolis'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     email_verified_at timestamp with time zone,
@@ -315,5 +316,5 @@ ALTER TABLE ONLY public.user_settings
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 99lrfMVPXQMDbBBdUPZQDjkweOCS0rb4ItfKKRdfZddqeMm4vchEO4vJUw5AgZU
+\unrestrict KPaxVGNgtUFwIQZ9bRyxhEhJNnzNm0reo5Y3MXb1fLe53i947E354aGimKxkHVB
 

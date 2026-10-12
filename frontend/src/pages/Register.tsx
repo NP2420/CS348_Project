@@ -2,15 +2,38 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { registerBody, type RegisterBody } from "shared";
+import { emailField, getPasswordIdentityIssues, nameField, passwordField } from "shared";
+import { z } from "zod";
 
 import { AuthLayout } from "../components/auth/AuthLayout.js";
 import { Alert } from "../components/ui/Alert.js";
 import { Button } from "../components/ui/Button.js";
 import { TextField } from "../components/ui/TextField.js";
 import { useRegister, useResendVerification } from "../hooks/auth/useAuth.js";
+import { useResendCooldown } from "../hooks/auth/useResendCooldown.js";
 
-type RegisterFormInputs = Pick<RegisterBody, "name" | "email" | "password">;
+const registerFormSchema = z
+    .object({
+        name: nameField,
+        email: emailField,
+        password: passwordField,
+        confirmPassword: z.string().min(1, "Please confirm your password"),
+    })
+    .superRefine((data, ctx) => {
+        for (const issue of getPasswordIdentityIssues(data.password, data)) {
+            ctx.addIssue({ code: "custom", message: issue.message, path: ["password"] });
+        }
+
+        if (data.password !== data.confirmPassword) {
+            ctx.addIssue({
+                code: "custom",
+                message: "Passwords do not match",
+                path: ["confirmPassword"],
+            });
+        }
+    });
+
+type RegisterFormInputs = z.infer<typeof registerFormSchema>;
 
 function detectTimezone(): string | undefined {
     try {
@@ -25,18 +48,21 @@ function Register() {
 
     const register = useRegister();
     const resend = useResendVerification();
+    const cooldown = useResendCooldown();
 
     const {
         register: registerField,
         handleSubmit,
         formState: { errors },
     } = useForm<RegisterFormInputs>({
-        resolver: zodResolver(registerBody),
+        resolver: zodResolver(registerFormSchema),
     });
 
     function onSubmit(data: RegisterFormInputs) {
+        const { confirmPassword: _confirmPassword, ...rest } = data;
+
         register.mutate(
-            { ...data, timezone: detectTimezone() },
+            { ...rest, timezone: detectTimezone() },
             { onSuccess: () => { setSubmittedEmail(data.email); } },
         );
     }
@@ -58,9 +84,15 @@ function Register() {
                         type="button"
                         variant="secondary"
                         loading={resend.isPending}
-                        onClick={() => { resend.mutate({ email: submittedEmail }); }}
+                        disabled={cooldown.isActive}
+                        onClick={() => {
+                            cooldown.start();
+                            resend.mutate({ email: submittedEmail });
+                        }}
                     >
-                        Resend verification email
+                        {cooldown.isActive
+                            ? `Resend available in ${String(cooldown.remaining)}s`
+                            : "Resend verification email"}
                     </Button>
 
                     <p className="text-center text-sm text-muted">
@@ -98,6 +130,14 @@ function Register() {
                     hint="At least 12 characters"
                     error={errors.password?.message}
                     {...registerField("password")}
+                />
+
+                <TextField
+                    label="Confirm password"
+                    type="password"
+                    autoComplete="new-password"
+                    error={errors.confirmPassword?.message}
+                    {...registerField("confirmPassword")}
                 />
 
                 {register.isError && <Alert variant="error">{register.error.message}</Alert>}

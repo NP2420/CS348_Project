@@ -20,6 +20,8 @@ export function ChangeEmailSection() {
         resolver: zodResolver(changeEmailBody),
     });
 
+    const newEmailError = errors.newEmail?.message ?? changeEmail.error?.fieldErrors?.newEmail?.[0];
+
     return (
         <CollapsibleCard
             title="Email"
@@ -41,7 +43,7 @@ export function ChangeEmailSection() {
                         <TextField
                             label="New email"
                             type="email"
-                            error={errors.newEmail?.message}
+                            error={newEmailError}
                             {...register("newEmail")}
                         />
                         <TextField
@@ -52,7 +54,9 @@ export function ChangeEmailSection() {
                             {...register("currentPassword")}
                         />
 
-                        {changeEmail.isError && <Alert variant="error">{changeEmail.error.message}</Alert>}
+                        {changeEmail.isError && !newEmailError && (
+                            <Alert variant="error">{changeEmail.error.message}</Alert>
+                        )}
                         {changeEmail.isSuccess && (
                             <Alert variant="success">Check the new address for a confirmation link.</Alert>
                         )}

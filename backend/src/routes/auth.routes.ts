@@ -2,9 +2,12 @@ import { Router } from "express";
 import {
     changeEmailBody,
     changePasswordBody,
+    deleteAccountBody,
+    forgotPasswordBody,
     loginBody,
     registerBody,
     resendVerificationBody,
+    resetPasswordBody,
     updateProfileBody,
     updateThemeBody,
     verifyEmailBody,
@@ -14,6 +17,7 @@ import { config } from "../config/index.js";
 import { authenticated, requireAuth } from "../middleware/auth.js";
 import {
     accountSecurityRateLimiter,
+    forgotPasswordRateLimiter,
     loginRateLimiter,
     registerRateLimiter,
     resendVerificationRateLimiter,
@@ -26,6 +30,7 @@ import {
     registerUser,
 } from "../services/auth/auth.service.js";
 import { resendVerification, verifyEmail } from "../services/auth/email-verification.service.js";
+import { forgotPassword, resetPassword } from "../services/auth/password-reset.service.js";
 import {
     changePassword,
     requestEmailChange,
@@ -103,6 +108,22 @@ authRouter.post("/resend-verification", resendVerificationRateLimiter, async (re
     res.status(204).end();
 });
 
+// Sends a password reset link if the account exists. Always responds the same way.
+authRouter.post("/forgot-password", forgotPasswordRateLimiter, async (req, res) => {
+    const { email } = forgotPasswordBody.parse(req.body);
+    await forgotPassword(email);
+
+    res.status(204).end();
+});
+
+// Consumes a password reset token. No session required (the token identifies the account).
+authRouter.post("/reset-password", async (req, res) => {
+    const { token, newPassword } = resetPasswordBody.parse(req.body);
+    await resetPassword(token, newPassword);
+
+    res.status(204).end();
+});
+
 // Retrieve the currently authenticated user
 authRouter.get("/me", requireAuth, async (req, res) => {
     const { userId } = authenticated(req);
@@ -111,10 +132,12 @@ authRouter.get("/me", requireAuth, async (req, res) => {
     res.status(200).json({ user });
 });
 
-// Delete the currently authenticated user's account
-authRouter.delete("/me", requireAuth, async (req, res) => {
+// Delete the currently authenticated user's account. Requires typing the
+// account's current name and password as an explicit-intent confirmation.
+authRouter.delete("/me", requireAuth, accountSecurityRateLimiter, async (req, res) => {
     const { userId } = authenticated(req);
-    await deleteAccount(userId);
+    const input = deleteAccountBody.parse(req.body);
+    await deleteAccount(userId, input);
 
     res.clearCookie(config.session.cookieName, clearCookieOptions);
     res.status(204).end();

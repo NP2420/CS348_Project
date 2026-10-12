@@ -6,6 +6,13 @@ const envSchema = z.object({
 
     PORT: z.coerce.number().int().positive().default(3000),
 
+    // Number of reverse-proxy hops in front of this process that are trusted
+    // to set X-Forwarded-For honestly. 0 (default) means "no proxy", the
+    // socket's own address is used, and X-Forwarded-For is ignored, so it
+    // can't be spoofed to bypass IP-keyed rate limiting. Only raise this once
+    // a real deployment's proxy topology is known.
+    TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
+
     // DB Connection & Pool Settings
     DATABASE_URL: z.url(),
 
@@ -21,7 +28,7 @@ const envSchema = z.object({
         .default(1000 * 60 * 60 * 24 * 7),
 
     // Used to build links sent in verification emails.
-    FRONTEND_URL: z.url().default("http://localhost:5173"),
+    FRONTEND_URL: z.url(),
 
     EMAIL_VERIFICATION_TTL_MS: z.coerce
         .number()
@@ -65,6 +72,13 @@ const envSchema = z.object({
         .positive()
         .default(1000 * 60 * 15),
 
+    FORGOT_PASSWORD_RATE_LIMIT: z.coerce.number().int().positive().default(3),
+    FORGOT_PASSWORD_RATE_WINDOW_MS: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(1000 * 60 * 15),
+
     // Logging Configs
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
@@ -79,13 +93,17 @@ if (!parsed.success) {
 const env = parsed.data;
 
 // Mirrors the `users.timezone` column default. Used when registration omits
-// (or sends an invalid) client-detected timezone.
-export const DEFAULT_TIMEZONE = "America/Indiana/Indianapolis";
+// (or sends an invalid) client-detected timezone. Must be a canonical zone
+// name from Intl.supportedValuesOf("timeZone"), that's what isValidTimeZone
+// checks against on every later profile edit, and it excludes tzdata's
+// legacy aliases (e.g. "America/Indiana/Indianapolis" is one; this isn't).
+export const DEFAULT_TIMEZONE = "America/Indianapolis";
 
 export const config = {
     env: env.NODE_ENV,
     isProduction: env.NODE_ENV === "production",
     port: env.PORT,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
 
     db: {
         connectionString: env.DATABASE_URL,
@@ -125,6 +143,10 @@ export const config = {
         accountSecurity: {
             limit: env.ACCOUNT_SECURITY_RATE_LIMIT,
             windowMs: env.ACCOUNT_SECURITY_RATE_WINDOW_MS,
+        },
+        forgotPassword: {
+            limit: env.FORGOT_PASSWORD_RATE_LIMIT,
+            windowMs: env.FORGOT_PASSWORD_RATE_WINDOW_MS,
         },
     },
 

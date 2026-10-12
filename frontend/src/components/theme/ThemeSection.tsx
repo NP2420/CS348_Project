@@ -12,8 +12,8 @@ const MODE_LABELS = { system: "System", light: "Light", dark: "Dark" } as const;
 export function ThemeSection({ theme }: { theme: UserTheme }) {
     const updateTheme = useUpdateTheme();
 
-    function save(next: UserTheme) {
-        updateTheme.mutate(next);
+    function save(patch: Partial<UserTheme>) {
+        updateTheme.mutate(patch);
     }
 
     return (
@@ -31,7 +31,7 @@ export function ThemeSection({ theme }: { theme: UserTheme }) {
                                 type="button"
                                 variant={theme.mode === mode ? "primary" : "secondary"}
                                 onClick={() => {
-                                    save({ ...theme, mode });
+                                    save({ mode });
                                 }}
                             >
                                 {MODE_LABELS[mode]}
@@ -45,7 +45,7 @@ export function ThemeSection({ theme }: { theme: UserTheme }) {
                     presets={BACKGROUND_PRESETS}
                     value={theme.background}
                     onChange={(background) => {
-                        save({ ...theme, background });
+                        save({ background });
                     }}
                 />
 
@@ -54,7 +54,7 @@ export function ThemeSection({ theme }: { theme: UserTheme }) {
                     presets={PRIMARY_PRESETS}
                     value={theme.primary}
                     onChange={(primary) => {
-                        save({ ...theme, primary });
+                        save({ primary });
                     }}
                 />
 
@@ -63,7 +63,7 @@ export function ThemeSection({ theme }: { theme: UserTheme }) {
                     presets={ACCENT_PRESETS}
                     value={theme.accent}
                     onChange={(accent) => {
-                        save({ ...theme, accent });
+                        save({ accent });
                     }}
                 />
 

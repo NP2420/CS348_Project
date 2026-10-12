@@ -1,6 +1,7 @@
 import { pool } from "../db/pool.js";
 import type { Executor } from "../db/executor.js";
-import { InternalError } from "../lib/errors.js";
+import { ConflictError, InternalError } from "../lib/errors.js";
+import { isUniqueViolation } from "../lib/pg-errors.js";
 import type {
     EmailVerificationPurpose,
     EmailVerificationTokenRecord,
@@ -24,22 +25,31 @@ export async function createEmailVerificationToken(
     expiresAt: Date,
     db: Executor = pool,
 ): Promise<EmailVerificationTokenRecord> {
-    const result = await db.query<EmailVerificationTokenRecord>(
-        `
-        INSERT INTO email_verification_tokens (token_hash, user_id, purpose, new_email, expires_at)
-        VALUES ($1, $2, $3, $4, $5)
-        RETURNING ${TOKEN_COLUMNS}
-        `,
-        [tokenHash, userId, purpose, newEmail, expiresAt],
-    );
+    try {
+        const result = await db.query<EmailVerificationTokenRecord>(
+            `
+            INSERT INTO email_verification_tokens (token_hash, user_id, purpose, new_email, expires_at)
+            VALUES ($1, $2, $3, $4, $5)
+            RETURNING ${TOKEN_COLUMNS}
+            `,
+            [tokenHash, userId, purpose, newEmail, expiresAt],
+        );
 
-    const token = result.rows[0];
+        const token = result.rows[0];
 
-    if (!token) {
-        throw new InternalError("Insert returned no row");
+        if (!token) {
+            throw new InternalError("Insert returned no row");
+        }
+
+        return token;
+    } catch (error) {
+        // Two near-simultaneous requests (e.g. a double-click on "resend")
+        if (isUniqueViolation(error, "email_verification_tokens_active_unique_idx")) {
+            throw new ConflictError("A request is already in progress. Please try again in a moment.");
+        }
+
+        throw error;
     }
-
-    return token;
 }
 
 // Token where unconsumed, non-expired. Locks the row (FOR UPDATE)

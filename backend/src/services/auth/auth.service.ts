@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import argon2 from "argon2";
-import { isValidTimeZone, type LoginBody, type RegisterBody } from "shared";
+import { isValidTimeZone, type DeleteAccountBody, type LoginBody, type RegisterBody } from "shared";
 
 import {
     createSession,
@@ -22,12 +22,13 @@ import {
 
 import { DEFAULT_TIMEZONE, config } from "../../config/index.js";
 import { withTransaction } from "../../db/transactions.js";
-import { EmailNotVerifiedError, UnauthorizedError } from "../../lib/errors.js";
+import { EmailNotVerifiedError, UnauthorizedError, ValidationError } from "../../lib/errors.js";
 import { sendSignupVerificationEmail } from "../../lib/mailer.js";
 import { hashToken } from "../../lib/tokens.js";
 import type { UserSettingsRecord } from "../../types/user-settings.js";
 import type { PublicUser, UserRecord } from "../../types/user.js";
-import { buildVerifyUrl, issueEmailVerificationToken } from "./email-verification.service.js";
+import { buildTokenUrl, issueEmailVerificationToken } from "./email-verification.service.js";
+import { verifyCurrentPassword } from "./verify-password.js";
 
 // Use a dummy Argon2 hash when the user does not exist to reduce timing differences.
 const DUMMY_PASSWORD_HASH = await argon2.hash(randomBytes(32).toString("hex"));
@@ -78,7 +79,7 @@ export async function registerUser(input: RegisterBody): Promise<PublicUser> {
     });
 
     const token = await issueEmailVerificationToken(user.userId, "signup", null);
-    await sendSignupVerificationEmail(user.email, buildVerifyUrl(token));
+    await sendSignupVerificationEmail(user.email, buildTokenUrl("/verify-email", token));
 
     return toPublicUser(user, settings);
 }
@@ -138,8 +139,17 @@ export async function getCurrentUser(userId: string): Promise<PublicUser> {
     return toPublicUser(user, settings);
 }
 
-// Delete the user's account and invalidate all of their sessions as one atomic operation.
-export async function deleteAccount(userId: string): Promise<void> {
+// Requires the account's current name and password as an explicit-intent
+// check before this irreversible action proceeds.
+export async function deleteAccount(userId: string, input: DeleteAccountBody): Promise<void> {
+    const user = await verifyCurrentPassword(userId, input.currentPassword);
+
+    if (input.name.trim() !== user.name) {
+        throw new ValidationError("That doesn't match your name on file.", {
+            fieldErrors: { name: ["That doesn't match your name on file."] },
+        });
+    }
+
     await withTransaction(async (client) => {
         await revokeSessionsForUser(userId, client);
         await deleteUser(userId, client);

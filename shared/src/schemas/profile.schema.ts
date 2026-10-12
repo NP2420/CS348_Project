@@ -30,3 +30,11 @@ export type ChangeEmailBody = z.infer<typeof changeEmailBody>;
 export const updateThemeBody = userTheme;
 
 export type UpdateThemeBody = z.infer<typeof updateThemeBody>;
+
+// name must exactly match the account's current name server-side
+export const deleteAccountBody = z.object({
+    name: z.string().min(1, "Please type your name to confirm"),
+    currentPassword: z.string().min(1, "Current password is required").max(256),
+});
+
+export type DeleteAccountBody = z.infer<typeof deleteAccountBody>;

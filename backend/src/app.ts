@@ -1,6 +1,8 @@
 import express from "express";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
 
+import { config } from "./config/index.js";
 import { pool } from "./db/pool.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { requestId } from "./middleware/request-id.js";
@@ -11,10 +13,10 @@ import { authRouter } from "./routes/auth.routes.js";
 export function createApp() {
     const app = express();
 
-    // Trust one reverse proxy for client IP information.
-    app.set("trust proxy", 1);
+    app.set("trust proxy", config.trustProxyHops);
 
     // Register request-wide middleware before routes.
+    app.use(helmet());
     app.use(requestId);
     app.use(express.json({ limit: "1mb" }));
     app.use(cookieParser());

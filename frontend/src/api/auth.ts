@@ -2,9 +2,12 @@ import {
     authResponse,
     type ChangeEmailBody,
     type ChangePasswordBody,
+    type DeleteAccountBody,
+    type ForgotPasswordBody,
     type LoginBody,
     type RegisterBody,
     type ResendVerificationBody,
+    type ResetPasswordBody,
     type UpdateProfileBody,
     type UpdateThemeBody,
     type VerifyEmailBody,
@@ -39,9 +42,10 @@ export async function fetchCurrentUser() {
     return apiFetch("/auth/me", authResponse);
 }
 
-export async function deleteAccount() {
+export async function deleteAccount(input: DeleteAccountBody) {
     return apiFetch("/auth/me", empty, {
         method: "DELETE",
+        body: input,
     });
 }
 
@@ -83,6 +87,20 @@ export async function changeEmail(input: ChangeEmailBody) {
 export async function updateTheme(input: UpdateThemeBody) {
     return apiFetch("/auth/me/theme", authResponse, {
         method: "PATCH",
+        body: input,
+    });
+}
+
+export async function forgotPassword(input: ForgotPasswordBody) {
+    return apiFetch("/auth/forgot-password", empty, {
+        method: "POST",
+        body: input,
+    });
+}
+
+export async function resetPassword(input: ResetPasswordBody) {
+    return apiFetch("/auth/reset-password", empty, {
+        method: "POST",
         body: input,
     });
 }

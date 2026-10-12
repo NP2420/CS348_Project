@@ -33,6 +33,7 @@ export type {
 export {
     changeEmailBody,
     changePasswordBody,
+    deleteAccountBody,
     updateProfileBody,
     updateThemeBody,
 } from "./schemas/profile.schema.js";
@@ -40,9 +41,14 @@ export {
 export type {
     ChangeEmailBody,
     ChangePasswordBody,
+    DeleteAccountBody,
     UpdateProfileBody,
     UpdateThemeBody,
 } from "./schemas/profile.schema.js";
+
+export { forgotPasswordBody, resetPasswordBody } from "./schemas/password-reset.schema.js";
+
+export type { ForgotPasswordBody, ResetPasswordBody } from "./schemas/password-reset.schema.js";
 
 export { errorResponse } from "./schemas/errors.schema.js";
 

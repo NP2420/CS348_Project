@@ -94,3 +94,14 @@ export const accountSecurityRateLimiter = rateLimit({
     keyGenerator: (req: Request) => req.userId ?? "unknown",
     handler: rateLimitHandler,
 });
+
+// Limit forgot-password requests per IP/email combination. Same
+// identical-response-regardless-of-outcome reasoning as resend-verification.
+export const forgotPasswordRateLimiter = rateLimit({
+    windowMs: config.rateLimit.forgotPassword.windowMs,
+    limit: config.rateLimit.forgotPassword.limit,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: ipAndEmailKeyGenerator,
+    handler: rateLimitHandler,
+});
