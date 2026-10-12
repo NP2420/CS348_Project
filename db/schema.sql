@@ -4,7 +4,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict GK9iFfBPGi5g3MCeoln33VU5R6KsianmcZGPzPbdtLGhmmtaemrgrqbaqaa5drs
+\restrict 99lrfMVPXQMDbBBdUPZQDjkweOCS0rb4ItfKKRdfZddqeMm4vchEO4vJUw5AgZU
 
 -- Dumped from database version 17.11 (Debian 17.11-1.pgdg13+2)
 -- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
@@ -143,8 +143,16 @@ CREATE TABLE public.user_settings (
     google_busy_calendar_ids text[] DEFAULT '{primary}'::text[] NOT NULL,
     default_min_chunk_minutes smallint DEFAULT 25 NOT NULL,
     agent_max_followups smallint DEFAULT 2 NOT NULL,
+    theme_mode text DEFAULT 'system'::text NOT NULL,
+    theme_primary text,
+    theme_accent text,
+    theme_background text,
     CONSTRAINT user_settings_agent_max_followups_check CHECK (((agent_max_followups >= 0) AND (agent_max_followups <= 5))),
-    CONSTRAINT user_settings_default_min_chunk_minutes_check CHECK (((default_min_chunk_minutes >= 5) AND (default_min_chunk_minutes <= 240)))
+    CONSTRAINT user_settings_default_min_chunk_minutes_check CHECK (((default_min_chunk_minutes >= 5) AND (default_min_chunk_minutes <= 240))),
+    CONSTRAINT user_settings_theme_accent_check CHECK ((theme_accent ~ '^#[0-9a-fA-F]{6}$'::text)),
+    CONSTRAINT user_settings_theme_background_check CHECK ((theme_background ~ '^#[0-9a-fA-F]{6}$'::text)),
+    CONSTRAINT user_settings_theme_mode_check CHECK ((theme_mode = ANY (ARRAY['light'::text, 'dark'::text, 'system'::text]))),
+    CONSTRAINT user_settings_theme_primary_check CHECK ((theme_primary ~ '^#[0-9a-fA-F]{6}$'::text))
 );
 
 
@@ -307,5 +315,5 @@ ALTER TABLE ONLY public.user_settings
 -- PostgreSQL database dump complete
 --
 
-\unrestrict GK9iFfBPGi5g3MCeoln33VU5R6KsianmcZGPzPbdtLGhmmtaemrgrqbaqaa5drs
+\unrestrict 99lrfMVPXQMDbBBdUPZQDjkweOCS0rb4ItfKKRdfZddqeMm4vchEO4vJUw5AgZU
 

@@ -37,11 +37,14 @@ async function main(): Promise<void> {
     const passwordHash = await argon2.hash(SEED_PASSWORD);
 
     for (const user of SEED_USERS) {
-        await pool.query(
+        const result = await pool.query<{ id: string }>(
             `INSERT INTO users (display_name, email, password_hash, email_verified_at)
-             VALUES ($1, $2, $3, now())`,
+             VALUES ($1, $2, $3, now())
+             RETURNING id`,
             [user.name, user.email, passwordHash],
         );
+
+        await pool.query("INSERT INTO user_settings (user_id) VALUES ($1)", [result.rows[0]?.id]);
     }
 
     console.log(`Seeded ${String(SEED_USERS.length)} users.`);

@@ -2,8 +2,8 @@ import { forwardRef, type InputHTMLAttributes } from "react";
 
 type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
     label: string;
-    error?: string;
-    hint?: string;
+    error?: string | undefined;
+    hint?: string | undefined;
 };
 
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(

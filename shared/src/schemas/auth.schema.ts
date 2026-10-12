@@ -23,6 +23,20 @@ export function isValidTimeZone(timeZone: string): boolean {
 // Strict: for explicit profile edits
 export const timezoneField = z.string().refine(isValidTimeZone, "Invalid timezone");
 
+export const themeMode = z.enum(["light", "dark", "system"]);
+
+// null means "use the app default" rather than a specific chosen color.
+export const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Enter a valid hex color");
+
+export const userTheme = z.object({
+    mode: themeMode,
+    primary: hexColor.nullable(),
+    accent: hexColor.nullable(),
+    background: hexColor.nullable(),
+});
+
+export type UserTheme = z.infer<typeof userTheme>;
+
 const MIN_SUBSTRING_LENGTH = 4;
 
 export function getPasswordIdentityIssues(
@@ -76,6 +90,7 @@ export const publicUser = z.object({
     name: z.string(),
     email: z.string(),
     timezone: z.string(),
+    theme: userTheme,
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
 });

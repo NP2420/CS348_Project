@@ -1,3 +1,5 @@
+import type { ThemeMode } from "./user-settings.js";
+
 export type UserRecord = {
     userId: string;
     name: string;
@@ -14,6 +16,12 @@ export type PublicUser = {
     name: string;
     email: string;
     timezone: string;
+    theme: {
+        mode: ThemeMode;
+        primary: string | null;
+        accent: string | null;
+        background: string | null;
+    };
     createdAt: Date;
     updatedAt: Date;
 };

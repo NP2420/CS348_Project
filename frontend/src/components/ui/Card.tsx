@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
 type CardProps = {
-    title?: string;
-    description?: string;
+    title?: string | undefined;
+    description?: string | undefined;
     children: ReactNode;
-    className?: string;
+    className?: string | undefined;
 };
 
 export function Card({ title, description, children, className = "" }: CardProps) {

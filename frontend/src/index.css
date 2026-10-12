@@ -16,8 +16,9 @@
     --color-danger-strong: #8f332c;
 }
 
+/* OS-driven dark mode, unless the user explicitly chose light (mode="light"). */
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
         --color-ink: #ecf1ee;
         --color-paper: #141a18;
         --color-muted: #93a49c;
@@ -29,6 +30,20 @@
         --color-danger: #e07a6e;
         --color-danger-strong: #ef9589;
     }
+}
+
+/* Explicit choice (mode="dark") */
+:root[data-theme="dark"] {
+    --color-ink: #ecf1ee;
+    --color-paper: #141a18;
+    --color-muted: #93a49c;
+    --color-border: #28332e;
+
+    --color-primary: #4fbfb8;
+    --color-primary-strong: #7dd4ce;
+    --color-accent: #e8a857;
+    --color-danger: #e07a6e;
+    --color-danger-strong: #ef9589;
 }
 
 body {

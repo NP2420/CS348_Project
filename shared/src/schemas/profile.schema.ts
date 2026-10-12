@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { emailField, nameField, passwordField, timezoneField } from "./auth.schema.js";
+import { emailField, nameField, passwordField, timezoneField, userTheme } from "./auth.schema.js";
 
 // Full replace
 export const updateProfileBody = z.object({
@@ -25,3 +25,8 @@ export const changeEmailBody = z.object({
 });
 
 export type ChangeEmailBody = z.infer<typeof changeEmailBody>;
+
+// Same shape as the theme returned on the user; null slots reset to the app default.
+export const updateThemeBody = userTheme;
+
+export type UpdateThemeBody = z.infer<typeof updateThemeBody>;

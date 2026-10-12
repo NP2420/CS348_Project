@@ -1,17 +1,9 @@
 import type { NextFunction, Request, Response } from "express";
+import type { ErrorResponse } from "shared";
 import { z, ZodError } from "zod";
 
 import { AppError, NotFoundError } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
-
-type ErrorBody = {
-    error: {
-        code: string;
-        message: string;
-        details?: unknown;
-        requestId?: string;
-    };
-};
 
 // 404: Unmatched routes. Mount after all other routes.
 export function notFoundHandler(req: Request, _res: Response, next: NextFunction): void {
@@ -37,7 +29,7 @@ export function errorHandler(
     if (error instanceof ZodError) {
         logger.warn({ err: error, requestId }, "Request validation failed");
 
-        const body: ErrorBody = {
+        const body: ErrorResponse = {
             error: {
                 code: "VALIDATION_ERROR",
                 message: "Invalid request",
@@ -55,7 +47,7 @@ export function errorHandler(
         const level = error.status >= 500 ? "error" : error.silent ? "debug" : "warn";
         logger[level]({ err: error, requestId }, error.message);
 
-        const body: ErrorBody = {
+        const body: ErrorResponse = {
             error: {
                 code: error.code,
                 message: error.expose ? error.message : "An internal error occurred",
@@ -71,7 +63,7 @@ export function errorHandler(
     // 500: Handle unknown errors
     logger.error({ err: error, requestId }, "Unhandled error");
 
-    const body: ErrorBody = {
+    const body: ErrorResponse = {
         error: {
             code: "INTERNAL_ERROR",
             message: "An internal error occurred",

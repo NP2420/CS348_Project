@@ -1,3 +1,5 @@
+import type { UpdateProfileBody } from "shared";
+
 import { pool } from "../db/pool.js";
 import type { Executor } from "../db/executor.js";
 import { ConflictError, InternalError } from "../lib/errors.js";
@@ -82,7 +84,7 @@ export async function findUserById(
 
 export async function updateUserProfile(
     userId: string,
-    profile: { name: string; timezone: string },
+    profile: UpdateProfileBody,
     db: Executor = pool,
 ): Promise<UserRecord> {
     const result = await db.query<UserRecord>(

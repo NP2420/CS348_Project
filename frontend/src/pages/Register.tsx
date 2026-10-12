@@ -1,97 +1,119 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { registerBody } from "shared";
+import { Link } from "react-router-dom";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { registerBody, type RegisterBody } from "shared";
 
-import { useRegister } from "../hooks/auth/useAuth.js";
+import { AuthLayout } from "../components/auth/AuthLayout.js";
+import { Alert } from "../components/ui/Alert.js";
+import { Button } from "../components/ui/Button.js";
+import { TextField } from "../components/ui/TextField.js";
+import { useRegister, useResendVerification } from "../hooks/auth/useAuth.js";
+
+type RegisterFormInputs = Pick<RegisterBody, "name" | "email" | "password">;
+
+function detectTimezone(): string | undefined {
+    try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+        return undefined;
+    }
+}
 
 function Register() {
-    const [name, setName] = useState("");
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [validationError, setValidationError] = useState<string | null>(null);
+    const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
 
     const register = useRegister();
-    const navigate = useNavigate();
+    const resend = useResendVerification();
+
+    const {
+        register: registerField,
+        handleSubmit,
+        formState: { errors },
+    } = useForm<RegisterFormInputs>({
+        resolver: zodResolver(registerBody),
+    });
+
+    function onSubmit(data: RegisterFormInputs) {
+        register.mutate(
+            { ...data, timezone: detectTimezone() },
+            { onSuccess: () => { setSubmittedEmail(data.email); } },
+        );
+    }
+
+    if (submittedEmail) {
+        return (
+            <AuthLayout title="Check your email">
+                <div className="flex flex-col gap-4">
+                    <p className="text-sm text-ink">
+                        We sent a verification link to <strong>{submittedEmail}</strong>. Click it to
+                        activate your account.
+                    </p>
+
+                    {resend.isSuccess && (
+                        <Alert variant="success">Verification email sent again.</Alert>
+                    )}
+
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        loading={resend.isPending}
+                        onClick={() => { resend.mutate({ email: submittedEmail }); }}
+                    >
+                        Resend verification email
+                    </Button>
+
+                    <p className="text-center text-sm text-muted">
+                        <Link to="/login" className="text-primary hover:underline">
+                            Back to log in
+                        </Link>
+                    </p>
+                </div>
+            </AuthLayout>
+        );
+    }
 
     return (
-        <main>
-            <h1>Sign up</h1>
+        <AuthLayout title="Create your account">
+            <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
+                <TextField
+                    label="Name"
+                    autoComplete="name"
+                    error={errors.name?.message}
+                    {...registerField("name")}
+                />
 
-            <form
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    setValidationError(null);
+                <TextField
+                    label="Email"
+                    type="email"
+                    autoComplete="email"
+                    error={errors.email?.message}
+                    {...registerField("email")}
+                />
 
-                    const result = registerBody.safeParse({
-                        name,
-                        email,
-                        password,
-                    });
+                <TextField
+                    label="Password"
+                    type="password"
+                    autoComplete="new-password"
+                    hint="At least 12 characters"
+                    error={errors.password?.message}
+                    {...registerField("password")}
+                />
 
-                    if (!result.success) {
-                        setValidationError(result.error.issues[0]?.message ?? "Invalid input");
-                        return;
-                    }
+                {register.isError && <Alert variant="error">{register.error.message}</Alert>}
 
-                    register.mutate(result.data, {
-                        onSuccess: () => {
-                            void navigate("/login", { replace: true });
-                        },
-                    });
-                }}
-            >
-                <label>
-                    Name
-                    <input
-                        type="text"
-                        value={name}
-                        onChange={(event) => {
-                            setName(event.target.value);
-                        }}
-                        autoComplete="name"
-                        required
-                    />
-                </label>
-
-                <label>
-                    Email
-                    <input
-                        type="email"
-                        value={email}
-                        onChange={(event) => {
-                            setEmail(event.target.value);
-                        }}
-                        autoComplete="email"
-                        required
-                    />
-                </label>
-
-                <label>
-                    Password
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(event) => {
-                            setPassword(event.target.value);
-                        }}
-                        autoComplete="new-password"
-                        required
-                    />
-                </label>
-
-                {validationError && <p role="alert">{validationError}</p>}
-
-                {register.isError && <p role="alert">{register.error.message}</p>}
-
-                <button type="submit" disabled={register.isPending}>
-                    {register.isPending ? "Signing up..." : "Sign up"}
-                </button>
+                <Button type="submit" loading={register.isPending} className="w-full">
+                    Sign up
+                </Button>
             </form>
 
-            <p>
-                Already have an account? <Link to="/login">Log in</Link>
+            <p className="mt-6 text-center text-sm text-muted">
+                Already have an account?{" "}
+                <Link to="/login" className="text-primary hover:underline">
+                    Log in
+                </Link>
             </p>
-        </main>
+        </AuthLayout>
     );
 }
 

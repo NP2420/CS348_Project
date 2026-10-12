@@ -6,6 +6,7 @@ import {
     registerBody,
     resendVerificationBody,
     updateProfileBody,
+    updateThemeBody,
     verifyEmailBody,
 } from "shared";
 
@@ -25,7 +26,12 @@ import {
     registerUser,
 } from "../services/auth/auth.service.js";
 import { resendVerification, verifyEmail } from "../services/auth/email-verification.service.js";
-import { changePassword, requestEmailChange, updateProfile } from "../services/auth/profile.service.js";
+import {
+    changePassword,
+    requestEmailChange,
+    updateProfile,
+    updateTheme,
+} from "../services/auth/profile.service.js";
 
 export const authRouter = Router();
 
@@ -139,4 +145,13 @@ authRouter.patch("/me/email", requireAuth, accountSecurityRateLimiter, async (re
     await requestEmailChange(userId, input);
 
     res.status(204).end();
+});
+
+// Updates the user's theme mode and/or custom colors
+authRouter.patch("/me/theme", requireAuth, async (req, res) => {
+    const { userId } = authenticated(req);
+    const input = updateThemeBody.parse(req.body);
+    const user = await updateTheme(userId, input);
+
+    res.status(200).json({ user });
 });

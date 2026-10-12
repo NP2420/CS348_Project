@@ -1,12 +1,17 @@
 import { randomBytes } from "node:crypto";
 import argon2 from "argon2";
-import { isValidTimeZone, type RegisterBody } from "shared";
+import { isValidTimeZone, type LoginBody, type RegisterBody } from "shared";
 
 import {
     createSession,
     revokeSession,
     revokeSessionsForUser,
 } from "../../repositories/sessions.repository.js";
+
+import {
+    createDefaultUserSettings,
+    findUserSettings,
+} from "../../repositories/user-settings.repository.js";
 
 import {
     createUser,
@@ -20,19 +25,27 @@ import { withTransaction } from "../../db/transactions.js";
 import { EmailNotVerifiedError, UnauthorizedError } from "../../lib/errors.js";
 import { sendSignupVerificationEmail } from "../../lib/mailer.js";
 import { hashToken } from "../../lib/tokens.js";
+import type { UserSettingsRecord } from "../../types/user-settings.js";
 import type { PublicUser, UserRecord } from "../../types/user.js";
 import { buildVerifyUrl, issueEmailVerificationToken } from "./email-verification.service.js";
 
 // Use a dummy Argon2 hash when the user does not exist to reduce timing differences.
 const DUMMY_PASSWORD_HASH = await argon2.hash(randomBytes(32).toString("hex"));
 
-// Type conversion
-export function toPublicUser(user: UserRecord): PublicUser {
+// Type conversion. `settings` is null only for accounts that predate the
+// settings table being backfilled; that case falls back to app defaults.
+export function toPublicUser(user: UserRecord, settings: UserSettingsRecord | null): PublicUser {
     return {
         userId: user.userId,
         name: user.name,
         email: user.email,
         timezone: user.timezone,
+        theme: {
+            mode: settings?.themeMode ?? "system",
+            primary: settings?.themePrimary ?? null,
+            accent: settings?.themeAccent ?? null,
+            background: settings?.themeBackground ?? null,
+        },
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
     };
@@ -42,7 +55,8 @@ function normaliseEmail(email: string): string {
     return email.trim().toLowerCase();
 }
 
-// Hash password, create the (unverified) user, and send a verification email.
+// Hash password, create the (unverified) user and their default settings,
+// and send a verification email.
 export async function registerUser(input: RegisterBody): Promise<PublicUser> {
     const passwordHash = await argon2.hash(input.password);
     const timezone =
@@ -50,18 +64,24 @@ export async function registerUser(input: RegisterBody): Promise<PublicUser> {
             ? input.timezone
             : DEFAULT_TIMEZONE;
 
-    const user = await createUser(input.name.trim(), normaliseEmail(input.email), passwordHash, timezone);
+    const { user, settings } = await withTransaction(async (client) => {
+        const createdUser = await createUser(
+            input.name.trim(),
+            normaliseEmail(input.email),
+            passwordHash,
+            timezone,
+            client,
+        );
+        const createdSettings = await createDefaultUserSettings(createdUser.userId, client);
+
+        return { user: createdUser, settings: createdSettings };
+    });
 
     const token = await issueEmailVerificationToken(user.userId, "signup", null);
     await sendSignupVerificationEmail(user.email, buildVerifyUrl(token));
 
-    return toPublicUser(user);
+    return toPublicUser(user, settings);
 }
-
-type LoginUserInput = {
-    email: string;
-    password: string;
-};
 
 type LoginResult = {
     user: PublicUser;
@@ -70,7 +90,7 @@ type LoginResult = {
 };
 
 // Authenticate credentials and establish a session.
-export async function loginUser(input: LoginUserInput): Promise<LoginResult> {
+export async function loginUser(input: LoginBody): Promise<LoginResult> {
     const user = await findUserByEmail(normaliseEmail(input.email));
 
     const passwordValid = await argon2.verify(
@@ -86,13 +106,15 @@ export async function loginUser(input: LoginUserInput): Promise<LoginResult> {
         throw new EmailNotVerifiedError();
     }
 
+    const settings = await findUserSettings(user.userId);
+
     const sessionToken = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + config.session.ttlMs);
 
     await createSession(hashToken(sessionToken), user.userId, expiresAt);
 
     return {
-        user: toPublicUser(user),
+        user: toPublicUser(user, settings),
         sessionToken,
         expiresAt,
     };
@@ -111,7 +133,9 @@ export async function getCurrentUser(userId: string): Promise<PublicUser> {
         throw new UnauthorizedError("Not authenticated");
     }
 
-    return toPublicUser(user);
+    const settings = await findUserSettings(userId);
+
+    return toPublicUser(user, settings);
 }
 
 // Delete the user's account and invalidate all of their sessions as one atomic operation.

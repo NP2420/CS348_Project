@@ -1,10 +1,17 @@
 import argon2 from "argon2";
-import { getPasswordIdentityIssues } from "shared";
+import {
+    getPasswordIdentityIssues,
+    type ChangeEmailBody,
+    type ChangePasswordBody,
+    type UpdateProfileBody,
+    type UpdateThemeBody,
+} from "shared";
 
 import { withTransaction } from "../../db/transactions.js";
 import { ValidationError } from "../../lib/errors.js";
 import { sendEmailChangeVerificationEmail, sendPasswordChangedNotification } from "../../lib/mailer.js";
 import { revokeOtherSessionsForUser } from "../../repositories/sessions.repository.js";
+import { findUserSettings, updateUserTheme } from "../../repositories/user-settings.repository.js";
 import {
     findUserById,
     updateUserPassword,
@@ -14,13 +21,22 @@ import type { PublicUser, UserRecord } from "../../types/user.js";
 import { toPublicUser } from "./auth.service.js";
 import { buildVerifyUrl, issueEmailVerificationToken } from "./email-verification.service.js";
 
-export async function updateProfile(
-    userId: string,
-    profile: { name: string; timezone: string },
-): Promise<PublicUser> {
+export async function updateProfile(userId: string, profile: UpdateProfileBody): Promise<PublicUser> {
     const user = await updateUserProfile(userId, profile);
+    const settings = await findUserSettings(userId);
 
-    return toPublicUser(user);
+    return toPublicUser(user, settings);
+}
+
+export async function updateTheme(userId: string, theme: UpdateThemeBody): Promise<PublicUser> {
+    const settings = await updateUserTheme(userId, theme);
+    const user = await findUserById(userId);
+
+    if (!user) {
+        throw new ValidationError("Not authenticated");
+    }
+
+    return toPublicUser(user, settings);
 }
 
 async function verifyCurrentPassword(userId: string, currentPassword: string): Promise<UserRecord> {
@@ -39,7 +55,7 @@ async function verifyCurrentPassword(userId: string, currentPassword: string): P
 
 export async function changePassword(
     userId: string,
-    input: { currentPassword: string; newPassword: string },
+    input: ChangePasswordBody,
     currentSessionTokenHash: string,
 ): Promise<void> {
     const user = await verifyCurrentPassword(userId, input.currentPassword);
@@ -62,10 +78,7 @@ export async function changePassword(
     await sendPasswordChangedNotification(user.email);
 }
 
-export async function requestEmailChange(
-    userId: string,
-    input: { newEmail: string; currentPassword: string },
-): Promise<void> {
+export async function requestEmailChange(userId: string, input: ChangeEmailBody): Promise<void> {
     await verifyCurrentPassword(userId, input.currentPassword);
 
     const token = await issueEmailVerificationToken(userId, "email_change", input.newEmail);
