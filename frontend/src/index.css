@@ -51,3 +51,18 @@ body {
     color: var(--color-ink);
     font-family: var(--font-sans);
 }
+
+.color-swatch-input::-webkit-color-swatch-wrapper {
+    padding: 0;
+    border-radius: inherit;
+}
+
+.color-swatch-input::-webkit-color-swatch {
+    border: none;
+    border-radius: inherit;
+}
+
+.color-swatch-input::-moz-color-swatch {
+    border: none;
+    border-radius: inherit;
+}

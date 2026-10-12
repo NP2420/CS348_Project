@@ -48,16 +48,11 @@ export function applyTheme(theme: UserTheme | undefined) {
     }
 
     const root = document.documentElement;
-
-    if (theme.mode === "system") {
-        delete root.dataset.theme;
-    } else {
-        root.dataset.theme = theme.mode;
-    }
-
     const dark = resolveIsDark(theme);
 
     if (theme.background) {
+        root.dataset.theme = dark ? "dark" : "light";
+
         const palette = dark ? DARK_PALETTE : LIGHT_PALETTE;
         root.style.setProperty("--color-paper", theme.background);
         root.style.setProperty("--color-ink", palette.ink);
@@ -66,6 +61,12 @@ export function applyTheme(theme: UserTheme | undefined) {
         root.style.setProperty("--color-danger", palette.danger);
         root.style.setProperty("--color-danger-strong", palette.dangerStrong);
     } else {
+        if (theme.mode === "system") {
+            delete root.dataset.theme;
+        } else {
+            root.dataset.theme = theme.mode;
+        }
+
         for (const property of CUSTOM_BACKGROUND_PROPERTIES) {
             root.style.removeProperty(property);
         }
