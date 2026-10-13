@@ -3,7 +3,12 @@ import request from "supertest";
 
 import { app } from "./helpers/app.js";
 import { getSentEmails } from "../src/lib/mailer.js";
-import { createLoggedInUser, csrfHeaders, registerAndVerifyUser, uniqueEmail } from "./helpers/users.js";
+import {
+    createLoggedInUser,
+    csrfHeaders,
+    registerAndVerifyUser,
+    uniqueEmail,
+} from "./helpers/users.js";
 
 describe("PATCH /api/auth/me/email", () => {
     it("issues a confirmation link to the new address, leaving the current email untouched", async () => {

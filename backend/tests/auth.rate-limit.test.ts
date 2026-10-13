@@ -5,8 +5,8 @@ import { app } from "./helpers/app.js";
 import { csrfHeaders, uniqueEmail } from "./helpers/users.js";
 
 // Regression test
-// `trust proxy` misconfigured to trust a hop that doesn't exist, 
-// a client could spoof X-Forwarded-For to get a fresh IP-keyed 
+// `trust proxy` misconfigured to trust a hop that doesn't exist,
+// a client could spoof X-Forwarded-For to get a fresh IP-keyed
 // rate-limit bucket on every request, defeating the login limiter entirely.
 describe("login rate limiting", () => {
     it("keeps decrementing the same bucket even when X-Forwarded-For is spoofed", async () => {
