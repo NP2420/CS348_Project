@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
     plugins: [tailwindcss(), react()],
     server: {
-        proxy: { "/api": "http://localhost:3000" },
+        proxy: { "/api": process.env.VITE_API_PROXY_TARGET ?? "http://localhost:3000" },
         fs: { allow: [".."] },
     },
     optimizeDeps: { exclude: ["shared"] },
