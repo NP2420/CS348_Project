@@ -86,6 +86,36 @@ npm run dev
 npm run build -w @cs348/shared
 ```
 
+### Testing
+
+**One-time setup**
+
+```bash
+docker exec -it cs348-postgres psql -U change-me-user -d cs348 -c "CREATE DATABASE cs348_test;"
+docker exec -it cs348-postgres psql -U change-me-user -d cs348 -c "CREATE DATABASE cs348_e2e;"
+
+cp .env.test.example .env.test
+cp .env.e2e.example .env.e2e
+```
+
+**Run backend integration tests** (Vitest + Supertest, migrates `cs348_test` first)
+
+```bash
+npm run test
+```
+
+**Backend tests in watch mode**
+
+```bash
+npm run test:watch
+```
+
+**Run frontend e2e tests** (Playwright, migrates `cs348_e2e` first, spins up real backend + frontend servers)
+
+```bash
+npm run test:e2e
+```
+
 ### Project Checks
 
 ```bash
