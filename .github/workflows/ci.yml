@@ -41,3 +41,51 @@ jobs:
             - name: Migrations apply, roll back, and re-apply cleanly
               run: npm run db:migrate && npm run db:rollback && npm run db:migrate
             - run: npm run build
+            - name: Backend integration tests
+              run: npm run test -w backend
+              env:
+                  NODE_ENV: test
+                  TRUST_PROXY_HOPS: 0
+                  FRONTEND_URL: http://localhost:5173
+                  GLOBAL_RATE_LIMIT: 100000
+
+    e2e:
+        runs-on: ubuntu-latest
+        needs: check
+        services:
+            postgres:
+                image: postgres:17
+                env:
+                    POSTGRES_USER: cs348
+                    POSTGRES_PASSWORD: cs348
+                    POSTGRES_DB: cs348
+                ports: ["5432:5432"]
+                options: >-
+                    --health-cmd "pg_isready -U cs348"
+                    --health-interval 2s
+                    --health-retries 20
+        env:
+            DATABASE_URL: postgres://cs348:cs348@localhost:5432/cs348?sslmode=disable
+            NODE_ENV: test
+            PORT: 3003
+            TRUST_PROXY_HOPS: 0
+            FRONTEND_URL: http://localhost:5174
+            GLOBAL_RATE_LIMIT: 100000
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+            - run: npm ci
+            - run: npm run build -w shared
+            - run: npm run db:migrate
+            - run: npx playwright install --with-deps chromium
+            - run: npx playwright test
+            - name: Upload Playwright report on failure
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: playwright-report
+                  path: playwright-report/
+                  retention-days: 7

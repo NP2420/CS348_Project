@@ -7,13 +7,29 @@ export type EmailMessage = {
     body: string;
 };
 
+// Captured in test mode only
+const sentEmails = new Map<string, EmailMessage[]>();
+
+export function getSentEmails(to: string): EmailMessage[] {
+    return sentEmails.get(to.toLowerCase()) ?? [];
+}
+
+export function clearSentEmails(): void {
+    sentEmails.clear();
+}
+
 // Dev-mode transport: logs instead of sending. Later may be replaced by a
 // real provider (Resend/SES/etc.) via a one-function swap. The body often
 // carries a live, single-use bearer token (verification/reset link), so it's
 // never logged. Failures are logged and swallowed.
 export function sendEmail(message: EmailMessage): Promise<void> {
     try {
-        if (config.isProduction) {
+        if (config.env === "test") {
+            const key = message.to.toLowerCase();
+            const existing = sentEmails.get(key) ?? [];
+            existing.push(message);
+            sentEmails.set(key, existing);
+        } else if (config.isProduction) {
             logger.warn(
                 { to: message.to, subject: message.subject },
                 "No email provider configured — message not sent",

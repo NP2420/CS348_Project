@@ -71,6 +71,16 @@ export class EmailNotVerifiedError extends AppError {
     }
 }
 
+/* 403: the CSRF token header is missing or doesn't match the cookie. */
+export class CsrfError extends AppError {
+    readonly status = 403;
+    readonly code = "CSRF_INVALID";
+
+    constructor(message = "Invalid or missing CSRF token") {
+        super(message);
+    }
+}
+
 /* 404: no such resource, or none visible to this caller. */
 export class NotFoundError extends AppError {
     readonly status = 404;

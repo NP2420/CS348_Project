@@ -43,6 +43,14 @@ type RequestOptions = {
     signal?: AbortSignal;
 };
 
+const CSRF_COOKIE_NAME = "csrf";
+
+function getCsrfToken(): string | undefined {
+    const match = new RegExp(`(?:^|; )${CSRF_COOKIE_NAME}=([^;]*)`).exec(document.cookie);
+
+    return match?.[1] ? decodeURIComponent(match[1]) : undefined;
+}
+
 export async function apiFetch<T>(
     path: string,
     schema: { parse: (data: unknown) => T },
@@ -51,16 +59,28 @@ export async function apiFetch<T>(
     const { method = "GET", body, signal } = options;
     const hasBody = body !== undefined;
 
+    const headers: Record<string, string> = {};
+
+    if (hasBody) {
+        headers["Content-Type"] = "application/json";
+    }
+
+    if (method !== "GET") {
+        const csrfToken = getCsrfToken();
+
+        if (csrfToken) {
+            headers["X-CSRF-Token"] = csrfToken;
+        }
+    }
+
     let response: Response;
 
     try {
         response = await fetch(`/api${path}`, {
             method,
             credentials: "include",
-            ...(hasBody && {
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(body),
-            }),
+            ...(Object.keys(headers).length > 0 && { headers }),
+            ...(hasBody && { body: JSON.stringify(body) }),
             ...(signal && { signal }),
         });
     } catch (error) {

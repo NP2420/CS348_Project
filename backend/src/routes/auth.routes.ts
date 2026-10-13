@@ -15,6 +15,7 @@ import {
 
 import { config } from "../config/index.js";
 import { authenticated, requireAuth } from "../middleware/auth.js";
+import { issueCsrfToken } from "../middleware/csrf.js";
 import {
     accountSecurityRateLimiter,
     forgotPasswordRateLimiter,
@@ -73,6 +74,9 @@ authRouter.post("/login", loginRateLimiter, async (req, res) => {
     const { user, sessionToken, expiresAt } = await loginUser(input);
 
     res.cookie(config.session.cookieName, sessionToken, sessionCookieOptions(expiresAt));
+    // Rotated so a token an attacker may have fixated before login stops
+    // being valid afterward.
+    issueCsrfToken(res);
 
     res.status(200).json({ user });
 });
@@ -88,6 +92,7 @@ authRouter.post("/logout", async (req, res) => {
 
     // Unconditional and idempotent
     res.clearCookie(config.session.cookieName, clearCookieOptions);
+    issueCsrfToken(res);
     res.status(204).end();
 });
 
@@ -140,6 +145,7 @@ authRouter.delete("/me", requireAuth, accountSecurityRateLimiter, async (req, re
     await deleteAccount(userId, input);
 
     res.clearCookie(config.session.cookieName, clearCookieOptions);
+    issueCsrfToken(res);
     res.status(204).end();
 });
 
