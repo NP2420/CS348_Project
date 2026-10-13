@@ -1,32 +1,25 @@
 import { Navigate, Outlet } from "react-router-dom";
 
-import { useCurrentUser } from "../../hooks/auth/useAuth.js";
+import { Alert } from "../ui/Alert.js";
+import { useAuthGate } from "../../hooks/auth/useAuthGate.js";
 
 function RedirectIfAuthenticated() {
-    const { data, error, isLoading } = useCurrentUser();
+    const gate = useAuthGate();
 
-    if (isLoading) {
-        return <p>Loading...</p>;
-    }
-
-    if (error) {
-        if (error.status !== 401) {
+    switch (gate.status) {
+        case "loading":
+            return null;
+        case "error":
             return (
-                <main>
-                    <h1>Something went wrong</h1>
-                    <p>{error.message}</p>
+                <main className="flex min-h-screen items-center justify-center p-8">
+                    <Alert variant="error">{gate.message}</Alert>
                 </main>
             );
-        }
-
-        return <Outlet />;
+        case "authenticated":
+            return <Navigate to="/" replace />;
+        case "anonymous":
+            return <Outlet />;
     }
-
-    if (data) {
-        return <Navigate to="/" replace />;
-    }
-
-    return <Outlet />;
 }
 
 export default RedirectIfAuthenticated;

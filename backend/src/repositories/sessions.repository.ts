@@ -78,6 +78,24 @@ export async function revokeSessionsForUser(userId: string, db: Executor = pool)
     );
 }
 
+// Revokes every other session for this user, keeping the current one (e.g. after a password change).
+export async function revokeOtherSessionsForUser(
+    userId: string,
+    exceptTokenHash: string,
+    db: Executor = pool,
+): Promise<void> {
+    await db.query(
+        `
+        UPDATE sessions
+        SET revoked_at = now()
+        WHERE user_id = $1
+          AND token_hash <> $2
+          AND revoked_at IS NULL
+        `,
+        [userId, exceptTokenHash],
+    );
+}
+
 // Deletes sessions expired for at least 30 days
 export async function deleteExpiredSessions(db: Executor = pool): Promise<number> {
     const result = await db.query(

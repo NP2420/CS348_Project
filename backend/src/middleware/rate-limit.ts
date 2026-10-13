@@ -35,10 +35,9 @@ function getEmailFromBody(body: unknown): string {
     return "";
 }
 
-// Generate login key from client IP and email
-function loginKeyGenerator(req: Request): string {
+// Generate a rate-limit key from client IP + the request body's email
+function ipAndEmailKeyGenerator(req: Request): string {
     const email = getEmailFromBody(req.body);
-
     const ip = ipKeyGenerator(req.ip ?? "unknown");
 
     return createHash("sha256").update(`${ip}:${email}`).digest("hex");
@@ -51,7 +50,7 @@ export const loginRateLimiter = rateLimit({
     standardHeaders: "draft-7",
     legacyHeaders: false,
     skipSuccessfulRequests: true,
-    keyGenerator: loginKeyGenerator,
+    keyGenerator: ipAndEmailKeyGenerator,
     handler: rateLimitHandler,
 });
 
@@ -70,5 +69,39 @@ export const globalRateLimiter = rateLimit({
     limit: config.rateLimit.global.limit,
     standardHeaders: "draft-7",
     legacyHeaders: false,
+    handler: rateLimitHandler,
+});
+
+// Limit verification-email resends per IP/email combination. Every response
+// is identical regardless of outcome, so unlike
+// login this must NOT skip successful requests.
+export const resendVerificationRateLimiter = rateLimit({
+    windowMs: config.rateLimit.resendVerification.windowMs,
+    limit: config.rateLimit.resendVerification.limit,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: ipAndEmailKeyGenerator,
+    handler: rateLimitHandler,
+});
+
+// Limit password/email-change attempts per account. Must be mounted after
+// requireAuth, since it keys on req.userId.
+export const accountSecurityRateLimiter = rateLimit({
+    windowMs: config.rateLimit.accountSecurity.windowMs,
+    limit: config.rateLimit.accountSecurity.limit,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => req.userId ?? "unknown",
+    handler: rateLimitHandler,
+});
+
+// Limit forgot-password requests per IP/email combination. Same
+// identical-response-regardless-of-outcome reasoning as resend-verification.
+export const forgotPasswordRateLimiter = rateLimit({
+    windowMs: config.rateLimit.forgotPassword.windowMs,
+    limit: config.rateLimit.forgotPassword.limit,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: ipAndEmailKeyGenerator,
     handler: rateLimitHandler,
 });
