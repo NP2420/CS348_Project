@@ -45,7 +45,9 @@ export async function createEmailVerificationToken(
     } catch (error) {
         // Two near-simultaneous requests (e.g. a double-click on "resend")
         if (isUniqueViolation(error, "email_verification_tokens_active_unique_idx")) {
-            throw new ConflictError("A request is already in progress. Please try again in a moment.");
+            throw new ConflictError(
+                "A request is already in progress. Please try again in a moment.",
+            );
         }
 
         throw error;

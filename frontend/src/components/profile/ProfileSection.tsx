@@ -109,7 +109,9 @@ export function ProfileSection({ user }: { user: PublicUserDto }) {
                     )}
                 </label>
 
-                {updateProfile.isError && <Alert variant="error">{updateProfile.error.message}</Alert>}
+                {updateProfile.isError && (
+                    <Alert variant="error">{updateProfile.error.message}</Alert>
+                )}
 
                 <div className="flex gap-2">
                     <Button type="submit" loading={updateProfile.isPending}>

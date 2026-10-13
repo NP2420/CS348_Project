@@ -63,7 +63,11 @@ function Register() {
 
         register.mutate(
             { ...rest, timezone: detectTimezone() },
-            { onSuccess: () => { setSubmittedEmail(data.email); } },
+            {
+                onSuccess: () => {
+                    setSubmittedEmail(data.email);
+                },
+            },
         );
     }
 
@@ -72,8 +76,8 @@ function Register() {
             <AuthLayout title="Check your email">
                 <div className="flex flex-col gap-4">
                     <p className="text-sm text-ink">
-                        We sent a verification link to <strong>{submittedEmail}</strong>. Click it to
-                        activate your account.
+                        We sent a verification link to <strong>{submittedEmail}</strong>. Click it
+                        to activate your account.
                     </p>
 
                     {resend.isSuccess && (

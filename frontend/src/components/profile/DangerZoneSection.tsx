@@ -72,8 +72,9 @@ export function DangerZoneSection() {
                     <Modal open={isModalOpen} onClose={closeModal} title="Delete your account?">
                         <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
                             <p className="text-sm text-ink">
-                                This permanently deletes your account and all associated data. This cannot
-                                be undone. Type your full name and current password to confirm.
+                                This permanently deletes your account and all associated data. This
+                                cannot be undone. Type your full name and current password to
+                                confirm.
                             </p>
 
                             <TextField

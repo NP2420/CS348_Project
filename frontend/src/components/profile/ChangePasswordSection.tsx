@@ -34,7 +34,11 @@ export function ChangePasswordSection() {
         errors.newPassword?.message ?? changePassword.error?.fieldErrors?.newPassword?.[0];
 
     return (
-        <CollapsibleCard title="Password" summary="Change your password." actionLabel="Change password">
+        <CollapsibleCard
+            title="Password"
+            summary="Change your password."
+            actionLabel="Change password"
+        >
             {(close) => {
                 function onSubmit(data: ChangePasswordFormInputs) {
                     const { confirmPassword: _confirmPassword, ...rest } = data;

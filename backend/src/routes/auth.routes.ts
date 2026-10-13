@@ -91,7 +91,7 @@ authRouter.post("/logout", async (req, res) => {
     res.status(204).end();
 });
 
-// Consumes a signup or email-change verification token. 
+// Consumes a signup or email-change verification token.
 // No session required (the token identifies the account)
 authRouter.post("/verify-email", async (req, res) => {
     const { token } = verifyEmailBody.parse(req.body);

@@ -8,7 +8,13 @@ type ColorPickerProps = {
     allowDefault?: boolean;
 };
 
-export function ColorPicker({ label, presets, value, onChange, allowDefault = true }: ColorPickerProps) {
+export function ColorPicker({
+    label,
+    presets,
+    value,
+    onChange,
+    allowDefault = true,
+}: ColorPickerProps) {
     return (
         <div>
             <p className="mb-2 text-sm font-medium text-ink">{label}</p>

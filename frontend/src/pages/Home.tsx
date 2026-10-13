@@ -9,7 +9,9 @@ function Home() {
 
     return (
         <main className="mx-auto max-w-2xl p-6">
-            <h1 className="font-display text-2xl font-semibold text-ink">Welcome, {data.user.name}</h1>
+            <h1 className="font-display text-2xl font-semibold text-ink">
+                Welcome, {data.user.name}
+            </h1>
         </main>
     );
 }

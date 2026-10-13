@@ -39,7 +39,10 @@ export async function sendSignupVerificationEmail(to: string, verifyUrl: string)
     });
 }
 
-export async function sendEmailChangeVerificationEmail(to: string, verifyUrl: string): Promise<void> {
+export async function sendEmailChangeVerificationEmail(
+    to: string,
+    verifyUrl: string,
+): Promise<void> {
     await sendEmail({
         to,
         subject: "Confirm your new email address",
@@ -65,7 +68,10 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string): Prom
 
 // Sent to the old address when an email change is requested, since that's
 // the account the rightful owner still controls if this wasn't them.
-export async function sendEmailChangeRequestedNotification(to: string, newEmail: string): Promise<void> {
+export async function sendEmailChangeRequestedNotification(
+    to: string,
+    newEmail: string,
+): Promise<void> {
     await sendEmail({
         to,
         subject: "Your email change request",

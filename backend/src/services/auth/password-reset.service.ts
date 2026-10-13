@@ -53,11 +53,14 @@ export async function resetPassword(token: string, newPassword: string): Promise
         }
 
         if (foundUser.passwordHash && (await argon2.verify(foundUser.passwordHash, newPassword))) {
-            throw new ValidationError("New password must be different from your current password.", {
-                fieldErrors: {
-                    newPassword: ["New password must be different from your current password."],
+            throw new ValidationError(
+                "New password must be different from your current password.",
+                {
+                    fieldErrors: {
+                        newPassword: ["New password must be different from your current password."],
+                    },
                 },
-            });
+            );
         }
 
         const identityIssues = getPasswordIdentityIssues(newPassword, foundUser);

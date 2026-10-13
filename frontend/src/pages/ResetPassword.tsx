@@ -67,8 +67,14 @@ function ResetPassword() {
         return (
             <AuthLayout title="Password reset">
                 <div className="flex flex-col gap-4">
-                    <Alert variant="success">Your password has been reset. You can now log in.</Alert>
-                    <Button type="button" className="w-full" onClick={() => void navigate("/login")}>
+                    <Alert variant="success">
+                        Your password has been reset. You can now log in.
+                    </Alert>
+                    <Button
+                        type="button"
+                        className="w-full"
+                        onClick={() => void navigate("/login")}
+                    >
                         Continue to log in
                     </Button>
                 </div>

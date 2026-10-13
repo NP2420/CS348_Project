@@ -27,7 +27,12 @@ export function CollapsibleCard({
             <Card title={title} className={className}>
                 <div className="flex items-center justify-between gap-4">
                     <p className="text-sm text-muted">{summary}</p>
-                    <Button variant="secondary" onClick={() => { setIsOpen(true); }}>
+                    <Button
+                        variant="secondary"
+                        onClick={() => {
+                            setIsOpen(true);
+                        }}
+                    >
                         {actionLabel}
                     </Button>
                 </div>
@@ -37,7 +42,9 @@ export function CollapsibleCard({
 
     return (
         <Card title={title} description={description} className={className}>
-            {children(() => { setIsOpen(false); })}
+            {children(() => {
+                setIsOpen(false);
+            })}
         </Card>
     );
 }

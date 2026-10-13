@@ -89,7 +89,11 @@ export function useDeleteAccount() {
 
 // Consume a signup or email-change verification token.
 export function useVerifyEmail() {
-    return useMutation<Awaited<ReturnType<typeof verifyEmail>>, ApiError, Parameters<typeof verifyEmail>[0]>({
+    return useMutation<
+        Awaited<ReturnType<typeof verifyEmail>>,
+        ApiError,
+        Parameters<typeof verifyEmail>[0]
+    >({
         mutationFn: verifyEmail,
     });
 }
@@ -130,7 +134,11 @@ export function useChangePassword() {
 
 // Request an email change; takes effect once the new address is confirmed.
 export function useChangeEmail() {
-    return useMutation<Awaited<ReturnType<typeof changeEmail>>, ApiError, Parameters<typeof changeEmail>[0]>({
+    return useMutation<
+        Awaited<ReturnType<typeof changeEmail>>,
+        ApiError,
+        Parameters<typeof changeEmail>[0]
+    >({
         mutationFn: changeEmail,
     });
 }

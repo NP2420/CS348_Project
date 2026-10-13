@@ -18,7 +18,10 @@ export function Alert({ variant = "info", children }: AlertProps) {
     const role = variant === "error" || variant === "warning" ? "alert" : "status";
 
     return (
-        <div role={role} className={`rounded-lg border px-4 py-3 text-sm ${VARIANT_CLASSES[variant]}`}>
+        <div
+            role={role}
+            className={`rounded-lg border px-4 py-3 text-sm ${VARIANT_CLASSES[variant]}`}
+        >
             {children}
         </div>
     );

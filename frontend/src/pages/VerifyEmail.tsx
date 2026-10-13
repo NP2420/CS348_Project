@@ -43,7 +43,11 @@ function VerifyEmail() {
             <AuthLayout title="Email verified">
                 <div className="flex flex-col gap-4">
                     <Alert variant="success">Your email is verified. You can now log in.</Alert>
-                    <Button type="button" className="w-full" onClick={() => void navigate("/login")}>
+                    <Button
+                        type="button"
+                        className="w-full"
+                        onClick={() => void navigate("/login")}
+                    >
                         Continue to log in
                     </Button>
                 </div>
@@ -70,7 +74,9 @@ function VerifyEmail() {
                                 label="Email"
                                 type="email"
                                 value={resendEmail}
-                                onChange={(event) => { setResendEmail(event.target.value); }}
+                                onChange={(event) => {
+                                    setResendEmail(event.target.value);
+                                }}
                             />
                             <Button
                                 type="button"

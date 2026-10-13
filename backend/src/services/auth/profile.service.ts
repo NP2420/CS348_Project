@@ -27,7 +27,10 @@ import { toPublicUser } from "./auth.service.js";
 import { buildTokenUrl, issueEmailVerificationToken } from "./email-verification.service.js";
 import { verifyCurrentPassword } from "./verify-password.js";
 
-export async function updateProfile(userId: string, profile: UpdateProfileBody): Promise<PublicUser> {
+export async function updateProfile(
+    userId: string,
+    profile: UpdateProfileBody,
+): Promise<PublicUser> {
     const user = await updateUserProfile(userId, profile);
     const settings = await findUserSettings(userId);
 

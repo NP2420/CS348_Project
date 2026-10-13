@@ -64,7 +64,9 @@ function Login() {
                     </Link>
                 </p>
 
-                {login.isError && !isUnverified && <Alert variant="error">{login.error.message}</Alert>}
+                {login.isError && !isUnverified && (
+                    <Alert variant="error">{login.error.message}</Alert>
+                )}
 
                 {isUnverified && attemptedEmail && (
                     <div className="flex flex-col gap-3">

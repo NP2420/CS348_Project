@@ -69,7 +69,9 @@ export function ThemeSection({ theme }: { theme: UserTheme }) {
                                         selectMode(option.value);
                                     }}
                                     className={`${SEGMENT_BASE_CLASSES} ${index > 0 ? "border-l border-border" : ""} ${
-                                        isActive ? "bg-primary text-paper" : "bg-transparent text-ink hover:bg-ink/5"
+                                        isActive
+                                            ? "bg-primary text-paper"
+                                            : "bg-transparent text-ink hover:bg-ink/5"
                                     }`}
                                 >
                                     {option.label}
@@ -82,7 +84,9 @@ export function ThemeSection({ theme }: { theme: UserTheme }) {
                             aria-pressed={isCustomBackground}
                             onClick={selectCustom}
                             className={`border-l border-border ${SEGMENT_BASE_CLASSES} ${
-                                isCustomBackground ? "bg-primary text-paper" : "bg-transparent text-ink hover:bg-ink/5"
+                                isCustomBackground
+                                    ? "bg-primary text-paper"
+                                    : "bg-transparent text-ink hover:bg-ink/5"
                             }`}
                         >
                             Custom

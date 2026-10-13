@@ -5,7 +5,10 @@ import { findUserById } from "../../repositories/users.repository.js";
 import type { UserRecord } from "../../types/user.js";
 
 // Shared by profile.service.ts and auth.service.ts
-export async function verifyCurrentPassword(userId: string, currentPassword: string): Promise<UserRecord> {
+export async function verifyCurrentPassword(
+    userId: string,
+    currentPassword: string,
+): Promise<UserRecord> {
     const user = await findUserById(userId);
 
     if (!user?.passwordHash) {

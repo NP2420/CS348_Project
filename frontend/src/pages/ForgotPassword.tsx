@@ -35,7 +35,8 @@ function ForgotPassword() {
             <AuthLayout title="Check your email">
                 <div className="flex flex-col gap-4">
                     <p className="text-sm text-ink">
-                        If an account exists for that address, we sent a link to reset your password.
+                        If an account exists for that address, we sent a link to reset your
+                        password.
                     </p>
                     <p className="text-center text-sm text-muted">
                         <Link to="/login" className="text-primary hover:underline">
@@ -58,7 +59,9 @@ function ForgotPassword() {
                     {...register("email")}
                 />
 
-                {forgotPassword.isError && <Alert variant="error">{forgotPassword.error.message}</Alert>}
+                {forgotPassword.isError && (
+                    <Alert variant="error">{forgotPassword.error.message}</Alert>
+                )}
 
                 <Button type="submit" loading={forgotPassword.isPending} className="w-full">
                     Send reset link

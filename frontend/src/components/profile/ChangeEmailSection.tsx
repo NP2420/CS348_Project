@@ -58,7 +58,9 @@ export function ChangeEmailSection() {
                             <Alert variant="error">{changeEmail.error.message}</Alert>
                         )}
                         {changeEmail.isSuccess && (
-                            <Alert variant="success">Check the new address for a confirmation link.</Alert>
+                            <Alert variant="success">
+                                Check the new address for a confirmation link.
+                            </Alert>
                         )}
 
                         <div className="flex gap-2">

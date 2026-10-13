@@ -11,7 +11,11 @@ import {
     findValidEmailVerificationToken,
     invalidatePendingTokensForUser,
 } from "../../repositories/email-verification-tokens.repository.js";
-import { findUserByEmail, markEmailVerified, updateUserEmail } from "../../repositories/users.repository.js";
+import {
+    findUserByEmail,
+    markEmailVerified,
+    updateUserEmail,
+} from "../../repositories/users.repository.js";
 import type { EmailVerificationPurpose } from "../../types/email-verification-token.js";
 
 export function buildTokenUrl(path: string, token: string): string {
@@ -29,7 +33,14 @@ export async function issueEmailVerificationToken(
 
     await withTransaction(async (client) => {
         await invalidatePendingTokensForUser(userId, purpose, client);
-        await createEmailVerificationToken(hashToken(token), userId, purpose, newEmail, expiresAt, client);
+        await createEmailVerificationToken(
+            hashToken(token),
+            userId,
+            purpose,
+            newEmail,
+            expiresAt,
+            client,
+        );
     });
 
     return token;
