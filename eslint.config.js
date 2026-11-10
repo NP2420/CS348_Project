@@ -157,7 +157,9 @@ export default tseslint.config(
     },
 
     {
-        files: ["backend/src/config/**/*.ts", "backend/src/server.ts"],
+        // Allowed to read process.env: the config module, the entry point, and the
+        // test setup (which points the config at the test database).
+        files: ["backend/src/config/**/*.ts", "backend/src/server.ts", "backend/vitest.setup.ts"],
         rules: {
             "no-restricted-properties": "off",
             "no-console": "off",

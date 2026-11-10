@@ -2,7 +2,7 @@ name: CI
 
 on:
     push:
-        branches: [main]
+        branches: [main, stage2, improvements]
     pull_request:
 
 concurrency:
@@ -41,3 +41,12 @@ jobs:
             - name: Migrations apply, roll back, and re-apply cleanly
               run: npm run db:migrate && npm run db:rollback && npm run db:migrate
             - run: npm run build
+            - name: Backend integration tests
+              env:
+                  DATABASE_URL: postgres://cs348:cs348@localhost:5432/cs348_test?sslmode=disable
+                  NODE_ENV: test
+                  LOG_LEVEL: silent
+              run: |
+                  PGPASSWORD=cs348 psql -h localhost -U cs348 -d cs348 -c "CREATE DATABASE cs348_test"
+                  npx dbmate --no-dump-schema up
+                  npm run test -w backend
