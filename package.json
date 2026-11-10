@@ -18,7 +18,7 @@
         "format:check": "prettier --check .",
         "check": "npm run lint && npm run typecheck && npm run format:check",
         "build": "npm run build -w shared && npm run build --workspaces --if-present",
-        "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+        "dev": "npm run build -w shared && concurrently \"npm run dev -w backend\" \"npm run dev -w frontend\"",
         "db:up": "docker compose up -d --wait postgres",
         "db:down": "docker compose down",
         "db:migrate": "dbmate --no-dump-schema up",
