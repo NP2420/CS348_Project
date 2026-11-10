@@ -23,16 +23,32 @@ const COLUMNS: Column[] = [
 
 type TaskTableProps = {
     tasks: readonly TaskDto[];
-    /** Buttons for each row (Tasks page). Omit for a read-only table (Report page). */
-    renderActions?: (task: TaskDto) => ReactNode;
-    /** Highlights the row currently being edited. */
-    editingId?: string | null;
+    /** A first column before the title (the Tasks page puts its done checkbox here). */
+    renderLeading?: (task: TaskDto) => ReactNode;
+    /** Called when a row is clicked. Omit for a read-only table. */
+    onOpen?: (task: TaskDto) => void;
+    /** Highlights the row whose task is open in the side panel. */
+    selectedId?: string | null;
     showNotes?: boolean;
 };
 
+// True when the user has just selected text (e.g. to copy a title), so that a
+// click-drag doesn't also open the task.
+function hasTextSelection(): boolean {
+    return (window.getSelection()?.toString() ?? "") !== "";
+}
+
 // The task table shared by the Tasks and Report pages. Click a column
 // header to sort by it (ascending, descending, then back to the default order).
-function TaskTable({ tasks, renderActions, editingId = null, showNotes = false }: TaskTableProps) {
+// When `onOpen` is given, clicking anywhere on a row opens that task; the title
+// is also a real button, so keyboard and screen-reader users can open it too.
+function TaskTable({
+    tasks,
+    renderLeading,
+    onOpen,
+    selectedId = null,
+    showNotes = false,
+}: TaskTableProps) {
     const [sort, setSort] = useState<Sort>(null);
     const sorted = useMemo(() => sortTasks(tasks, sort), [tasks, sort]);
 
@@ -41,6 +57,11 @@ function TaskTable({ tasks, renderActions, editingId = null, showNotes = false }
             <table className="task-table">
                 <thead>
                     <tr>
+                        {renderLeading && (
+                            <th className="col-leading">
+                                <span className="visually-hidden">Done</span>
+                            </th>
+                        )}
                         {COLUMNS.map((column) => {
                             const active = sort?.key === column.key;
                             const direction = active ? sort.direction : null;
@@ -79,11 +100,6 @@ function TaskTable({ tasks, renderActions, editingId = null, showNotes = false }
                                 </th>
                             );
                         })}
-                        {renderActions && (
-                            <th className="col-actions">
-                                <span className="visually-hidden">Actions</span>
-                            </th>
-                        )}
                     </tr>
                 </thead>
                 <tbody>
@@ -92,11 +108,47 @@ function TaskTable({ tasks, renderActions, editingId = null, showNotes = false }
                             key={task.id}
                             className={[
                                 task.status === "done" ? "row-done" : "",
-                                editingId === task.id ? "row-editing" : "",
+                                selectedId === task.id ? "row-selected" : "",
+                                onOpen ? "row-clickable" : "",
                             ].join(" ")}
+                            aria-selected={onOpen ? selectedId === task.id : undefined}
+                            onClick={
+                                onOpen
+                                    ? () => {
+                                          if (!hasTextSelection()) {
+                                              onOpen(task);
+                                          }
+                                      }
+                                    : undefined
+                            }
                         >
+                            {renderLeading && (
+                                <td
+                                    className="col-leading"
+                                    // Clicks on the checkbox must not also open the task.
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                    }}
+                                >
+                                    {renderLeading(task)}
+                                </td>
+                            )}
                             <td className="col-title">
-                                <div className="task-title">{task.title}</div>
+                                {onOpen ? (
+                                    <button
+                                        type="button"
+                                        className="task-title task-title-button"
+                                        onClick={(event) => {
+                                            // Open here, and stop the row from opening it a second time.
+                                            event.stopPropagation();
+                                            onOpen(task);
+                                        }}
+                                    >
+                                        {task.title}
+                                    </button>
+                                ) : (
+                                    <div className="task-title">{task.title}</div>
+                                )}
                                 {showNotes && task.notes && (
                                     <div className="task-notes">{task.notes}</div>
                                 )}
@@ -138,11 +190,6 @@ function TaskTable({ tasks, renderActions, editingId = null, showNotes = false }
                                     {STATUS_LABELS[task.status]}
                                 </span>
                             </td>
-                            {renderActions && (
-                                <td className="col-actions">
-                                    <div className="row-actions">{renderActions(task)}</div>
-                                </td>
-                            )}
                         </tr>
                     ))}
                 </tbody>

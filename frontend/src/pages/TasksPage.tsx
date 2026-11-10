@@ -1,14 +1,12 @@
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CreateTaskBody, TaskDto, TaskStatus } from "shared";
 
 import CategorySelect from "../components/categories/CategorySelect.js";
-import TaskForm from "../components/tasks/TaskForm.js";
+import TaskPanel from "../components/tasks/TaskPanel.js";
 import TaskTable from "../components/tasks/TaskTable.js";
-import ConfirmDialog from "../components/ui/ConfirmDialog.js";
 import Icon from "../components/ui/Icon.js";
-import IconButton from "../components/ui/IconButton.js";
 import { useToast } from "../components/ui/toast-context.js";
-import { useCreateTask, useDeleteTask, useTasks, useUpdateTask } from "../hooks/tasks/useTasks.js";
+import { useTasks, useUpdateTask } from "../hooks/tasks/useTasks.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
 
 type StatusFilter = TaskStatus | "all";
@@ -42,19 +40,17 @@ function isTyping(target: EventTarget | null): boolean {
     );
 }
 
+// What the side panel shows: nothing, the new-task form, or one task (by id,
+// so it always shows that task's latest saved data).
+type Panel = { mode: "create" } | { mode: "edit"; taskId: string } | null;
+
 // Requirement 1: create, edit and delete tasks.
 function TasksPage() {
     const tasksQuery = useTasks();
-    const createTask = useCreateTask();
     const updateTask = useUpdateTask();
-    const deleteTask = useDeleteTask();
     const toast = useToast();
 
-    const [formOpen, setFormOpen] = useState(false);
-    const [editing, setEditing] = useState<TaskDto | null>(null);
-    // Changing the key remounts the create form, which clears it after a save.
-    const [createFormKey, setCreateFormKey] = useState(0);
-    const [pendingDelete, setPendingDelete] = useState<TaskDto | null>(null);
+    const [panel, setPanel] = useState<Panel>(null);
 
     // Client-side narrowing of the list (the Report page does server-side filtering).
     const [search, setSearch] = useState("");
@@ -76,50 +72,29 @@ function TasksPage() {
     }, [allTasks, search, statusFilter, categoryFilter]);
     const filtersActive = search !== "" || statusFilter !== "all" || categoryFilter !== "";
 
-    function openNewTask() {
-        updateTask.reset();
-        setEditing(null);
-        setFormOpen(true);
-    }
+    // The task open in the panel, as currently saved (undefined once it's deleted).
+    const openTask =
+        panel?.mode === "edit" ? allTasks.find((task) => task.id === panel.taskId) : undefined;
+    const panelState =
+        panel?.mode === "create"
+            ? ({ mode: "create" } as const)
+            : openTask
+              ? ({ mode: "edit", task: openTask } as const)
+              : null;
 
-    function closeForm() {
-        createTask.reset();
-        updateTask.reset();
-        setEditing(null);
-        setFormOpen(false);
-    }
-
-    // Escape closes the form, like Cancel. useEffectEvent lets the listener below
-    // call the latest closeForm without re-registering on every render.
-    const closeFormOnEscape = useEffectEvent(() => {
-        if (formOpen || editing !== null) {
-            closeForm();
-        }
-    });
-
-    // Keyboard shortcuts: "N" opens the new-task form (when not typing in a field),
-    // Escape closes it. Both are ignored while the delete dialog is open.
+    // "N" opens the new-task panel (when not typing in a field or a dialog is open).
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
-            if (document.querySelector("dialog[open]") !== null) {
-                return;
-            }
-
-            if (event.key === "Escape" && !event.defaultPrevented) {
-                closeFormOnEscape();
-                return;
-            }
-
             if (
                 event.key.toLowerCase() === "n" &&
                 !event.ctrlKey &&
                 !event.metaKey &&
                 !event.altKey &&
-                !isTyping(event.target)
+                !isTyping(event.target) &&
+                document.querySelector("dialog[open]") === null
             ) {
                 event.preventDefault();
-                setEditing(null);
-                setFormOpen(true);
+                setPanel({ mode: "create" });
             }
         }
 
@@ -129,27 +104,6 @@ function TasksPage() {
             window.removeEventListener("keydown", onKeyDown);
         };
     }, []);
-
-    function handleCreate(values: CreateTaskBody) {
-        createTask.mutate(values, {
-            onSuccess: ({ task }) => {
-                setCreateFormKey((key) => key + 1);
-                toast(`Added "${task.title}"`);
-            },
-        });
-    }
-
-    function handleUpdate(task: TaskDto, values: CreateTaskBody) {
-        updateTask.mutate(
-            { id: task.id, input: { ...values, version: task.version } },
-            {
-                onSuccess: () => {
-                    closeForm();
-                    toast("Changes saved");
-                },
-            },
-        );
-    }
 
     function handleToggleDone(task: TaskDto) {
         const reopening = task.status === "done";
@@ -174,87 +128,28 @@ function TasksPage() {
         );
     }
 
-    function handleConfirmDelete() {
-        const task = pendingDelete;
-        setPendingDelete(null);
-
-        if (!task) {
-            return;
-        }
-
-        if (editing?.id === task.id) {
-            closeForm();
-        }
-
-        deleteTask.mutate(task.id, {
-            onSuccess: () => {
-                toast(`Deleted "${task.title}"`);
-            },
-            onError: (error) => {
-                toast(error.message, "error");
-            },
-        });
-    }
-
-    // The row whose button was just pressed, so only that row shows as busy.
-    const busyId =
-        updateTask.isPending && editing === null
-            ? updateTask.variables.id
-            : deleteTask.isPending
-              ? deleteTask.variables
-              : null;
-
-    const showForm = formOpen || editing !== null;
+    // The task whose checkbox was just clicked, so only it shows as busy.
+    const busyId = updateTask.isPending ? updateTask.variables.id : null;
 
     return (
-        <div className="page">
+        <div className={`page ${panelState ? "page-with-panel" : ""}`}>
             <div className="page-header page-header-row">
                 <div>
                     <h1>Tasks</h1>
                     <p className="muted">Add, edit and delete your tasks.</p>
                 </div>
-                {!showForm && (
-                    <button
-                        type="button"
-                        className="button-primary"
-                        onClick={openNewTask}
-                        title="New task (N)"
-                    >
-                        <Icon name="plus" />
-                        New task
-                    </button>
-                )}
+                <button
+                    type="button"
+                    className="button-primary"
+                    onClick={() => {
+                        setPanel({ mode: "create" });
+                    }}
+                    title="New task (N)"
+                >
+                    <Icon name="plus" />
+                    New task
+                </button>
             </div>
-
-            {showForm && (
-                <section className="card">
-                    <h2>{editing ? "Edit task" : "New task"}</h2>
-                    {editing ? (
-                        <TaskForm
-                            key={editing.id}
-                            initial={editing}
-                            submitLabel="Save changes"
-                            pendingLabel="Saving..."
-                            isPending={updateTask.isPending}
-                            error={updateTask.error}
-                            onSubmit={(values) => {
-                                handleUpdate(editing, values);
-                            }}
-                            onCancel={closeForm}
-                        />
-                    ) : (
-                        <TaskForm
-                            key={createFormKey}
-                            submitLabel="Add task"
-                            pendingLabel="Adding..."
-                            isPending={createTask.isPending}
-                            error={createTask.error}
-                            onSubmit={handleCreate}
-                            onCancel={closeForm}
-                        />
-                    )}
-                </section>
-            )}
 
             <section className="card">
                 <div className="toolbar">
@@ -313,7 +208,13 @@ function TasksPage() {
                 {tasksQuery.isSuccess && allTasks.length === 0 && (
                     <div className="empty">
                         <p>No tasks yet.</p>
-                        <button type="button" className="button-primary" onClick={openNewTask}>
+                        <button
+                            type="button"
+                            className="button-primary"
+                            onClick={() => {
+                                setPanel({ mode: "create" });
+                            }}
+                        >
                             <Icon name="plus" />
                             Add your first task
                         </button>
@@ -338,57 +239,36 @@ function TasksPage() {
                 {visibleTasks.length > 0 && (
                     <TaskTable
                         tasks={visibleTasks}
-                        editingId={editing?.id ?? null}
+                        selectedId={openTask?.id ?? null}
                         showNotes
-                        renderActions={(task) => (
-                            <>
-                                <IconButton
-                                    icon="pencil"
-                                    label={`Edit "${task.title}"`}
-                                    onClick={() => {
-                                        updateTask.reset();
-                                        setEditing(task);
-                                        window.scrollTo({ top: 0, behavior: "smooth" });
-                                    }}
-                                />
-                                <IconButton
-                                    icon={task.status === "done" ? "undo" : "check"}
-                                    tone={task.status === "done" ? "default" : "success"}
-                                    label={
-                                        task.status === "done"
-                                            ? `Reopen "${task.title}"`
-                                            : `Mark "${task.title}" done`
-                                    }
-                                    disabled={busyId === task.id}
-                                    onClick={() => {
-                                        handleToggleDone(task);
-                                    }}
-                                />
-                                <IconButton
-                                    icon="trash"
-                                    tone="danger"
-                                    label={`Delete "${task.title}"`}
-                                    disabled={busyId === task.id}
-                                    onClick={() => {
-                                        setPendingDelete(task);
-                                    }}
-                                />
-                            </>
+                        onOpen={(task) => {
+                            setPanel({ mode: "edit", taskId: task.id });
+                        }}
+                        renderLeading={(task) => (
+                            <input
+                                type="checkbox"
+                                className="done-checkbox"
+                                checked={task.status === "done"}
+                                disabled={busyId === task.id}
+                                aria-label={
+                                    task.status === "done"
+                                        ? `Reopen "${task.title}"`
+                                        : `Mark "${task.title}" done`
+                                }
+                                title={task.status === "done" ? "Reopen" : "Mark done"}
+                                onChange={() => {
+                                    handleToggleDone(task);
+                                }}
+                            />
                         )}
                     />
                 )}
             </section>
 
-            <ConfirmDialog
-                open={pendingDelete !== null}
-                title="Delete task?"
-                message={
-                    pendingDelete ? `"${pendingDelete.title}" will be permanently deleted.` : ""
-                }
-                confirmLabel="Delete"
-                onConfirm={handleConfirmDelete}
-                onCancel={() => {
-                    setPendingDelete(null);
+            <TaskPanel
+                state={panelState}
+                onClose={() => {
+                    setPanel(null);
                 }}
             />
         </div>

@@ -465,16 +465,6 @@ a {
     font-variant-numeric: tabular-nums;
 }
 
-.col-actions {
-    width: 1%;
-}
-
-.row-actions {
-    display: flex;
-    gap: 6px;
-    justify-content: flex-end;
-}
-
 .task-title {
     font-weight: 600;
 }
@@ -494,9 +484,48 @@ a {
     color: var(--muted);
 }
 
-.task-table tbody tr.row-editing {
+.row-clickable {
+    cursor: pointer;
+}
+
+.task-table tbody tr.row-selected {
     background: var(--accent-soft);
     box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* The title doubles as a button (keyboard access); make it look like text. */
+.task-title-button {
+    display: inline;
+    height: auto;
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    text-align: left;
+    white-space: normal;
+    background: none;
+    border: 0;
+    border-radius: 2px;
+}
+
+.task-title-button:hover:not(:disabled) {
+    background: none;
+    text-decoration: underline;
+}
+
+.task-table .col-leading {
+    width: 1%;
+    padding-right: 0;
+}
+
+.done-checkbox {
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
 }
 
 .overdue {
@@ -636,23 +665,14 @@ a {
         color: var(--muted);
     }
 
-    .task-table .col-title,
-    .task-table .col-actions {
+    .task-table .col-title {
         grid-column: 1 / -1;
         display: block;
         width: auto;
         min-width: 0;
     }
 
-    .task-table .col-actions {
-        margin-top: 6px;
-    }
-
-    .row-actions {
-        justify-content: flex-start;
-    }
-
-    .task-table tbody tr.row-editing {
+    .task-table tbody tr.row-selected {
         box-shadow: none;
         outline: 2px solid var(--accent);
         outline-offset: 4px;
@@ -730,12 +750,6 @@ a {
 
 .icon-button:hover:not(:disabled) {
     color: var(--text);
-}
-
-.icon-button-success:hover:not(:disabled) {
-    color: var(--success);
-    border-color: var(--success);
-    background: var(--success-soft);
 }
 
 .icon-button-danger:hover:not(:disabled) {
@@ -1267,4 +1281,61 @@ form[hidden] {
 
 #root > main:not(.app-main) .field-hint {
     margin-top: -8px;
+}
+
+/* ---------- Task side panel ---------- */
+
+/* While the panel is open, the page makes room for it on the right. */
+.app-main:has(.page-with-panel) {
+    max-width: calc(1120px + 440px);
+    padding-right: 456px;
+}
+
+.task-panel {
+    position: fixed;
+    top: 57px;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    width: 440px;
+    padding: 22px 22px 32px;
+    overflow-y: auto;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: -8px 0 24px rgb(16 24 40 / 8%);
+    animation: panel-in 0.16s ease-out;
+}
+
+@keyframes panel-in {
+    from {
+        opacity: 0;
+        transform: translateX(16px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .task-panel {
+        animation: none;
+    }
+}
+
+/* The form's 12-column grid, rearranged for the narrow panel. */
+.task-panel .span-4,
+.task-panel .span-8 {
+    grid-column: 1 / -1;
+}
+
+.task-panel .span-3 {
+    grid-column: span 6;
+}
+
+.task-panel textarea {
+    min-height: 110px;
+}
+
+.form-actions-end {
+    margin-left: auto;
 }

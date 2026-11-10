@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { createTaskBody, type CreateTaskBody, type TaskDto, type TaskStatus } from "shared";
 
 import type { ApiError } from "../../api/client.js";
@@ -16,6 +16,8 @@ type TaskFormProps = {
     error: ApiError | null;
     onSubmit: (values: CreateTaskBody) => void;
     onCancel?: () => void;
+    /** An extra button shown at the far end of the actions row (e.g. Delete). */
+    extraAction?: ReactNode;
 };
 
 // One form for both creating and editing a task. Inputs hold strings; on submit
@@ -29,6 +31,7 @@ function TaskForm({
     error,
     onSubmit,
     onCancel,
+    extraAction,
 }: TaskFormProps) {
     const [title, setTitle] = useState(initial?.title ?? "");
     const [notes, setNotes] = useState(initial?.notes ?? "");
@@ -194,6 +197,7 @@ function TaskForm({
                         Cancel
                     </button>
                 )}
+                {extraAction && <div className="form-actions-end">{extraAction}</div>}
             </div>
         </form>
     );
