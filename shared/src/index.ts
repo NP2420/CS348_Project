@@ -40,3 +40,15 @@ export type {
     TaskStatus,
     UpdateTaskBody,
 } from "./schemas/tasks.schema.js";
+
+export {
+    taskReportQuery,
+    taskReportResponse,
+    taskReportSummary,
+} from "./schemas/reports.schema.js";
+
+export type {
+    TaskReportQuery,
+    TaskReportResponse,
+    TaskReportSummary,
+} from "./schemas/reports.schema.js";
