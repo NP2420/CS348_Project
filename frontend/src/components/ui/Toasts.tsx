@@ -1,15 +1,16 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 import Icon from "./Icon.js";
-import { ToastContext, type ShowToast, type ToastTone } from "./toast-context.js";
+import { ToastContext, type ShowToast, type ToastOptions } from "./toast-context.js";
 
-type Toast = {
+type Toast = ToastOptions & {
     id: number;
     message: string;
-    tone: ToastTone;
 };
 
 const DISMISS_AFTER_MS = 3500;
+// Toasts with a button (e.g. Undo) stay longer, so there's time to use it.
+const DISMISS_WITH_ACTION_AFTER_MS = 7000;
 
 // Short confirmations ("Task added") in the corner of the screen.
 // The container is a live region, so screen readers announce each message.
@@ -22,14 +23,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }, []);
 
     const show = useCallback<ShowToast>(
-        (message, tone = "success") => {
+        (message, options = {}) => {
             nextId.current += 1;
             const id = nextId.current;
             // Keep at most three on screen.
-            setToasts((current) => [...current.slice(-2), { id, message, tone }]);
-            setTimeout(() => {
-                dismiss(id);
-            }, DISMISS_AFTER_MS);
+            setToasts((current) => [...current.slice(-2), { id, message, ...options }]);
+            setTimeout(
+                () => {
+                    dismiss(id);
+                },
+                options.action ? DISMISS_WITH_ACTION_AFTER_MS : DISMISS_AFTER_MS,
+            );
         },
         [dismiss],
     );
@@ -41,18 +45,32 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {children}
             <div className="toasts" role="status" aria-live="polite">
                 {toasts.map((toast) => (
-                    <div key={toast.id} className={`toast toast-${toast.tone}`}>
+                    <div key={toast.id} className={`toast toast-${toast.tone ?? "success"}`}>
                         <span>{toast.message}</span>
-                        <button
-                            type="button"
-                            className="toast-close"
-                            aria-label="Dismiss"
-                            onClick={() => {
-                                dismiss(toast.id);
-                            }}
-                        >
-                            <Icon name="x" size={14} />
-                        </button>
+                        <div className="toast-buttons">
+                            {toast.action && (
+                                <button
+                                    type="button"
+                                    className="toast-action"
+                                    onClick={() => {
+                                        dismiss(toast.id);
+                                        toast.action?.onClick();
+                                    }}
+                                >
+                                    {toast.action.label}
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className="toast-close"
+                                aria-label="Dismiss"
+                                onClick={() => {
+                                    dismiss(toast.id);
+                                }}
+                            >
+                                <Icon name="x" size={14} />
+                            </button>
+                        </div>
                     </div>
                 ))}
             </div>

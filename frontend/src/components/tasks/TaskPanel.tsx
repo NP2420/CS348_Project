@@ -1,8 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { CreateTaskBody, TaskDto } from "shared";
 
-import { useCreateTask, useDeleteTask, useUpdateTask } from "../../hooks/tasks/useTasks.js";
-import ConfirmDialog from "../ui/ConfirmDialog.js";
+import { useCreateTask, useUpdateTask } from "../../hooks/tasks/useTasks.js";
 import Icon from "../ui/Icon.js";
 import { useToast } from "../ui/toast-context.js";
 import TaskForm from "./TaskForm.js";
@@ -12,17 +11,17 @@ export type PanelState = { mode: "create" } | { mode: "edit"; task: TaskDto } | 
 type TaskPanelProps = {
     state: PanelState;
     onClose: () => void;
+    /** Delete the open task. The page owns this so its Undo toast outlives the panel. */
+    onDelete: (task: TaskDto) => void;
 };
 
 // A panel on the right side of the screen for creating or editing one task.
 // It doesn't block the page: the list stays visible, and clicking another row
 // switches the panel to that task. Escape or Cancel closes it.
-function TaskPanel({ state, onClose }: TaskPanelProps) {
+function TaskPanel({ state, onClose, onDelete }: TaskPanelProps) {
     const createTask = useCreateTask();
     const updateTask = useUpdateTask();
-    const deleteTask = useDeleteTask();
     const toast = useToast();
-    const [confirmingDelete, setConfirmingDelete] = useState(false);
     // Changing the key remounts the create form, which clears it after a save.
     const [createFormKey, setCreateFormKey] = useState(0);
 
@@ -31,11 +30,10 @@ function TaskPanel({ state, onClose }: TaskPanelProps) {
     function close() {
         createTask.reset();
         updateTask.reset();
-        setConfirmingDelete(false);
         onClose();
     }
 
-    // Escape closes the panel (but only closes the delete dialog when that is open).
+    // Escape closes the panel.
     const closeOnEscape = useEffectEvent(() => {
         close();
     });
@@ -46,11 +44,7 @@ function TaskPanel({ state, onClose }: TaskPanelProps) {
         }
 
         function onKeyDown(event: KeyboardEvent) {
-            if (
-                event.key === "Escape" &&
-                !event.defaultPrevented &&
-                document.querySelector("dialog[open]") === null
-            ) {
+            if (event.key === "Escape" && !event.defaultPrevented) {
                 closeOnEscape();
             }
         }
@@ -87,19 +81,6 @@ function TaskPanel({ state, onClose }: TaskPanelProps) {
         );
     }
 
-    function handleDelete(task: TaskDto) {
-        setConfirmingDelete(false);
-        deleteTask.mutate(task.id, {
-            onSuccess: () => {
-                close();
-                toast(`Deleted "${task.title}"`);
-            },
-            onError: (error) => {
-                toast(error.message, "error");
-            },
-        });
-    }
-
     return (
         <aside className="task-panel" aria-labelledby="task-panel-title">
             <h2 id="task-panel-title">{editing ? "Edit task" : "New task"}</h2>
@@ -121,9 +102,9 @@ function TaskPanel({ state, onClose }: TaskPanelProps) {
                         <button
                             type="button"
                             className="button-danger"
-                            disabled={deleteTask.isPending}
                             onClick={() => {
-                                setConfirmingDelete(true);
+                                close();
+                                onDelete(editing);
                             }}
                         >
                             <Icon name="trash" />
@@ -140,21 +121,6 @@ function TaskPanel({ state, onClose }: TaskPanelProps) {
                     error={createTask.error}
                     onSubmit={handleCreate}
                     onCancel={close}
-                />
-            )}
-
-            {editing && (
-                <ConfirmDialog
-                    open={confirmingDelete}
-                    title="Delete task?"
-                    message={`"${editing.title}" will be permanently deleted.`}
-                    confirmLabel="Delete"
-                    onConfirm={() => {
-                        handleDelete(editing);
-                    }}
-                    onCancel={() => {
-                        setConfirmingDelete(false);
-                    }}
                 />
             )}
         </aside>

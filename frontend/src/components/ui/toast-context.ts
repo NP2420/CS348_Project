@@ -2,7 +2,13 @@ import { createContext, useContext } from "react";
 
 export type ToastTone = "success" | "error";
 
-export type ShowToast = (message: string, tone?: ToastTone) => void;
+export type ToastOptions = {
+    tone?: ToastTone;
+    /** A button in the toast, e.g. Undo. Clicking it also dismisses the toast. */
+    action?: { label: string; onClick: () => void };
+};
+
+export type ShowToast = (message: string, options?: ToastOptions) => void;
 
 export const ToastContext = createContext<{ show: ShowToast } | null>(null);
 

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import type { CreateTaskBody, TaskDto, TaskStatus } from "shared";
+import type { TaskStatus } from "shared";
 
 import CategorySelect from "../components/categories/CategorySelect.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
-import { useToast } from "../components/ui/toast-context.js";
-import { useTasks, useUpdateTask } from "../hooks/tasks/useTasks.js";
+import { useTaskActions } from "../hooks/tasks/useTaskActions.js";
+import { useTasks } from "../hooks/tasks/useTasks.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
 
 type StatusFilter = TaskStatus | "all";
@@ -18,19 +18,6 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
         label,
     })),
 ];
-
-// The editable fields of an existing task, ready to send back in an update.
-function editableFields(task: TaskDto): CreateTaskBody {
-    return {
-        title: task.title,
-        notes: task.notes,
-        categoryId: task.categoryId,
-        priority: task.priority,
-        estMinutes: task.estMinutes,
-        dueAt: task.dueAt,
-        status: task.status,
-    };
-}
 
 // True when the user is typing somewhere, so keyboard shortcuts stay out of the way.
 function isTyping(target: EventTarget | null): boolean {
@@ -47,8 +34,7 @@ type Panel = { mode: "create" } | { mode: "edit"; taskId: string } | null;
 // Requirement 1: create, edit and delete tasks.
 function TasksPage() {
     const tasksQuery = useTasks();
-    const updateTask = useUpdateTask();
-    const toast = useToast();
+    const actions = useTaskActions();
 
     const [panel, setPanel] = useState<Panel>(null);
 
@@ -104,32 +90,6 @@ function TasksPage() {
             window.removeEventListener("keydown", onKeyDown);
         };
     }, []);
-
-    function handleToggleDone(task: TaskDto) {
-        const reopening = task.status === "done";
-
-        updateTask.mutate(
-            {
-                id: task.id,
-                input: {
-                    ...editableFields(task),
-                    status: reopening ? "todo" : "done",
-                    version: task.version,
-                },
-            },
-            {
-                onSuccess: () => {
-                    toast(reopening ? `Reopened "${task.title}"` : `Completed "${task.title}"`);
-                },
-                onError: (error) => {
-                    toast(error.message, "error");
-                },
-            },
-        );
-    }
-
-    // The task whose checkbox was just clicked, so only it shows as busy.
-    const busyId = updateTask.isPending ? updateTask.variables.id : null;
 
     return (
         <div className={`page ${panelState ? "page-with-panel" : ""}`}>
@@ -249,7 +209,7 @@ function TasksPage() {
                                 type="checkbox"
                                 className="done-checkbox"
                                 checked={task.status === "done"}
-                                disabled={busyId === task.id}
+                                disabled={actions.pendingIds.has(task.id)}
                                 aria-label={
                                     task.status === "done"
                                         ? `Reopen "${task.title}"`
@@ -257,7 +217,7 @@ function TasksPage() {
                                 }
                                 title={task.status === "done" ? "Reopen" : "Mark done"}
                                 onChange={() => {
-                                    handleToggleDone(task);
+                                    actions.toggleDone(task);
                                 }}
                             />
                         )}
@@ -270,6 +230,7 @@ function TasksPage() {
                 onClose={() => {
                     setPanel(null);
                 }}
+                onDelete={actions.remove}
             />
         </div>
     );

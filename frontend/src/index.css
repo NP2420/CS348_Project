@@ -758,17 +758,6 @@ a {
     background: var(--danger-soft);
 }
 
-.button-danger-solid {
-    color: #fff;
-    background: var(--danger);
-    border-color: var(--danger);
-}
-
-.button-danger-solid:hover:not(:disabled) {
-    background: var(--danger);
-    filter: brightness(0.92);
-}
-
 :root {
     --success: #1a7f4b;
     --success-soft: #e7f6ee;
@@ -917,31 +906,6 @@ a {
     justify-content: flex-end;
 }
 
-/* ---------- Confirm dialog ---------- */
-
-.confirm-dialog {
-    width: min(400px, calc(100% - 32px));
-    padding: 22px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: 0 20px 50px rgb(0 0 0 / 25%);
-}
-
-.confirm-dialog::backdrop {
-    background: rgb(15 18 25 / 45%);
-}
-
-.confirm-dialog h2 {
-    margin-bottom: 8px;
-}
-
-.confirm-dialog p {
-    margin-bottom: 18px;
-    color: var(--muted);
-}
-
 /* ---------- Toasts ---------- */
 
 .toasts {
@@ -972,6 +936,26 @@ a {
 
 .toast-error {
     border-left-color: var(--danger);
+}
+
+.toast-buttons {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+}
+
+.toast-action {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.85rem;
+    color: var(--accent);
+    background: none;
+    border: 0;
+}
+
+.toast-action:hover:not(:disabled) {
+    background: var(--accent-soft);
 }
 
 .toast-close {
