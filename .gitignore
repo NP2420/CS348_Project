@@ -15,3 +15,7 @@
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local notes and experiments
+docs copy/
+docs/ui-experiment/
