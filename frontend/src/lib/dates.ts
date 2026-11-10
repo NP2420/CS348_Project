@@ -46,3 +46,25 @@ export function isPastDue(iso: string | null): boolean {
 
     return new Date(iso) < startOfToday;
 }
+
+// Report date-range filters: "2026-11-10" -> start (00:00) or end (23:59:59.999)
+// of that day in local time, as ISO timestamps. Empty input -> undefined (no filter).
+export function startOfDayIso(value: string): string | undefined {
+    return value === "" ? undefined : new Date(`${value}T00:00`).toISOString();
+}
+
+export function endOfDayIso(value: string): string | undefined {
+    return value === "" ? undefined : new Date(`${value}T23:59:59.999`).toISOString();
+}
+
+// 135 -> "2 h 15 min", 45 -> "45 min".
+export function formatMinutes(total: number): string {
+    const hours = Math.floor(total / 60);
+    const minutes = total % 60;
+
+    if (hours === 0) {
+        return `${String(minutes)} min`;
+    }
+
+    return minutes === 0 ? `${String(hours)} h` : `${String(hours)} h ${String(minutes)} min`;
+}

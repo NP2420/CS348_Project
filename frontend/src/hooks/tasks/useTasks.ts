@@ -3,6 +3,7 @@ import type { UpdateTaskBody } from "shared";
 
 import type { ApiError } from "../../api/client.js";
 import { createTask, deleteTask, fetchTasks, updateTask } from "../../api/tasks.js";
+import { REPORTS_QUERY_KEY } from "../reports/useTaskReport.js";
 
 export const TASKS_QUERY_KEY = ["tasks"] as const;
 
@@ -14,11 +15,16 @@ export function useTasks() {
     });
 }
 
-// After any change, refetch the task list so the table shows what's in the database.
+// After any change, refetch the task list and any cached reports so both show
+// what's in the database (this is what makes the report's "after" correct).
 function useInvalidateTasks() {
     const queryClient = useQueryClient();
 
-    return () => queryClient.invalidateQueries({ queryKey: TASKS_QUERY_KEY });
+    return () =>
+        Promise.all([
+            queryClient.invalidateQueries({ queryKey: TASKS_QUERY_KEY }),
+            queryClient.invalidateQueries({ queryKey: REPORTS_QUERY_KEY }),
+        ]);
 }
 
 export function useCreateTask() {

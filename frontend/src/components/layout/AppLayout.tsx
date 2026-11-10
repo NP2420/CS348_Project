@@ -24,6 +24,7 @@ function AppLayout() {
 
                     <nav className="nav">
                         <NavLink to="/tasks">Tasks</NavLink>
+                        <NavLink to="/report">Report</NavLink>
                     </nav>
 
                     <div className="header-user">

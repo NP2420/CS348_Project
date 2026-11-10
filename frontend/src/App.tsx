@@ -5,6 +5,7 @@ import RedirectIfAuthenticated from "./components/auth/RedirectIfAuthenticated.j
 import AppLayout from "./components/layout/AppLayout.js";
 import Login from "./pages/Login.js";
 import Register from "./pages/Register.js";
+import ReportPage from "./pages/ReportPage.js";
 import TasksPage from "./pages/TasksPage.js";
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
                 <Route element={<AppLayout />}>
                     <Route path="/" element={<Navigate to="/tasks" replace />} />
                     <Route path="/tasks" element={<TasksPage />} />
+                    <Route path="/report" element={<ReportPage />} />
                 </Route>
             </Route>
 

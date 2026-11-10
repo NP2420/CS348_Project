@@ -5,7 +5,8 @@ import { isCheckViolation, isForeignKeyViolation } from "../lib/pg-errors.js";
 import type { TaskInput, TaskRecord } from "../types/task.js";
 
 // Columns returned for a task. `t` is the task row, `c` its (optional) category.
-const TASK_COLUMNS = `
+// Shared with the report so both return exactly the same task shape.
+export const TASK_COLUMNS = `
     t.id,
     t.title,
     t.notes,
