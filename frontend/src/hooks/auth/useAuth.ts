@@ -18,9 +18,11 @@ export function useCurrentUser() {
 export function useLogin() {
     const queryClient = useQueryClient();
 
-    return useMutation({
+    return useMutation<Awaited<ReturnType<typeof login>>, ApiError, Parameters<typeof login>[0]>({
         mutationFn: login,
         onSuccess: (data) => {
+            // Drop anything cached for a previous user before storing the new one.
+            queryClient.clear();
             queryClient.setQueryData(AUTH_QUERY_KEY, data);
         },
     });
@@ -28,7 +30,11 @@ export function useLogin() {
 
 // Register a new user.
 export function useRegister() {
-    return useMutation({
+    return useMutation<
+        Awaited<ReturnType<typeof register>>,
+        ApiError,
+        Parameters<typeof register>[0]
+    >({
         mutationFn: register,
     });
 }
@@ -40,9 +46,9 @@ export function useLogout() {
     return useMutation({
         mutationFn: logout,
         onSuccess: () => {
-            queryClient.removeQueries({
-                queryKey: AUTH_QUERY_KEY,
-            });
+            // Remove every cached query (tasks, reports, categories), not only the
+            // user, so the next person to sign in on this tab never sees this data.
+            queryClient.clear();
         },
     });
 }
@@ -54,9 +60,7 @@ export function useDeleteAccount() {
     return useMutation({
         mutationFn: deleteAccount,
         onSuccess: () => {
-            queryClient.removeQueries({
-                queryKey: AUTH_QUERY_KEY,
-            });
+            queryClient.clear();
         },
     });
 }
