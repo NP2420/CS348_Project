@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 
 import App from "./App.js";
+import "./index.css";
 import { queryClient } from "./lib/query-client.js";
 
 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion

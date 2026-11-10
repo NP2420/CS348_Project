@@ -2,9 +2,10 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import RequireAuth from "./components/auth/RequireAuth.js";
 import RedirectIfAuthenticated from "./components/auth/RedirectIfAuthenticated.js";
-import Home from "./pages/Home.js";
+import AppLayout from "./components/layout/AppLayout.js";
 import Login from "./pages/Login.js";
 import Register from "./pages/Register.js";
+import TasksPage from "./pages/TasksPage.js";
 
 function App() {
     return (
@@ -15,7 +16,10 @@ function App() {
             </Route>
 
             <Route element={<RequireAuth />}>
-                <Route path="/" element={<Home />} />
+                <Route element={<AppLayout />}>
+                    <Route path="/" element={<Navigate to="/tasks" replace />} />
+                    <Route path="/tasks" element={<TasksPage />} />
+                </Route>
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
