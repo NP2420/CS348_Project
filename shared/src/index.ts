@@ -23,3 +23,20 @@ export type { ErrorResponse } from "./schemas/errors.schema.js";
 export { categoriesResponse, category } from "./schemas/categories.schema.js";
 
 export type { CategoriesResponse, CategoryDto } from "./schemas/categories.schema.js";
+
+export {
+    createTaskBody,
+    task,
+    taskIdParams,
+    taskResponse,
+    taskStatus,
+    tasksResponse,
+    updateTaskBody,
+} from "./schemas/tasks.schema.js";
+
+export type {
+    CreateTaskBody,
+    TaskDto,
+    TaskStatus,
+    UpdateTaskBody,
+} from "./schemas/tasks.schema.js";
