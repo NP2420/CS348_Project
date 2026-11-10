@@ -14,6 +14,7 @@ function Login() {
 
     return (
         <main>
+            <p className="auth-brand">Planner</p>
             <h1>Log in</h1>
 
             <form

@@ -1,10 +1,12 @@
 import express from "express";
 import cookieParser from "cookie-parser";
 
+import { config } from "./config/index.js";
 import { pool } from "./db/pool.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { requestId } from "./middleware/request-id.js";
 import { globalRateLimiter } from "./middleware/rate-limit.js";
+import { rejectCrossSiteWrites, securityHeaders } from "./middleware/security.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { categoriesRouter } from "./routes/categories.routes.js";
 import { reportsRouter } from "./routes/reports.routes.js";
@@ -14,12 +16,17 @@ import { tasksRouter } from "./routes/tasks.routes.js";
 export function createApp() {
     const app = express();
 
-    // Trust one reverse proxy for client IP information.
-    app.set("trust proxy", 1);
+    // Trust X-Forwarded-For only from the configured number of proxies.
+    app.set("trust proxy", config.trustProxyHops);
+    // Don't advertise the framework.
+    app.disable("x-powered-by");
 
     // Register request-wide middleware before routes.
     app.use(requestId);
-    app.use(express.json({ limit: "1mb" }));
+    app.use(securityHeaders);
+    app.use(rejectCrossSiteWrites);
+    // Requests here are small JSON objects; reject anything larger.
+    app.use(express.json({ limit: "100kb" }));
     app.use(cookieParser());
     app.use(globalRateLimiter);
 

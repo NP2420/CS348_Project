@@ -1,14 +1,19 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { taskReportQuery, type TaskReportQuery, type TaskStatus } from "shared";
 
 import CategorySelect from "../components/categories/CategorySelect.js";
+import TaskCalendar from "../components/reports/TaskCalendar.js";
+import TaskTable from "../components/tasks/TaskTable.js";
+import Icon from "../components/ui/Icon.js";
 import { useCategories } from "../hooks/categories/useCategories.js";
 import { useTaskReport } from "../hooks/reports/useTaskReport.js";
-import { endOfDayIso, formatDue, formatMinutes, isPastDue, startOfDayIso } from "../lib/dates.js";
+import { endOfDayIso, formatDue, formatMinutes, startOfDayIso } from "../lib/dates.js";
+import { readSession, writeSession } from "../lib/session-storage.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
 
 const PRIORITIES = ["1", "2", "3", "4", "5"];
 
+// The filter form's inputs, as text (what the <select>/<input> elements hold).
 type FilterInputs = {
     priorityMin: string;
     priorityMax: string;
@@ -27,34 +32,26 @@ const EMPTY_FILTERS: FilterInputs = {
     dueTo: "",
 };
 
+type View = "calendar" | "table";
+
+// Remembered per browser tab, so going to the Tasks page to change something
+// and coming back shows the same report, updated.
+const FILTERS_KEY = "report-filters";
+const VIEW_KEY = "report-view";
+
+function isFilterInputs(value: unknown): value is FilterInputs {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        Object.keys(EMPTY_FILTERS).every(
+            (key) => typeof (value as Record<string, unknown>)[key] === "string",
+        )
+    );
+}
+
+const isView = (value: unknown): value is View => value === "calendar" || value === "table";
+
 const orUndefined = (value: string) => (value === "" ? undefined : value);
-
-// Remember the last report's filters for this browser tab, so going to the
-// Tasks page to change something and coming back shows the same report,
-// updated. Storage can be unavailable (e.g. private mode), so failures are ignored.
-const STORAGE_KEY = "report-filters";
-
-function loadSavedFilters(): FilterInputs {
-    try {
-        const raw = sessionStorage.getItem(STORAGE_KEY);
-
-        if (raw !== null) {
-            return { ...EMPTY_FILTERS, ...(JSON.parse(raw) as Partial<FilterInputs>) };
-        }
-    } catch {
-        // Fall through to the defaults.
-    }
-
-    return EMPTY_FILTERS;
-}
-
-function saveFilters(filters: FilterInputs): void {
-    try {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
-    } catch {
-        // Not critical: the report still works, it just won't be remembered.
-    }
-}
 
 // Convert the form's text inputs into API filters, checked with the same
 // schema the API uses, so bad ranges are caught before anything is sent.
@@ -69,11 +66,18 @@ function toQuery(inputs: FilterInputs) {
     });
 }
 
+function countActive(filters: FilterInputs): number {
+    return Object.values(filters).filter((value) => value !== "").length;
+}
+
 // Requirement 2: choose filters, run the report, see matching tasks and totals.
 // The report only changes when "Run report" is pressed or a task is changed
 // (task edits refresh cached reports), so a before/after comparison is easy to show.
 function ReportPage() {
-    const [inputs, setInputs] = useState<FilterInputs>(loadSavedFilters);
+    const filtersId = useId();
+    const [inputs, setInputs] = useState<FilterInputs>(() =>
+        readSession(FILTERS_KEY, EMPTY_FILTERS, isFilterInputs),
+    );
     // The filters of the report currently shown. Empty = every task.
     const [appliedInputs, setAppliedInputs] = useState<FilterInputs>(inputs);
     const [applied, setApplied] = useState<TaskReportQuery>(() => {
@@ -81,6 +85,8 @@ function ReportPage() {
 
         return result.success ? result.data : {};
     });
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const [view, setView] = useState<View>(() => readSession(VIEW_KEY, "calendar", isView));
     const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
     const report = useTaskReport(applied);
@@ -101,10 +107,16 @@ function ReportPage() {
         setValidationErrors([]);
         setApplied(result.data);
         setAppliedInputs(next);
-        saveFilters(next);
+        setFiltersOpen(false);
+        writeSession(FILTERS_KEY, next);
     }
 
-    // "Priority 4–5 · Chemistry · Due Nov 10 – Nov 24", for the filters in use.
+    function changeView(next: View) {
+        setView(next);
+        writeSession(VIEW_KEY, next);
+    }
+
+    // "Priority 4–5 · Chemistry · Due Wed, Nov 11 – Tue, Nov 24", for the filters in use.
     function describe(filters: FilterInputs): string {
         const parts: string[] = [];
 
@@ -136,6 +148,7 @@ function ReportPage() {
 
     const summary = report.data?.summary;
     const tasks = report.data?.tasks ?? [];
+    const activeCount = countActive(appliedInputs);
 
     return (
         <div className="page">
@@ -144,9 +157,28 @@ function ReportPage() {
                 <p className="muted">Filter your tasks and see the totals.</p>
             </div>
 
-            <section className="card">
-                <h2>Filters</h2>
+            <section className="card card-compact">
+                <div className="card-header">
+                    <button
+                        type="button"
+                        className="disclosure"
+                        aria-expanded={filtersOpen}
+                        aria-controls={filtersId}
+                        onClick={() => {
+                            setFiltersOpen((open) => !open);
+                        }}
+                    >
+                        <Icon name="filter" />
+                        <span>Filters</span>
+                        {activeCount > 0 && <span className="badge">{activeCount}</span>}
+                        <span className="muted disclosure-summary">{describe(appliedInputs)}</span>
+                        <Icon name={filtersOpen ? "chevronUp" : "chevronDown"} />
+                    </button>
+                </div>
+
                 <form
+                    id={filtersId}
+                    hidden={!filtersOpen}
                     className="task-form"
                     onSubmit={(event) => {
                         event.preventDefault();
@@ -272,15 +304,36 @@ function ReportPage() {
                 <div className="card-header">
                     <div>
                         <h2>Results</h2>
-                        <p className="muted report-filters">{describe(appliedInputs)}</p>
+                        {report.dataUpdatedAt > 0 && (
+                            <p className="muted report-time">
+                                {report.isFetching
+                                    ? "Updating..."
+                                    : `Generated ${new Date(report.dataUpdatedAt).toLocaleTimeString()}`}
+                            </p>
+                        )}
                     </div>
-                    {report.dataUpdatedAt > 0 && (
-                        <span className="muted report-time">
-                            {report.isFetching
-                                ? "Updating..."
-                                : `Generated ${new Date(report.dataUpdatedAt).toLocaleTimeString()}`}
-                        </span>
-                    )}
+                    <div className="segmented" role="group" aria-label="Report view">
+                        <button
+                            type="button"
+                            aria-pressed={view === "calendar"}
+                            onClick={() => {
+                                changeView("calendar");
+                            }}
+                        >
+                            <Icon name="calendar" />
+                            Calendar
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={view === "table"}
+                            onClick={() => {
+                                changeView("table");
+                            }}
+                        >
+                            <Icon name="list" />
+                            Table
+                        </button>
+                    </div>
                 </div>
 
                 {summary && (
@@ -320,80 +373,17 @@ function ReportPage() {
 
                 {report.isLoading && <p className="muted">Loading report...</p>}
                 {report.isSuccess && tasks.length === 0 && (
-                    <p className="muted">No tasks match these filters.</p>
-                )}
-
-                {tasks.length > 0 && (
-                    <div className="table-wrap">
-                        <table className="task-table">
-                            <thead>
-                                <tr>
-                                    <th className="col-title">Title</th>
-                                    <th>Category</th>
-                                    <th className="col-center">Priority</th>
-                                    <th>Due</th>
-                                    <th className="col-num">Est.</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {tasks.map((task) => (
-                                    <tr
-                                        key={task.id}
-                                        className={task.status === "done" ? "row-done" : ""}
-                                    >
-                                        <td className="col-title">
-                                            <div className="task-title">{task.title}</div>
-                                        </td>
-                                        <td data-label="Category">
-                                            {task.categoryName ? (
-                                                <span className="category">
-                                                    <span
-                                                        className="category-dot"
-                                                        style={{
-                                                            background:
-                                                                task.categoryColor ?? undefined,
-                                                        }}
-                                                    />
-                                                    {task.categoryName}
-                                                </span>
-                                            ) : (
-                                                <span className="muted">None</span>
-                                            )}
-                                        </td>
-                                        <td data-label="Priority" className="col-center">
-                                            <span
-                                                className={`priority priority-${String(task.priority)}`}
-                                            >
-                                                {task.priority}
-                                            </span>
-                                        </td>
-                                        <td
-                                            data-label="Due"
-                                            className={
-                                                task.status !== "done" && isPastDue(task.dueAt)
-                                                    ? "overdue"
-                                                    : ""
-                                            }
-                                        >
-                                            {formatDue(task.dueAt)}
-                                        </td>
-                                        <td data-label="Estimate" className="col-num">
-                                            {task.estMinutes === null
-                                                ? "—"
-                                                : `${String(task.estMinutes)} min`}
-                                        </td>
-                                        <td data-label="Status">
-                                            <span className={`status status-${task.status}`}>
-                                                {STATUS_LABELS[task.status]}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="empty">
+                        <p>No tasks match these filters.</p>
                     </div>
                 )}
+
+                {tasks.length > 0 &&
+                    (view === "calendar" ? (
+                        <TaskCalendar tasks={tasks} />
+                    ) : (
+                        <TaskTable tasks={tasks} />
+                    ))}
             </section>
         </div>
     );

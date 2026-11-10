@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { registerBody } from "shared";
 
-import { useRegister } from "../hooks/auth/useAuth.js";
+import { useLogin, useRegister } from "../hooks/auth/useAuth.js";
 
 function Register() {
     const [name, setName] = useState("");
@@ -11,11 +11,18 @@ function Register() {
     const [validationError, setValidationError] = useState<string | null>(null);
 
     const register = useRegister();
+    const login = useLogin();
     const navigate = useNavigate();
+    const pending = register.isPending || login.isPending;
+    const serverError = register.error ?? login.error;
+    const serverFieldErrors = serverError?.fieldErrors
+        ? Object.values(serverError.fieldErrors).flat()
+        : [];
 
     return (
         <main>
-            <h1>Sign up</h1>
+            <p className="auth-brand">Planner</p>
+            <h1>Create your account</h1>
 
             <form
                 onSubmit={(event) => {
@@ -33,9 +40,17 @@ function Register() {
                         return;
                     }
 
+                    // Sign the new user straight in instead of making them log in again.
                     register.mutate(result.data, {
                         onSuccess: () => {
-                            void navigate("/login", { replace: true });
+                            login.mutate(
+                                { email: result.data.email, password: result.data.password },
+                                {
+                                    onSuccess: () => {
+                                        void navigate("/", { replace: true });
+                                    },
+                                },
+                            );
                         },
                     });
                 }}
@@ -75,16 +90,28 @@ function Register() {
                             setPassword(event.target.value);
                         }}
                         autoComplete="new-password"
+                        aria-describedby="password-rules"
+                        minLength={12}
                         required
                     />
                 </label>
+                <p id="password-rules" className="field-hint">
+                    At least 12 characters, and not containing your name or email.
+                </p>
 
                 {validationError && <p role="alert">{validationError}</p>}
 
-                {register.isError && <p role="alert">{register.error.message}</p>}
+                {serverError && (
+                    <div role="alert">
+                        <p>{serverError.message}</p>
+                        {serverFieldErrors.map((message) => (
+                            <p key={message}>{message}</p>
+                        ))}
+                    </div>
+                )}
 
-                <button type="submit" disabled={register.isPending}>
-                    {register.isPending ? "Signing up..." : "Sign up"}
+                <button type="submit" disabled={pending}>
+                    {pending ? "Creating account..." : "Sign up"}
                 </button>
             </form>
 

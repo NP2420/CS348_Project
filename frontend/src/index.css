@@ -152,6 +152,7 @@ button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     height: 38px;
     padding: 0 14px;
     font: inherit;
@@ -712,4 +713,558 @@ a {
     .span-6 {
         grid-column: 1 / -1;
     }
+}
+
+/* ---------- Icons and icon buttons ---------- */
+
+.icon {
+    flex: none;
+}
+
+.icon-button {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--muted);
+}
+
+.icon-button:hover:not(:disabled) {
+    color: var(--text);
+}
+
+.icon-button-success:hover:not(:disabled) {
+    color: var(--success);
+    border-color: var(--success);
+    background: var(--success-soft);
+}
+
+.icon-button-danger:hover:not(:disabled) {
+    color: var(--danger);
+    border-color: var(--danger);
+    background: var(--danger-soft);
+}
+
+.button-danger-solid {
+    color: #fff;
+    background: var(--danger);
+    border-color: var(--danger);
+}
+
+.button-danger-solid:hover:not(:disabled) {
+    background: var(--danger);
+    filter: brightness(0.92);
+}
+
+:root {
+    --success: #1a7f4b;
+    --success-soft: #e7f6ee;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --success: #4ccf8a;
+        --success-soft: #16301f;
+    }
+}
+
+/* ---------- Page header with an action ---------- */
+
+.page-header-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.card-compact {
+    gap: 12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+.empty {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 32px 0;
+    color: var(--muted);
+}
+
+.page-loading {
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* ---------- Toolbar: search, status filter, category filter ---------- */
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 220px;
+    color: var(--muted);
+}
+
+.search .icon {
+    position: absolute;
+    left: 10px;
+    pointer-events: none;
+}
+
+.search input {
+    padding-left: 32px;
+}
+
+.toolbar-select {
+    flex: 0 1 200px;
+}
+
+.toolbar-count {
+    margin-left: auto;
+    font-size: 0.88rem;
+    white-space: nowrap;
+}
+
+.segmented {
+    display: inline-flex;
+    padding: 3px;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.segmented button {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+}
+
+.segmented button:hover:not(:disabled) {
+    color: var(--text);
+    background: transparent;
+}
+
+.segmented button[aria-pressed="true"] {
+    color: var(--text);
+    background: var(--surface);
+    box-shadow:
+        var(--shadow),
+        0 0 0 1px var(--border);
+}
+
+/* ---------- Sortable table headers ---------- */
+
+.sort-button {
+    height: auto;
+    padding: 0;
+    gap: 4px;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+}
+
+.sort-button:hover:not(:disabled) {
+    color: var(--text);
+    background: none;
+}
+
+.sort-button .icon {
+    opacity: 0.45;
+}
+
+.sort-button.sort-active {
+    color: var(--accent);
+}
+
+.sort-button.sort-active .icon {
+    opacity: 1;
+}
+
+.col-center .sort-button {
+    justify-content: center;
+}
+
+.col-num .sort-button {
+    justify-content: flex-end;
+}
+
+/* ---------- Confirm dialog ---------- */
+
+.confirm-dialog {
+    width: min(400px, calc(100% - 32px));
+    padding: 22px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 20px 50px rgb(0 0 0 / 25%);
+}
+
+.confirm-dialog::backdrop {
+    background: rgb(15 18 25 / 45%);
+}
+
+.confirm-dialog h2 {
+    margin-bottom: 8px;
+}
+
+.confirm-dialog p {
+    margin-bottom: 18px;
+    color: var(--muted);
+}
+
+/* ---------- Toasts ---------- */
+
+.toasts {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 50;
+    display: grid;
+    gap: 8px;
+    width: min(360px, calc(100% - 32px));
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 10px 10px 14px;
+    font-size: 0.9rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--success);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+    animation: toast-in 0.18s ease-out;
+}
+
+.toast-error {
+    border-left-color: var(--danger);
+}
+
+.toast-close {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--muted);
+    border: 0;
+    background: none;
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast {
+        animation: none;
+    }
+}
+
+/* ---------- Report: collapsible filters ---------- */
+
+.disclosure {
+    width: 100%;
+    height: 40px;
+    padding: 0;
+    justify-content: flex-start;
+    gap: 8px;
+    font-size: 1rem;
+    background: none;
+    border: 0;
+}
+
+.disclosure:hover:not(:disabled) {
+    background: none;
+}
+
+.disclosure-summary {
+    flex: 1;
+    overflow: hidden;
+    font-size: 0.88rem;
+    font-weight: 400;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    font-size: 0.75rem;
+    color: var(--accent-text);
+    background: var(--accent);
+    border-radius: 999px;
+}
+
+form[hidden] {
+    display: none;
+}
+
+/* ---------- Report: calendar ---------- */
+
+.calendar {
+    display: grid;
+    gap: 12px;
+}
+
+.calendar-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.calendar-nav,
+.calendar-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.calendar-nav h3 {
+    margin: 0 0 0 6px;
+    font-size: 1.05rem;
+}
+
+.calendar-meta {
+    font-size: 0.85rem;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--border);
+    gap: 1px;
+}
+
+.calendar-weekday {
+    padding: 6px 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: var(--surface-sunken);
+}
+
+.calendar-day {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 104px;
+    padding: 6px;
+    background: var(--surface);
+}
+
+.calendar-day-outside {
+    background: var(--surface-sunken);
+}
+
+.calendar-day-outside .calendar-date {
+    color: var(--faint);
+}
+
+.calendar-date {
+    align-self: flex-start;
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 999px;
+}
+
+.calendar-day-today .calendar-date {
+    color: var(--accent-text);
+    background: var(--accent);
+}
+
+.chips {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chips-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 2px 6px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--faint);
+    border-radius: 4px;
+}
+
+.chips-inline .chip {
+    max-width: 260px;
+}
+
+.chip-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chip-done .chip-title {
+    color: var(--faint);
+    text-decoration: line-through;
+}
+
+.chip-overdue .chip-title {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.chip-priority {
+    flex: none;
+    padding: 0 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+    border-radius: 3px;
+}
+
+.calendar-more {
+    align-self: flex-start;
+    height: auto;
+    padding: 0 2px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: none;
+    border: 0;
+}
+
+.calendar-more:hover:not(:disabled) {
+    background: none;
+    text-decoration: underline;
+}
+
+.calendar-agenda {
+    display: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.calendar-undated h3 {
+    margin: 4px 0 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+/* ---------- Auth pages ---------- */
+
+.auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    color: var(--text) !important;
+}
+
+.auth-brand::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    background: var(--accent);
+    border-radius: 3px;
+    transform: rotate(45deg);
+}
+
+.field-hint {
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (width <= 760px) {
+    .toolbar-select,
+    .toolbar-count {
+        flex: 1 1 auto;
+        margin-left: 0;
+    }
+
+    .segmented {
+        overflow-x: auto;
+    }
+
+    .calendar-grid {
+        display: none;
+    }
+
+    .calendar-agenda {
+        display: grid;
+        gap: 14px;
+    }
+
+    .calendar-agenda > li {
+        display: grid;
+        gap: 6px;
+    }
+
+    .agenda-date {
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .agenda-today {
+        color: var(--accent);
+    }
+
+    .chip {
+        font-size: 0.85rem;
+        padding: 6px 8px;
+    }
+}
+
+#root > main:not(.app-main) .field-hint {
+    margin-top: -8px;
 }

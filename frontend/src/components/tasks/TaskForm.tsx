@@ -77,6 +77,8 @@ function TaskForm({
                     }}
                     maxLength={200}
                     placeholder="e.g. Redo problem set 3"
+                    // The form only appears when the user asks for it, so start typing right away.
+                    autoFocus
                     required
                 />
             </label>

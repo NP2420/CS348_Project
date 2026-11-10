@@ -6,7 +6,11 @@ function RequireAuth() {
     const { data, error, isLoading } = useCurrentUser();
 
     if (isLoading) {
-        return <p>Loading...</p>;
+        return (
+            <p className="page-loading" role="status">
+                Loading...
+            </p>
+        );
     }
 
     if (error) {

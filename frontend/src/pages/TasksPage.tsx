@@ -1,10 +1,25 @@
-import { useState } from "react";
-import type { CreateTaskBody, TaskDto } from "shared";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import type { CreateTaskBody, TaskDto, TaskStatus } from "shared";
 
+import CategorySelect from "../components/categories/CategorySelect.js";
 import TaskForm from "../components/tasks/TaskForm.js";
+import TaskTable from "../components/tasks/TaskTable.js";
+import ConfirmDialog from "../components/ui/ConfirmDialog.js";
+import Icon from "../components/ui/Icon.js";
+import IconButton from "../components/ui/IconButton.js";
+import { useToast } from "../components/ui/toast-context.js";
 import { useCreateTask, useDeleteTask, useTasks, useUpdateTask } from "../hooks/tasks/useTasks.js";
-import { formatDue, isPastDue } from "../lib/dates.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
+
+type StatusFilter = TaskStatus | "all";
+
+const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+    { value: "all", label: "All" },
+    ...Object.entries(STATUS_LABELS).map(([value, label]) => ({
+        value: value as TaskStatus,
+        label,
+    })),
+];
 
 // The editable fields of an existing task, ready to send back in an update.
 function editableFields(task: TaskDto): CreateTaskBody {
@@ -19,21 +34,107 @@ function editableFields(task: TaskDto): CreateTaskBody {
     };
 }
 
+// True when the user is typing somewhere, so keyboard shortcuts stay out of the way.
+function isTyping(target: EventTarget | null): boolean {
+    return (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+    );
+}
+
 // Requirement 1: create, edit and delete tasks.
 function TasksPage() {
     const tasksQuery = useTasks();
     const createTask = useCreateTask();
     const updateTask = useUpdateTask();
     const deleteTask = useDeleteTask();
+    const toast = useToast();
 
+    const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<TaskDto | null>(null);
     // Changing the key remounts the create form, which clears it after a save.
     const [createFormKey, setCreateFormKey] = useState(0);
+    const [pendingDelete, setPendingDelete] = useState<TaskDto | null>(null);
+
+    // Client-side narrowing of the list (the Report page does server-side filtering).
+    const [search, setSearch] = useState("");
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+    const [categoryFilter, setCategoryFilter] = useState("");
+
+    const allTasks = useMemo(() => tasksQuery.data?.tasks ?? [], [tasksQuery.data]);
+    const visibleTasks = useMemo(() => {
+        const needle = search.trim().toLowerCase();
+
+        return allTasks.filter(
+            (task) =>
+                (statusFilter === "all" || task.status === statusFilter) &&
+                (categoryFilter === "" || task.categoryId === categoryFilter) &&
+                (needle === "" ||
+                    task.title.toLowerCase().includes(needle) ||
+                    (task.notes ?? "").toLowerCase().includes(needle)),
+        );
+    }, [allTasks, search, statusFilter, categoryFilter]);
+    const filtersActive = search !== "" || statusFilter !== "all" || categoryFilter !== "";
+
+    function openNewTask() {
+        updateTask.reset();
+        setEditing(null);
+        setFormOpen(true);
+    }
+
+    function closeForm() {
+        createTask.reset();
+        updateTask.reset();
+        setEditing(null);
+        setFormOpen(false);
+    }
+
+    // Escape closes the form, like Cancel. useEffectEvent lets the listener below
+    // call the latest closeForm without re-registering on every render.
+    const closeFormOnEscape = useEffectEvent(() => {
+        if (formOpen || editing !== null) {
+            closeForm();
+        }
+    });
+
+    // Keyboard shortcuts: "N" opens the new-task form (when not typing in a field),
+    // Escape closes it. Both are ignored while the delete dialog is open.
+    useEffect(() => {
+        function onKeyDown(event: KeyboardEvent) {
+            if (document.querySelector("dialog[open]") !== null) {
+                return;
+            }
+
+            if (event.key === "Escape" && !event.defaultPrevented) {
+                closeFormOnEscape();
+                return;
+            }
+
+            if (
+                event.key.toLowerCase() === "n" &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.altKey &&
+                !isTyping(event.target)
+            ) {
+                event.preventDefault();
+                setEditing(null);
+                setFormOpen(true);
+            }
+        }
+
+        window.addEventListener("keydown", onKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", onKeyDown);
+        };
+    }, []);
 
     function handleCreate(values: CreateTaskBody) {
         createTask.mutate(values, {
-            onSuccess: () => {
+            onSuccess: ({ task }) => {
                 setCreateFormKey((key) => key + 1);
+                toast(`Added "${task.title}"`);
             },
         });
     }
@@ -43,50 +144,92 @@ function TasksPage() {
             { id: task.id, input: { ...values, version: task.version } },
             {
                 onSuccess: () => {
-                    setEditing(null);
+                    closeForm();
+                    toast("Changes saved");
                 },
             },
         );
     }
 
     function handleToggleDone(task: TaskDto) {
-        updateTask.mutate({
-            id: task.id,
-            input: {
-                ...editableFields(task),
-                status: task.status === "done" ? "todo" : "done",
-                version: task.version,
+        const reopening = task.status === "done";
+
+        updateTask.mutate(
+            {
+                id: task.id,
+                input: {
+                    ...editableFields(task),
+                    status: reopening ? "todo" : "done",
+                    version: task.version,
+                },
             },
-        });
+            {
+                onSuccess: () => {
+                    toast(reopening ? `Reopened "${task.title}"` : `Completed "${task.title}"`);
+                },
+                onError: (error) => {
+                    toast(error.message, "error");
+                },
+            },
+        );
     }
 
-    function handleDelete(task: TaskDto) {
-        if (!window.confirm(`Delete "${task.title}"? This can't be undone.`)) {
+    function handleConfirmDelete() {
+        const task = pendingDelete;
+        setPendingDelete(null);
+
+        if (!task) {
             return;
         }
 
         if (editing?.id === task.id) {
-            setEditing(null);
+            closeForm();
         }
 
-        deleteTask.mutate(task.id);
+        deleteTask.mutate(task.id, {
+            onSuccess: () => {
+                toast(`Deleted "${task.title}"`);
+            },
+            onError: (error) => {
+                toast(error.message, "error");
+            },
+        });
     }
 
-    const tasks = tasksQuery.data?.tasks ?? [];
-    // Errors from the row buttons (mark done / delete), shown above the table.
-    const rowError = editing === null ? updateTask.error : null;
+    // The row whose button was just pressed, so only that row shows as busy.
+    const busyId =
+        updateTask.isPending && editing === null
+            ? updateTask.variables.id
+            : deleteTask.isPending
+              ? deleteTask.variables
+              : null;
+
+    const showForm = formOpen || editing !== null;
 
     return (
         <div className="page">
-            <div className="page-header">
-                <h1>Tasks</h1>
-                <p className="muted">Add, edit and delete your tasks.</p>
+            <div className="page-header page-header-row">
+                <div>
+                    <h1>Tasks</h1>
+                    <p className="muted">Add, edit and delete your tasks.</p>
+                </div>
+                {!showForm && (
+                    <button
+                        type="button"
+                        className="button-primary"
+                        onClick={openNewTask}
+                        title="New task (N)"
+                    >
+                        <Icon name="plus" />
+                        New task
+                    </button>
+                )}
             </div>
 
-            <section className="card">
-                {editing ? (
-                    <>
-                        <h2>Edit task</h2>
+            {showForm && (
+                <section className="card">
+                    <h2>{editing ? "Edit task" : "New task"}</h2>
+                    {editing ? (
                         <TaskForm
                             key={editing.id}
                             initial={editing}
@@ -97,15 +240,9 @@ function TasksPage() {
                             onSubmit={(values) => {
                                 handleUpdate(editing, values);
                             }}
-                            onCancel={() => {
-                                updateTask.reset();
-                                setEditing(null);
-                            }}
+                            onCancel={closeForm}
                         />
-                    </>
-                ) : (
-                    <>
-                        <h2>New task</h2>
+                    ) : (
                         <TaskForm
                             key={createFormKey}
                             submitLabel="Add task"
@@ -113,29 +250,59 @@ function TasksPage() {
                             isPending={createTask.isPending}
                             error={createTask.error}
                             onSubmit={handleCreate}
+                            onCancel={closeForm}
                         />
-                    </>
-                )}
-            </section>
+                    )}
+                </section>
+            )}
 
             <section className="card">
-                <div className="card-header">
-                    <h2>Your tasks</h2>
-                    <span className="muted">
-                        {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
+                <div className="toolbar">
+                    <label className="search">
+                        <span className="visually-hidden">Search tasks</span>
+                        <Icon name="search" />
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(event) => {
+                                setSearch(event.target.value);
+                            }}
+                            placeholder="Search tasks"
+                        />
+                    </label>
+
+                    <div className="segmented" role="group" aria-label="Filter by status">
+                        {STATUS_FILTERS.map((option) => (
+                            <button
+                                key={option.value}
+                                type="button"
+                                aria-pressed={statusFilter === option.value}
+                                onClick={() => {
+                                    setStatusFilter(option.value);
+                                }}
+                            >
+                                {option.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <label className="toolbar-select">
+                        <span className="visually-hidden">Filter by category</span>
+                        <CategorySelect
+                            emptyLabel="All categories"
+                            value={categoryFilter}
+                            onChange={(event) => {
+                                setCategoryFilter(event.target.value);
+                            }}
+                        />
+                    </label>
+
+                    <span className="muted toolbar-count">
+                        {filtersActive
+                            ? `${String(visibleTasks.length)} of ${String(allTasks.length)}`
+                            : `${String(allTasks.length)} ${allTasks.length === 1 ? "task" : "tasks"}`}
                     </span>
                 </div>
-
-                {rowError && (
-                    <p className="form-errors" role="alert">
-                        {rowError.message}
-                    </p>
-                )}
-                {deleteTask.error && (
-                    <p className="form-errors" role="alert">
-                        {deleteTask.error.message}
-                    </p>
-                )}
 
                 {tasksQuery.isLoading && <p className="muted">Loading tasks...</p>}
                 {tasksQuery.isError && (
@@ -143,130 +310,87 @@ function TasksPage() {
                         Could not load tasks: {tasksQuery.error.message}
                     </p>
                 )}
-                {tasksQuery.isSuccess && tasks.length === 0 && (
-                    <p className="muted">No tasks yet. Add one above.</p>
-                )}
-
-                {tasks.length > 0 && (
-                    <div className="table-wrap">
-                        <table className="task-table">
-                            <thead>
-                                <tr>
-                                    <th className="col-title">Title</th>
-                                    <th>Category</th>
-                                    <th className="col-center">Priority</th>
-                                    <th>Due</th>
-                                    <th className="col-num">Est.</th>
-                                    <th>Status</th>
-                                    <th className="col-actions">
-                                        <span className="visually-hidden">Actions</span>
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {tasks.map((task) => (
-                                    <tr
-                                        key={task.id}
-                                        className={[
-                                            task.status === "done" ? "row-done" : "",
-                                            editing?.id === task.id ? "row-editing" : "",
-                                        ].join(" ")}
-                                    >
-                                        <td className="col-title">
-                                            <div className="task-title">{task.title}</div>
-                                            {task.notes && (
-                                                <div className="task-notes">{task.notes}</div>
-                                            )}
-                                        </td>
-                                        <td data-label="Category">
-                                            {task.categoryName ? (
-                                                <span className="category">
-                                                    <span
-                                                        className="category-dot"
-                                                        style={{
-                                                            background:
-                                                                task.categoryColor ?? undefined,
-                                                        }}
-                                                    />
-                                                    {task.categoryName}
-                                                </span>
-                                            ) : (
-                                                <span className="muted">None</span>
-                                            )}
-                                        </td>
-                                        <td data-label="Priority" className="col-center">
-                                            <span
-                                                className={`priority priority-${String(task.priority)}`}
-                                                title={`Priority ${String(task.priority)} of 5`}
-                                            >
-                                                {task.priority}
-                                            </span>
-                                        </td>
-                                        <td
-                                            data-label="Due"
-                                            className={
-                                                task.status !== "done" && isPastDue(task.dueAt)
-                                                    ? "overdue"
-                                                    : ""
-                                            }
-                                        >
-                                            {formatDue(task.dueAt)}
-                                        </td>
-                                        <td data-label="Estimate" className="col-num">
-                                            {task.estMinutes === null
-                                                ? "—"
-                                                : `${String(task.estMinutes)} min`}
-                                        </td>
-                                        <td data-label="Status">
-                                            <span className={`status status-${task.status}`}>
-                                                {STATUS_LABELS[task.status]}
-                                            </span>
-                                        </td>
-                                        <td className="col-actions">
-                                            <div className="row-actions">
-                                                <button
-                                                    type="button"
-                                                    className="button-small"
-                                                    onClick={() => {
-                                                        updateTask.reset();
-                                                        setEditing(task);
-                                                        window.scrollTo({
-                                                            top: 0,
-                                                            behavior: "smooth",
-                                                        });
-                                                    }}
-                                                >
-                                                    Edit
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="button-small"
-                                                    onClick={() => {
-                                                        handleToggleDone(task);
-                                                    }}
-                                                    disabled={updateTask.isPending}
-                                                >
-                                                    {task.status === "done" ? "Reopen" : "Done"}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="button-small button-danger"
-                                                    onClick={() => {
-                                                        handleDelete(task);
-                                                    }}
-                                                    disabled={deleteTask.isPending}
-                                                >
-                                                    Delete
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                {tasksQuery.isSuccess && allTasks.length === 0 && (
+                    <div className="empty">
+                        <p>No tasks yet.</p>
+                        <button type="button" className="button-primary" onClick={openNewTask}>
+                            <Icon name="plus" />
+                            Add your first task
+                        </button>
                     </div>
                 )}
+                {allTasks.length > 0 && visibleTasks.length === 0 && (
+                    <div className="empty">
+                        <p>No tasks match these filters.</p>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearch("");
+                                setStatusFilter("all");
+                                setCategoryFilter("");
+                            }}
+                        >
+                            Clear filters
+                        </button>
+                    </div>
+                )}
+
+                {visibleTasks.length > 0 && (
+                    <TaskTable
+                        tasks={visibleTasks}
+                        editingId={editing?.id ?? null}
+                        showNotes
+                        renderActions={(task) => (
+                            <>
+                                <IconButton
+                                    icon="pencil"
+                                    label={`Edit "${task.title}"`}
+                                    onClick={() => {
+                                        updateTask.reset();
+                                        setEditing(task);
+                                        window.scrollTo({ top: 0, behavior: "smooth" });
+                                    }}
+                                />
+                                <IconButton
+                                    icon={task.status === "done" ? "undo" : "check"}
+                                    tone={task.status === "done" ? "default" : "success"}
+                                    label={
+                                        task.status === "done"
+                                            ? `Reopen "${task.title}"`
+                                            : `Mark "${task.title}" done`
+                                    }
+                                    disabled={busyId === task.id}
+                                    onClick={() => {
+                                        handleToggleDone(task);
+                                    }}
+                                />
+                                <IconButton
+                                    icon="trash"
+                                    tone="danger"
+                                    label={`Delete "${task.title}"`}
+                                    disabled={busyId === task.id}
+                                    onClick={() => {
+                                        setPendingDelete(task);
+                                    }}
+                                />
+                            </>
+                        )}
+                    />
+                )}
             </section>
+
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                title="Delete task?"
+                message={
+                    pendingDelete ? `"${pendingDelete.title}" will be permanently deleted.` : ""
+                }
+                confirmLabel="Delete"
+                onConfirm={handleConfirmDelete}
+                onCancel={() => {
+                    setPendingDelete(null);
+                }}
+            />
         </div>
     );
 }
