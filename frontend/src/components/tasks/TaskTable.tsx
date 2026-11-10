@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { TaskDto } from "shared";
 
-import { formatDue, isPastDue } from "../../lib/dates.js";
+import { describeDue } from "../../lib/dates.js";
 import { STATUS_LABELS } from "../../lib/task-labels.js";
 import { nextSort, sortTasks, type Sort, type SortKey } from "../../lib/task-sort.js";
 import Icon from "../ui/Icon.js";
@@ -20,6 +20,18 @@ const COLUMNS: Column[] = [
     { key: "estimate", label: "Est.", className: "col-num" },
     { key: "status", label: "Status" },
 ];
+
+// The Due cell: a relative label ("Tomorrow", "2 days overdue"), with the full
+// date as a tooltip. Sorting still uses the real date.
+function DueCell({ task }: { task: TaskDto }) {
+    const due = describeDue(task.dueAt, task.status === "done");
+
+    return (
+        <td data-label="Due" className={due.tone ? `due-${due.tone}` : undefined} title={due.title}>
+            {due.label}
+        </td>
+    );
+}
 
 type TaskTableProps = {
     tasks: readonly TaskDto[];
@@ -174,14 +186,7 @@ function TaskTable({
                                     {task.priority}
                                 </span>
                             </td>
-                            <td
-                                data-label="Due"
-                                className={
-                                    task.status !== "done" && isPastDue(task.dueAt) ? "overdue" : ""
-                                }
-                            >
-                                {formatDue(task.dueAt)}
-                            </td>
+                            <DueCell task={task} />
                             <td data-label="Estimate" className="col-num">
                                 {task.estMinutes === null ? "—" : `${String(task.estMinutes)} min`}
                             </td>

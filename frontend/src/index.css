@@ -528,7 +528,13 @@ a {
     cursor: pointer;
 }
 
-.overdue {
+.due-today {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.overdue,
+.due-overdue {
     color: var(--danger);
     font-weight: 600;
 }
