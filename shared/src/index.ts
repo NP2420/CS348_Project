@@ -19,3 +19,7 @@ export type {
 export { errorResponse } from "./schemas/errors.schema.js";
 
 export type { ErrorResponse } from "./schemas/errors.schema.js";
+
+export { categoriesResponse, category } from "./schemas/categories.schema.js";
+
+export type { CategoriesResponse, CategoryDto } from "./schemas/categories.schema.js";

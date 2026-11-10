@@ -6,6 +6,7 @@ import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { requestId } from "./middleware/request-id.js";
 import { globalRateLimiter } from "./middleware/rate-limit.js";
 import { authRouter } from "./routes/auth.routes.js";
+import { categoriesRouter } from "./routes/categories.routes.js";
 
 // Build and configure the Express application.
 export function createApp() {
@@ -28,6 +29,7 @@ export function createApp() {
 
     // Mount application routes.
     app.use("/api/auth", authRouter);
+    app.use("/api/categories", categoriesRouter);
 
     // Handle unmatched routes and application errors last.
     app.use(notFoundHandler);

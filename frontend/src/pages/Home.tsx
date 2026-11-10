@@ -1,5 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
+import CategorySelect from "../components/categories/CategorySelect.js";
+
 import { useCurrentUser, useDeleteAccount, useLogout } from "../hooks/auth/useAuth.js";
 
 function Home() {
@@ -40,6 +42,11 @@ function Home() {
         <main>
             <h1>Welcome, {data.user.name}</h1>
             <p>{data.user.email}</p>
+
+            {/* Temporary check for Step 3; moves to the Tasks and Report pages next. */}
+            <label>
+                Category <CategorySelect emptyLabel="All categories" defaultValue="" />
+            </label>
 
             <button
                 type="button"
