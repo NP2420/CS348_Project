@@ -1,0 +1,4 @@
+# Store and check out text files with LF line endings on every OS.
+# Matches Prettier's default (endOfLine: "lf"), so `npm run check` passes on
+# Windows too. Git detects binary files automatically and leaves them alone.
+* text=auto eol=lf
