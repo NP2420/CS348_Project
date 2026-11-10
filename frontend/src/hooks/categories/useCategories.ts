@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 
-import { fetchCategories } from "../../api/categories.js";
+import { createCategory, fetchCategories } from "../../api/categories.js";
 import type { ApiError } from "../../api/client.js";
 
 export const CATEGORIES_QUERY_KEY = ["categories"] as const;
@@ -11,5 +11,17 @@ export function useCategories() {
     return useQuery<Awaited<ReturnType<typeof fetchCategories>>, ApiError>({
         queryKey: CATEGORIES_QUERY_KEY,
         queryFn: fetchCategories,
+    });
+}
+
+// Create a category, then refresh the list so every drop-down shows it.
+export function useCreateCategory() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: createCategory,
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY });
+        },
     });
 }

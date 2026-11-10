@@ -1221,6 +1221,27 @@ form[hidden] {
     transform: rotate(45deg);
 }
 
+.new-category {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    background: var(--surface-2, rgb(127 127 127 / 8%));
+    border-radius: 8px;
+}
+
+.new-category input[type="text"] {
+    flex: 1 1 160px;
+}
+
+.new-category input[type="color"] {
+    width: 40px;
+    height: 34px;
+    padding: 2px;
+    cursor: pointer;
+}
+
 .field-hint {
     font-size: 0.78rem;
     font-weight: 400;

@@ -20,9 +20,20 @@ export { errorResponse } from "./schemas/errors.schema.js";
 
 export type { ErrorResponse } from "./schemas/errors.schema.js";
 
-export { categoriesResponse, category } from "./schemas/categories.schema.js";
+export {
+    categoriesResponse,
+    category,
+    categoryResponse,
+    createCategoryBody,
+    DEFAULT_CATEGORY_COLOR,
+} from "./schemas/categories.schema.js";
 
-export type { CategoriesResponse, CategoryDto } from "./schemas/categories.schema.js";
+export type {
+    CategoriesResponse,
+    CategoryDto,
+    CategoryResponse,
+    CreateCategoryBody,
+} from "./schemas/categories.schema.js";
 
 export {
     createTaskBody,

@@ -1,3 +1,7 @@
+import type { CreateCategoryBody } from "shared";
+
+import { ConflictError, InternalError } from "../lib/errors.js";
+import { isUniqueViolation } from "../lib/pg-errors.js";
 import { pool } from "../db/pool.js";
 import type { Executor } from "../db/executor.js";
 import type { CategoryRecord } from "../types/category.js";
@@ -20,4 +24,37 @@ export async function listCategoriesForUser(
     );
 
     return result.rows;
+}
+
+// Insert a category for the user. The unique index on (user_id, lower(name))
+// is what enforces "no duplicate names, ignoring case", so two simultaneous
+// requests cannot both succeed; the violation is turned into a 409 here.
+export async function insertCategory(
+    userId: string,
+    input: CreateCategoryBody,
+    db: Executor = pool,
+): Promise<CategoryRecord> {
+    try {
+        const result = await db.query<CategoryRecord>(
+            `
+            INSERT INTO categories (user_id, name, color)
+            VALUES ($1, $2, $3)
+            RETURNING id, name, color
+            `,
+            [userId, input.name, input.color],
+        );
+        const row = result.rows[0];
+
+        if (!row) {
+            throw new InternalError("Insert returned no row");
+        }
+
+        return row;
+    } catch (error) {
+        if (isUniqueViolation(error, "categories_user_name_key")) {
+            throw new ConflictError("You already have a category with that name");
+        }
+
+        throw error;
+    }
 }

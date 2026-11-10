@@ -16,3 +16,27 @@ export const categoriesResponse = z.object({
 });
 
 export type CategoriesResponse = z.infer<typeof categoriesResponse>;
+
+// Default swatch, the same grey as the database default for categories.color.
+export const DEFAULT_CATEGORY_COLOR = "#6B7280";
+
+// POST /api/categories. Mirrors the CHECK constraints on the categories table
+// (name 1-50 characters after trimming, colour as #RRGGBB).
+export const createCategoryBody = z.object({
+    name: z
+        .string()
+        .trim()
+        .min(1, "Name is required")
+        .max(50, "Name must be 50 characters or fewer"),
+    color: z
+        .string()
+        .regex(/^#[0-9A-Fa-f]{6}$/, "Color must look like #RRGGBB")
+        .default(DEFAULT_CATEGORY_COLOR),
+});
+
+export type CreateCategoryBody = z.infer<typeof createCategoryBody>;
+
+// 201 response of POST /api/categories.
+export const categoryResponse = z.object({ category });
+
+export type CategoryResponse = z.infer<typeof categoryResponse>;
