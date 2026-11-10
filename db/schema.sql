@@ -4,7 +4,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ZYmBb58z9SNbbU665teJyFbNG9PWDS0O4shkvscprqkxMsF8bzSJMt63FDbqb3s
+\restrict tFpfxpcFTVmfPmPQu6zRNtvu8XQwcnkSwww1zpKweuDGm7WZkyHb0dGPfBEm9cJ
 
 -- Dumped from database version 17.11 (Debian 17.11-1.pgdg13+2)
 -- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
@@ -36,13 +36,28 @@ COMMENT ON EXTENSION citext IS 'data type for case-insensitive character strings
 
 
 --
--- Name: oauth_provider; Type: TYPE; Schema: public; Owner: -
+-- Name: task_status; Type: TYPE; Schema: public; Owner: -
 --
 
-CREATE TYPE public.oauth_provider AS ENUM (
-    'google',
-    'microsoft'
+CREATE TYPE public.task_status AS ENUM (
+    'todo',
+    'in_progress',
+    'done'
 );
+
+
+--
+-- Name: set_updated_at(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.set_updated_at() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    NEW.updated_at = now();
+    RETURN NEW;
+END;
+$$;
 
 
 SET default_tablespace = '';
@@ -50,20 +65,17 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
--- Name: connected_accounts; Type: TABLE; Schema: public; Owner: -
+-- Name: categories; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.connected_accounts (
+CREATE TABLE public.categories (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid NOT NULL,
-    provider public.oauth_provider NOT NULL,
-    provider_account_id text NOT NULL,
-    scopes text[] DEFAULT '{}'::text[] NOT NULL,
-    access_token_enc bytea NOT NULL,
-    refresh_token_enc bytea,
-    token_expires_at timestamp with time zone,
+    name text NOT NULL,
+    color text DEFAULT '#6B7280'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    CONSTRAINT categories_color_check CHECK ((color ~ '^#[0-9A-Fa-f]{6}$'::text)),
+    CONSTRAINT categories_name_check CHECK (((length(TRIM(BOTH FROM name)) >= 1) AND (length(TRIM(BOTH FROM name)) <= 50)))
 );
 
 
@@ -92,17 +104,28 @@ CREATE TABLE public.sessions (
 
 
 --
--- Name: user_settings; Type: TABLE; Schema: public; Owner: -
+-- Name: tasks; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.user_settings (
+CREATE TABLE public.tasks (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid NOT NULL,
-    google_write_calendar_id text,
-    google_busy_calendar_ids text[] DEFAULT '{primary}'::text[] NOT NULL,
-    default_min_chunk_minutes smallint DEFAULT 25 NOT NULL,
-    agent_max_followups smallint DEFAULT 2 NOT NULL,
-    CONSTRAINT user_settings_agent_max_followups_check CHECK (((agent_max_followups >= 0) AND (agent_max_followups <= 5))),
-    CONSTRAINT user_settings_default_min_chunk_minutes_check CHECK (((default_min_chunk_minutes >= 5) AND (default_min_chunk_minutes <= 240)))
+    category_id uuid,
+    title text NOT NULL,
+    notes text,
+    priority smallint DEFAULT 3 NOT NULL,
+    est_minutes integer,
+    due_at timestamp with time zone,
+    status public.task_status DEFAULT 'todo'::public.task_status NOT NULL,
+    completed_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT tasks_completed_matches_status CHECK (((status = 'done'::public.task_status) = (completed_at IS NOT NULL))),
+    CONSTRAINT tasks_est_minutes_check CHECK (((est_minutes >= 1) AND (est_minutes <= 1440))),
+    CONSTRAINT tasks_notes_check CHECK ((length(notes) <= 2000)),
+    CONSTRAINT tasks_priority_check CHECK (((priority >= 1) AND (priority <= 5))),
+    CONSTRAINT tasks_title_check CHECK (((length(TRIM(BOTH FROM title)) >= 1) AND (length(TRIM(BOTH FROM title)) <= 200)))
 );
 
 
@@ -113,7 +136,7 @@ CREATE TABLE public.user_settings (
 CREATE TABLE public.users (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     email public.citext NOT NULL,
-    password_hash text,
+    password_hash text NOT NULL,
     display_name text NOT NULL,
     timezone text DEFAULT 'America/Indiana/Indianapolis'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -123,19 +146,19 @@ CREATE TABLE public.users (
 
 
 --
--- Name: connected_accounts connected_accounts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: categories categories_id_user_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.connected_accounts
-    ADD CONSTRAINT connected_accounts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.categories
+    ADD CONSTRAINT categories_id_user_key UNIQUE (id, user_id);
 
 
 --
--- Name: connected_accounts connected_accounts_user_provider_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: categories categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.connected_accounts
-    ADD CONSTRAINT connected_accounts_user_provider_key UNIQUE (user_id, provider);
+ALTER TABLE ONLY public.categories
+    ADD CONSTRAINT categories_pkey PRIMARY KEY (id);
 
 
 --
@@ -155,11 +178,11 @@ ALTER TABLE ONLY public.sessions
 
 
 --
--- Name: user_settings user_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: tasks tasks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.user_settings
-    ADD CONSTRAINT user_settings_pkey PRIMARY KEY (user_id);
+ALTER TABLE ONLY public.tasks
+    ADD CONSTRAINT tasks_pkey PRIMARY KEY (id);
 
 
 --
@@ -179,6 +202,13 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: categories_user_name_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX categories_user_name_key ON public.categories USING btree (user_id, lower(name));
+
+
+--
 -- Name: sessions_active_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -193,11 +223,25 @@ CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id);
 
 
 --
--- Name: connected_accounts connected_accounts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: tasks tasks_set_updated_at; Type: TRIGGER; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.connected_accounts
-    ADD CONSTRAINT connected_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+CREATE TRIGGER tasks_set_updated_at BEFORE UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+--
+-- Name: users users_set_updated_at; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER users_set_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+--
+-- Name: categories categories_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.categories
+    ADD CONSTRAINT categories_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -209,16 +253,24 @@ ALTER TABLE ONLY public.sessions
 
 
 --
--- Name: user_settings user_settings_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: tasks tasks_category_owner_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.user_settings
-    ADD CONSTRAINT user_settings_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.tasks
+    ADD CONSTRAINT tasks_category_owner_fkey FOREIGN KEY (category_id, user_id) REFERENCES public.categories(id, user_id) ON DELETE SET NULL (category_id);
+
+
+--
+-- Name: tasks tasks_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tasks
+    ADD CONSTRAINT tasks_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ZYmBb58z9SNbbU665teJyFbNG9PWDS0O4shkvscprqkxMsF8bzSJMt63FDbqb3s
+\unrestrict tFpfxpcFTVmfPmPQu6zRNtvu8XQwcnkSwww1zpKweuDGm7WZkyHb0dGPfBEm9cJ
 
