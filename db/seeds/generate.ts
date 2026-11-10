@@ -164,7 +164,9 @@ async function main(): Promise<void> {
                 const categoryId = task.category === null ? null : categoryIds.get(task.category);
 
                 if (categoryId === undefined) {
-                    throw new Error(`Unknown category "${String(task.category)}" for ${task.title}`);
+                    throw new Error(
+                        `Unknown category "${String(task.category)}" for ${task.title}`,
+                    );
                 }
 
                 // Due date = today + N days at 11:59 pm in the user's timezone.

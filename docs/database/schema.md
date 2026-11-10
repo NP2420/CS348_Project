@@ -19,37 +19,37 @@ users 1 ──< tasks >── 0..1 categories
 
 ### users
 
-| Column        | Type        | Key / constraint                     |
-| ------------- | ----------- | ------------------------------------ |
-| **id**        | uuid        | **PK**                               |
-| email         | citext      | UNIQUE (case-insensitive)            |
-| password_hash | text        | argon2 hash, never the password      |
-| display_name  | text        | CHECK 1–100 characters after trim    |
+| Column        | Type        | Key / constraint                       |
+| ------------- | ----------- | -------------------------------------- |
+| **id**        | uuid        | **PK**                                 |
+| email         | citext      | UNIQUE (case-insensitive)              |
+| password_hash | text        | argon2 hash, never the password        |
+| display_name  | text        | CHECK 1–100 characters after trim      |
 | timezone      | text        | default `America/Indiana/Indianapolis` |
-| created_at    | timestamptz |                                      |
-| updated_at    | timestamptz | maintained by trigger                |
+| created_at    | timestamptz |                                        |
+| updated_at    | timestamptz | maintained by trigger                  |
 
 ### sessions
 
-| Column      | Type        | Key / constraint                           |
-| ----------- | ----------- | ------------------------------------------ |
-| **token_hash** | text     | **PK**; SHA-256 hex of the cookie token (64 chars) |
-| user_id     | uuid        | **FK → users.id** ON DELETE CASCADE        |
-| expires_at  | timestamptz | CHECK `expires_at > created_at`            |
-| created_at  | timestamptz |                                            |
-| revoked_at  | timestamptz | set on logout                              |
+| Column         | Type        | Key / constraint                                   |
+| -------------- | ----------- | -------------------------------------------------- |
+| **token_hash** | text        | **PK**; SHA-256 hex of the cookie token (64 chars) |
+| user_id        | uuid        | **FK → users.id** ON DELETE CASCADE                |
+| expires_at     | timestamptz | CHECK `expires_at > created_at`                    |
+| created_at     | timestamptz |                                                    |
+| revoked_at     | timestamptz | set on logout                                      |
 
 Only the hash of the session token is stored, so a leaked database can't be used to log in.
 
 ### categories
 
-| Column     | Type        | Key / constraint                                   |
-| ---------- | ----------- | -------------------------------------------------- |
-| **id**     | uuid        | **PK**                                             |
-| user_id    | uuid        | **FK → users.id** ON DELETE CASCADE                |
+| Column     | Type        | Key / constraint                                      |
+| ---------- | ----------- | ----------------------------------------------------- |
+| **id**     | uuid        | **PK**                                                |
+| user_id    | uuid        | **FK → users.id** ON DELETE CASCADE                   |
 | name       | text        | CHECK 1–50 characters; unique per user, ignoring case |
-| color      | text        | CHECK hex `#RRGGBB`                                |
-| created_at | timestamptz |                                                    |
+| color      | text        | CHECK hex `#RRGGBB`                                   |
+| created_at | timestamptz |                                                       |
 
 Extra keys:
 
@@ -64,21 +64,21 @@ Categories populate the category drop-downs on the Tasks and Report pages; nothi
 The central table. Requirement 1 (insert/update/delete) and Requirement 2 (filtered report) both
 use it.
 
-| Column       | Type        | Key / constraint                                       |
-| ------------ | ----------- | ------------------------------------------------------ |
-| **id**       | uuid        | **PK**                                                 |
-| user_id      | uuid        | **FK → users.id** ON DELETE CASCADE                    |
+| Column       | Type        | Key / constraint                                                   |
+| ------------ | ----------- | ------------------------------------------------------------------ |
+| **id**       | uuid        | **PK**                                                             |
+| user_id      | uuid        | **FK → users.id** ON DELETE CASCADE                                |
 | category_id  | uuid        | nullable; **FK (category_id, user_id) → categories (id, user_id)** |
-| title        | text        | CHECK 1–200 characters after trim                      |
-| notes        | text        | CHECK ≤ 2000 characters                                |
-| priority     | smallint    | CHECK 1–5, default 3                                   |
-| est_minutes  | integer     | CHECK 1–1440 (one day)                                 |
-| due_at       | timestamptz |                                                        |
-| status       | task_status | enum `todo` / `in_progress` / `done`                   |
-| completed_at | timestamptz | CHECK set exactly when status is `done`                |
-| version      | integer     | starts at 1, +1 on every update                        |
-| created_at   | timestamptz |                                                        |
-| updated_at   | timestamptz | maintained by trigger                                  |
+| title        | text        | CHECK 1–200 characters after trim                                  |
+| notes        | text        | CHECK ≤ 2000 characters                                            |
+| priority     | smallint    | CHECK 1–5, default 3                                               |
+| est_minutes  | integer     | CHECK 1–1440 (one day)                                             |
+| due_at       | timestamptz |                                                                    |
+| status       | task_status | enum `todo` / `in_progress` / `done`                               |
+| completed_at | timestamptz | CHECK set exactly when status is `done`                            |
+| version      | integer     | starts at 1, +1 on every update                                    |
+| created_at   | timestamptz |                                                                    |
+| updated_at   | timestamptz | maintained by trigger                                              |
 
 ## Design decisions
 
