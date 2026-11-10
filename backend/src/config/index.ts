@@ -6,6 +6,11 @@ const envSchema = z.object({
 
     PORT: z.coerce.number().int().positive().default(3000),
 
+    // Number of reverse proxies in front of the app (0 = clients connect directly).
+    // Express only trusts X-Forwarded-For for this many hops, so clients can't
+    // spoof their IP to get around rate limits.
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+
     // DB Connection & Pool Settings
     DATABASE_URL: z.url(),
 
@@ -43,7 +48,9 @@ const envSchema = z.object({
         .default(1000 * 60 * 15),
 
     // Logging Configs
-    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+    LOG_LEVEL: z
+        .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+        .default("info"),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -59,6 +66,7 @@ export const config = {
     env: env.NODE_ENV,
     isProduction: env.NODE_ENV === "production",
     port: env.PORT,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
 
     db: {
         connectionString: env.DATABASE_URL,

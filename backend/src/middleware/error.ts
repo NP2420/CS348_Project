@@ -13,6 +13,19 @@ type ErrorBody = {
     };
 };
 
+// Errors raised by express.json() while reading the request body.
+type BodyParserError = Error & { type: string; status: number };
+
+function isBodyParserError(error: unknown): error is BodyParserError {
+    return (
+        error instanceof Error &&
+        "type" in error &&
+        typeof error.type === "string" &&
+        "status" in error &&
+        typeof error.status === "number"
+    );
+}
+
 // 404: Unmatched routes. Mount after all other routes.
 export function notFoundHandler(req: Request, _res: Response, next: NextFunction): void {
     next(new NotFoundError(`No route for ${req.method} ${req.path}`));
@@ -47,6 +60,23 @@ export function errorHandler(
         };
 
         res.status(400).json(body);
+        return;
+    }
+
+    // 400 / 413: the body wasn't valid JSON, or was larger than allowed
+    if (isBodyParserError(error)) {
+        const tooLarge = error.type === "entity.too.large";
+        logger.warn({ requestId, type: error.type }, "Rejected request body");
+
+        const body: ErrorBody = {
+            error: {
+                code: tooLarge ? "PAYLOAD_TOO_LARGE" : "INVALID_JSON",
+                message: tooLarge ? "Request body is too large" : "Request body is not valid JSON",
+                ...(requestId !== undefined && { requestId }),
+            },
+        };
+
+        res.status(tooLarge ? 413 : 400).json(body);
         return;
     }
 

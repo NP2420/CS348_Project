@@ -3,6 +3,7 @@ import "dotenv/config";
 import { createApp } from "./app.js";
 import { config } from "./config/index.js";
 import { closePool } from "./db/pool.js";
+import { deleteExpiredSessions } from "./repositories/sessions.repository.js";
 import { logger } from "./lib/logger.js";
 
 const app = createApp();
@@ -11,6 +12,20 @@ const app = createApp();
 const server = app.listen(config.port, () => {
     logger.info({ port: config.port, env: config.env }, "Server listening");
 });
+
+// Remove long-expired sessions at startup and then every 6 hours.
+// unref() so this timer never keeps the process alive on its own.
+async function cleanUpSessions(): Promise<void> {
+    try {
+        const removed = await deleteExpiredSessions();
+        logger.info({ removed }, "Removed expired sessions");
+    } catch (error) {
+        logger.error({ err: error }, "Session cleanup failed");
+    }
+}
+
+void cleanUpSessions();
+setInterval(() => void cleanUpSessions(), 6 * 60 * 60 * 1000).unref();
 
 // Graceful shutdown and release resources
 async function shutdown(signal: string): Promise<void> {
