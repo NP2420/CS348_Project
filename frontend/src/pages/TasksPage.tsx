@@ -3,12 +3,14 @@ import type { TaskStatus } from "shared";
 
 import CategoriesPanel from "../components/categories/CategoriesPanel.js";
 import CategorySelect from "../components/categories/CategorySelect.js";
+import DailyProgress from "../components/tasks/DailyProgress.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
 import { useCategories } from "../hooks/categories/useCategories.js";
 import { useTaskActions } from "../hooks/tasks/useTaskActions.js";
 import { useTasks } from "../hooks/tasks/useTasks.js";
+import { dailyProgress } from "../lib/daily-progress.js";
 import { readPreference, writePreference } from "../lib/preferences.js";
 import { GROUP_BY_OPTIONS, isGroupBy, type GroupBy } from "../lib/task-groups.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
@@ -86,6 +88,7 @@ function TasksPage() {
             : openTask
               ? ({ mode: "edit", task: openTask } as const)
               : null;
+    const progress = useMemo(() => dailyProgress(allTasks), [allTasks]);
     const showingCategories = panel?.mode === "categories";
 
     // "N" opens the new-task panel (when not typing in a field or a dialog is open).
@@ -114,6 +117,7 @@ function TasksPage() {
     return (
         <div className={`page ${panelState || showingCategories ? "page-with-panel" : ""}`}>
             <div className="page-actions-bar">
+                <DailyProgress progress={progress} />
                 <div className="page-header-actions">
                     <button
                         type="button"

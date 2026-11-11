@@ -13,6 +13,7 @@
     --accent-hover: #2348c4;
     --accent-soft: #e8eefd;
     --accent-text: #ffffff;
+    --success: #138a5b;
     --danger: #c42b2b;
     --danger-soft: #fdeeee;
     --row-hover: #f8f9fb;
@@ -48,6 +49,7 @@
         --accent: #5b85ff;
         --accent-hover: #7699ff;
         --accent-soft: #1c2541;
+        --success: #4cc98f;
         --danger: #ff7272;
         --danger-soft: #3a1c1f;
         --row-hover: #1a1e24;
@@ -1539,7 +1541,8 @@ form[hidden] {
 
 .page-actions-bar {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
     margin-bottom: -8px;
 }
 
@@ -1598,4 +1601,46 @@ form[hidden] {
 
 .form-actions-end {
     margin-left: auto;
+}
+
+/* ---------- Daily progress ---------- */
+
+.daily-progress {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.88rem;
+}
+
+.daily-progress-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.daily-progress-done .daily-progress-label {
+    font-weight: 600;
+    color: var(--success);
+}
+
+.progress-bar {
+    width: 120px;
+    height: 6px;
+    overflow: hidden;
+    background: var(--border);
+    border-radius: 999px;
+}
+
+.progress-fill {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: inherit;
+    transition: width 0.4s ease;
+}
+
+.daily-progress-done .progress-fill {
+    background: var(--success);
 }
