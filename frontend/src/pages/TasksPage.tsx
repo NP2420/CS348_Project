@@ -113,11 +113,7 @@ function TasksPage() {
 
     return (
         <div className={`page ${panelState || showingCategories ? "page-with-panel" : ""}`}>
-            <div className="page-header page-header-row">
-                <div>
-                    <h1>Tasks</h1>
-                    <p className="muted">Add, edit and delete your tasks.</p>
-                </div>
+            <div className="page-actions-bar">
                 <div className="page-header-actions">
                     <button
                         type="button"
