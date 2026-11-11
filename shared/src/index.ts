@@ -23,9 +23,11 @@ export type { ErrorResponse } from "./schemas/errors.schema.js";
 export {
     categoriesResponse,
     category,
+    categoryIdParams,
     categoryResponse,
     createCategoryBody,
     DEFAULT_CATEGORY_COLOR,
+    updateCategoryBody,
 } from "./schemas/categories.schema.js";
 
 export type {
@@ -33,6 +35,7 @@ export type {
     CategoryDto,
     CategoryResponse,
     CreateCategoryBody,
+    UpdateCategoryBody,
 } from "./schemas/categories.schema.js";
 
 export {

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import type { TaskStatus } from "shared";
 
+import CategoriesPanel from "../components/categories/CategoriesPanel.js";
 import CategorySelect from "../components/categories/CategorySelect.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
+import { useCategories } from "../hooks/categories/useCategories.js";
 import { useTaskActions } from "../hooks/tasks/useTaskActions.js";
 import { useTasks } from "../hooks/tasks/useTasks.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
@@ -27,9 +29,13 @@ function isTyping(target: EventTarget | null): boolean {
     );
 }
 
-// What the side panel shows: nothing, the new-task form, or one task (by id,
-// so it always shows that task's latest saved data).
-type Panel = { mode: "create" } | { mode: "edit"; taskId: string } | null;
+// What the side panel shows: nothing, the new-task form, one task (by id, so it
+// always shows that task's latest saved data), or the category manager.
+type Panel =
+    | { mode: "create"; categoryId?: string }
+    | { mode: "edit"; taskId: string }
+    | { mode: "categories" }
+    | null;
 
 // Requirement 1: create, edit and delete tasks.
 function TasksPage() {
@@ -41,7 +47,12 @@ function TasksPage() {
     // Client-side narrowing of the list (the Report page does server-side filtering).
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-    const [categoryFilter, setCategoryFilter] = useState("");
+    const [chosenCategory, setChosenCategory] = useState("");
+    const categories = useCategories();
+    // If the chosen category was deleted, fall back to "all" instead of showing nothing.
+    const categoryFilter = categories.data?.categories.some((c) => c.id === chosenCategory)
+        ? chosenCategory
+        : "";
 
     const allTasks = useMemo(() => tasksQuery.data?.tasks ?? [], [tasksQuery.data]);
     const visibleTasks = useMemo(() => {
@@ -63,10 +74,11 @@ function TasksPage() {
         panel?.mode === "edit" ? allTasks.find((task) => task.id === panel.taskId) : undefined;
     const panelState =
         panel?.mode === "create"
-            ? ({ mode: "create" } as const)
+            ? ({ mode: "create", categoryId: panel.categoryId } as const)
             : openTask
               ? ({ mode: "edit", task: openTask } as const)
               : null;
+    const showingCategories = panel?.mode === "categories";
 
     // "N" opens the new-task panel (when not typing in a field or a dialog is open).
     useEffect(() => {
@@ -92,23 +104,36 @@ function TasksPage() {
     }, []);
 
     return (
-        <div className={`page ${panelState ? "page-with-panel" : ""}`}>
+        <div className={`page ${panelState || showingCategories ? "page-with-panel" : ""}`}>
             <div className="page-header page-header-row">
                 <div>
                     <h1>Tasks</h1>
                     <p className="muted">Add, edit and delete your tasks.</p>
                 </div>
-                <button
-                    type="button"
-                    className="button-primary"
-                    onClick={() => {
-                        setPanel({ mode: "create" });
-                    }}
-                    title="New task (N)"
-                >
-                    <Icon name="plus" />
-                    New task
-                </button>
+                <div className="page-header-actions">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setPanel({ mode: "categories" });
+                        }}
+                    >
+                        Categories
+                        {categories.data && (
+                            <span className="count-badge">{categories.data.categories.length}</span>
+                        )}
+                    </button>
+                    <button
+                        type="button"
+                        className="button-primary"
+                        onClick={() => {
+                            setPanel({ mode: "create" });
+                        }}
+                        title="New task (N)"
+                    >
+                        <Icon name="plus" />
+                        New task
+                    </button>
+                </div>
             </div>
 
             <section className="card">
@@ -147,7 +172,7 @@ function TasksPage() {
                             emptyLabel="All categories"
                             value={categoryFilter}
                             onChange={(event) => {
-                                setCategoryFilter(event.target.value);
+                                setChosenCategory(event.target.value);
                             }}
                         />
                     </label>
@@ -188,7 +213,7 @@ function TasksPage() {
                             onClick={() => {
                                 setSearch("");
                                 setStatusFilter("all");
-                                setCategoryFilter("");
+                                setChosenCategory("");
                             }}
                         >
                             Clear filters
@@ -201,6 +226,7 @@ function TasksPage() {
                         tasks={visibleTasks}
                         selectedId={openTask?.id ?? null}
                         showNotes
+                        onCategoryClick={setChosenCategory}
                         onOpen={(task) => {
                             setPanel({ mode: "edit", taskId: task.id });
                         }}
@@ -224,6 +250,19 @@ function TasksPage() {
                     />
                 )}
             </section>
+
+            {showingCategories && (
+                <CategoriesPanel
+                    activeCategoryId={categoryFilter}
+                    onClose={() => {
+                        setPanel(null);
+                    }}
+                    onFilter={setChosenCategory}
+                    onAddTask={(categoryId) => {
+                        setPanel({ mode: "create", categoryId });
+                    }}
+                />
+            )}
 
             <TaskPanel
                 state={panelState}

@@ -5,11 +5,12 @@ import type { ApiError } from "../../api/client.js";
 import { dueDateInputToIso, isoToDueDateInput } from "../../lib/dates.js";
 import { STATUS_LABELS } from "../../lib/task-labels.js";
 import CategorySelect from "../categories/CategorySelect.js";
-import NewCategoryForm from "../categories/NewCategoryForm.js";
 
 type TaskFormProps = {
     /** The task being edited; omit to create a new one. */
     initial?: TaskDto;
+    /** The category a new task starts in (ignored when editing). */
+    defaultCategoryId?: string | undefined;
     submitLabel: string;
     pendingLabel: string;
     isPending: boolean;
@@ -26,6 +27,7 @@ type TaskFormProps = {
 // the backend uses, so the user sees mistakes before anything is sent.
 function TaskForm({
     initial,
+    defaultCategoryId,
     submitLabel,
     pendingLabel,
     isPending,
@@ -36,8 +38,7 @@ function TaskForm({
 }: TaskFormProps) {
     const [title, setTitle] = useState(initial?.title ?? "");
     const [notes, setNotes] = useState(initial?.notes ?? "");
-    const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
-    const [creatingCategory, setCreatingCategory] = useState(false);
+    const [categoryId, setCategoryId] = useState(initial?.categoryId ?? defaultCategoryId ?? "");
     const [priority, setPriority] = useState(String(initial?.priority ?? 3));
     const [estMinutes, setEstMinutes] = useState(
         initial?.estMinutes == null ? "" : String(initial.estMinutes),
@@ -96,23 +97,8 @@ function TaskForm({
                     onChange={(event) => {
                         setCategoryId(event.target.value);
                     }}
-                    onRequestNew={() => {
-                        setCreatingCategory(true);
-                    }}
                 />
             </label>
-
-            {creatingCategory && (
-                <NewCategoryForm
-                    onCreated={(created) => {
-                        setCategoryId(created.id);
-                        setCreatingCategory(false);
-                    }}
-                    onCancel={() => {
-                        setCreatingCategory(false);
-                    }}
-                />
-            )}
 
             <label className="field span-3">
                 Priority

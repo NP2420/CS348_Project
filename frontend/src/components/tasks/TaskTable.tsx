@@ -33,6 +33,47 @@ function DueCell({ task }: { task: TaskDto }) {
     );
 }
 
+// A task's category: a colored dot and its name. With `onClick`, it is a button
+// that shows only that category's tasks.
+function CategoryLabel({
+    task,
+    onClick,
+}: {
+    task: TaskDto;
+    onClick: ((categoryId: string) => void) | undefined;
+}) {
+    const label = (
+        <span className="category">
+            <span
+                className="category-dot"
+                style={{ background: task.categoryColor ?? undefined }}
+            />
+            {task.categoryName}
+        </span>
+    );
+
+    if (!onClick || task.categoryId === null) {
+        return label;
+    }
+
+    const categoryId = task.categoryId;
+
+    return (
+        <button
+            type="button"
+            className="category-button"
+            title={`Show only ${task.categoryName ?? ""} tasks`}
+            onClick={(event) => {
+                // Don't also open the task.
+                event.stopPropagation();
+                onClick(categoryId);
+            }}
+        >
+            {label}
+        </button>
+    );
+}
+
 type TaskTableProps = {
     tasks: readonly TaskDto[];
     /** A first column before the title (the Tasks page puts its done checkbox here). */
@@ -42,6 +83,8 @@ type TaskTableProps = {
     /** Highlights the row whose task is open in the side panel. */
     selectedId?: string | null;
     showNotes?: boolean;
+    /** When given, a task's category is a button that calls this (e.g. to filter the list). */
+    onCategoryClick?: (categoryId: string) => void;
 };
 
 // True when the user has just selected text (e.g. to copy a title), so that a
@@ -60,6 +103,7 @@ function TaskTable({
     onOpen,
     selectedId = null,
     showNotes = false,
+    onCategoryClick,
 }: TaskTableProps) {
     const [sort, setSort] = useState<Sort>(null);
     const sorted = useMemo(() => sortTasks(tasks, sort), [tasks, sort]);
@@ -167,13 +211,7 @@ function TaskTable({
                             </td>
                             <td data-label="Category">
                                 {task.categoryName ? (
-                                    <span className="category">
-                                        <span
-                                            className="category-dot"
-                                            style={{ background: task.categoryColor ?? undefined }}
-                                        />
-                                        {task.categoryName}
-                                    </span>
+                                    <CategoryLabel task={task} onClick={onCategoryClick} />
                                 ) : (
                                     <span className="muted">None</span>
                                 )}

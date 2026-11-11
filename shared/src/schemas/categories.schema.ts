@@ -40,3 +40,13 @@ export type CreateCategoryBody = z.infer<typeof createCategoryBody>;
 export const categoryResponse = z.object({ category });
 
 export type CategoryResponse = z.infer<typeof categoryResponse>;
+
+// PUT /api/categories/:id replaces a category's name and color, so it takes the
+// same fields (and the same rules) as creating one.
+export const updateCategoryBody = createCategoryBody;
+
+export type UpdateCategoryBody = CreateCategoryBody;
+
+export const categoryIdParams = z.object({
+    id: z.uuid({ error: "Category id is invalid" }),
+});

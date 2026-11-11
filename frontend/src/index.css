@@ -1221,6 +1221,145 @@ form[hidden] {
     transform: rotate(45deg);
 }
 
+.page-header-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.category-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.category-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 6px;
+    border-radius: 8px;
+}
+
+.category-row:hover {
+    background: rgb(127 127 127 / 8%);
+}
+
+.category-row-editing input[type="text"] {
+    flex: 1 1 140px;
+}
+
+.category-row-editing input[type="color"] {
+    width: 40px;
+    height: 34px;
+    padding: 2px;
+    cursor: pointer;
+}
+
+.category-row-confirm {
+    background: var(--danger-soft);
+}
+
+.category-row-confirm p {
+    flex: 1 1 100%;
+    margin: 0;
+}
+
+.category-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex: none;
+}
+
+.category-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-width: 0;
+    padding: 6px 8px;
+    text-align: left;
+    background: none;
+    border: 0;
+    box-shadow: none;
+}
+
+.category-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.category-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+.category-stats {
+    font-size: 0.82rem;
+}
+
+.category-row-active {
+    background: var(--accent-soft, rgb(37 99 235 / 10%));
+}
+
+.category-actions {
+    display: flex;
+    gap: 2px;
+}
+
+/* The icons stay out of the way until the row is hovered or focused. */
+.category-actions .icon-button {
+    opacity: 0;
+}
+
+.category-row:hover .icon-button,
+.category-row:focus-within .icon-button {
+    opacity: 1;
+}
+
+.panel-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.panel-title-row h2 {
+    margin: 0;
+}
+
+.count-badge {
+    margin-left: 6px;
+    padding: 0 6px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: rgb(127 127 127 / 15%);
+    border-radius: 999px;
+}
+
+.category-button {
+    padding: 2px 6px;
+    margin: -2px -6px;
+    font: inherit;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.category-button:hover {
+    background: rgb(127 127 127 / 14%);
+}
+
 .new-category {
     display: flex;
     flex-wrap: wrap;

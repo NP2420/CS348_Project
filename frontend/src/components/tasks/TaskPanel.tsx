@@ -6,7 +6,8 @@ import Icon from "../ui/Icon.js";
 import { useToast } from "../ui/toast-context.js";
 import TaskForm from "./TaskForm.js";
 
-export type PanelState = { mode: "create" } | { mode: "edit"; task: TaskDto } | null;
+export type PanelState =
+    { mode: "create"; categoryId?: string | undefined } | { mode: "edit"; task: TaskDto } | null;
 
 type TaskPanelProps = {
     state: PanelState;
@@ -59,6 +60,9 @@ function TaskPanel({ state, onClose, onDelete }: TaskPanelProps) {
     if (state === null) {
         return null;
     }
+
+    // The category a new task starts in (set when "+" is used on a category).
+    const newTaskCategoryId = state.mode === "create" ? state.categoryId : undefined;
 
     function handleCreate(values: CreateTaskBody) {
         createTask.mutate(values, {
@@ -114,7 +118,8 @@ function TaskPanel({ state, onClose, onDelete }: TaskPanelProps) {
                 />
             ) : (
                 <TaskForm
-                    key={createFormKey}
+                    key={`${String(createFormKey)}:${newTaskCategoryId ?? ""}`}
+                    defaultCategoryId={newTaskCategoryId}
                     submitLabel="Add task"
                     pendingLabel="Adding..."
                     isPending={createTask.isPending}
