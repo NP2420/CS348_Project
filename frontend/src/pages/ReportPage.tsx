@@ -169,6 +169,8 @@ function ReportPage() {
                     className="disclosure"
                     aria-expanded={filtersOpen}
                     aria-controls={filtersId}
+                    // The full list of active filters, on hover, instead of cluttering the button.
+                    title={describe(appliedInputs)}
                     onClick={() => {
                         setFiltersOpen((open) => !open);
                     }}
@@ -176,7 +178,6 @@ function ReportPage() {
                     <Icon name="filter" />
                     <span>Filters</span>
                     {activeCount > 0 && <span className="badge">{activeCount}</span>}
-                    <span className="muted disclosure-summary">{describe(appliedInputs)}</span>
                     <Icon name={filtersOpen ? "chevronUp" : "chevronDown"} />
                 </button>
                 {summary && (

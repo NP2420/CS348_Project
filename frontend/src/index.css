@@ -786,11 +786,6 @@ a {
     background: var(--surface-sunken);
 }
 
-.report-bar .disclosure-summary {
-    flex: 0 1 auto;
-    max-width: 280px;
-}
-
 .report-bar-end {
     display: flex;
     align-items: center;
@@ -1073,16 +1068,6 @@ a {
     background: none;
 }
 
-.disclosure-summary {
-    flex: 1;
-    overflow: hidden;
-    font-size: 0.88rem;
-    font-weight: 400;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .badge {
     display: inline-grid;
     place-items: center;
@@ -1134,10 +1119,18 @@ form[hidden] {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     overflow: hidden;
-    border: 1px solid var(--border);
+    /* The lines are borders on the cells, not gaps showing a background: borders
+       snap to whole device pixels, so every line has the same strength even at
+       125% or 150% display scaling. The grid supplies the top and left edges. */
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--border);
-    gap: 1px;
+}
+
+.calendar-weekday,
+.calendar-day {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
 }
 
 .calendar-weekday {
@@ -1159,8 +1152,10 @@ form[hidden] {
     background: var(--surface);
 }
 
+/* Days from the neighbouring months are only faded (see .calendar-date below), not
+   shaded: a shaded cell hides the grid line next to it, so some lines looked weaker. */
 .calendar-day-outside {
-    background: var(--surface-sunken);
+    background: var(--surface);
 }
 
 .calendar-day-outside .calendar-date {
