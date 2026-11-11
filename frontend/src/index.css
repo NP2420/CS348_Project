@@ -285,10 +285,10 @@ a {
     display: flex;
     align-items: center;
     gap: 20px;
-    max-width: 1120px;
     height: 56px;
-    margin: 0 auto;
-    padding: 0 16px;
+    /* Full width: the brand sits at the far left and the user at the far right,
+       whatever width the page below uses. */
+    padding: 0 24px;
 }
 
 .brand {

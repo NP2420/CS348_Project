@@ -3,6 +3,7 @@ import { taskReportQuery, type TaskReportQuery, type TaskStatus } from "shared";
 
 import CategorySelect from "../components/categories/CategorySelect.js";
 import TaskCalendar from "../components/reports/TaskCalendar.js";
+import DoneCheckbox from "../components/tasks/DoneCheckbox.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
@@ -388,8 +389,16 @@ function ReportPage() {
                     ) : (
                         <TaskTable
                             tasks={tasks}
+                            showNotes
                             onOpen={openFromReport}
                             selectedId={openTask?.id ?? null}
+                            renderLeading={(task) => (
+                                <DoneCheckbox
+                                    task={task}
+                                    disabled={actions.pendingIds.has(task.id)}
+                                    onToggle={actions.toggleDone}
+                                />
+                            )}
                         />
                     ))}
             </section>

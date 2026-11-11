@@ -4,6 +4,7 @@ import type { TaskStatus } from "shared";
 import CategoriesPanel from "../components/categories/CategoriesPanel.js";
 import CategorySelect from "../components/categories/CategorySelect.js";
 import DailyProgress from "../components/tasks/DailyProgress.js";
+import DoneCheckbox from "../components/tasks/DoneCheckbox.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
@@ -261,20 +262,10 @@ function TasksPage() {
                             setPanel({ mode: "edit", taskId: task.id });
                         }}
                         renderLeading={(task) => (
-                            <input
-                                type="checkbox"
-                                className="done-checkbox"
-                                checked={task.status === "done"}
+                            <DoneCheckbox
+                                task={task}
                                 disabled={actions.pendingIds.has(task.id)}
-                                aria-label={
-                                    task.status === "done"
-                                        ? `Reopen "${task.title}"`
-                                        : `Mark "${task.title}" done`
-                                }
-                                title={task.status === "done" ? "Reopen" : "Mark done"}
-                                onChange={() => {
-                                    actions.toggleDone(task);
-                                }}
+                                onToggle={actions.toggleDone}
                             />
                         )}
                     />

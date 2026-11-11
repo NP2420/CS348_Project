@@ -70,7 +70,7 @@ export async function findReportTasks(
         FROM tasks t
         LEFT JOIN categories c ON c.id = t.category_id
         WHERE ${where.sql}
-        ORDER BY t.due_at NULLS LAST, t.priority DESC, t.created_at
+        ORDER BY t.status = 'done', t.due_at NULLS LAST, t.priority DESC, t.created_at
         `,
         where.params,
     );
