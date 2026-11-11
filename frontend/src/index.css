@@ -484,6 +484,32 @@ a {
     color: var(--muted);
 }
 
+/* A group's header row: a quiet label that folds the section away when clicked. */
+.task-table tr.group-row td {
+    padding: 0;
+    background: rgb(127 127 127 / 7%);
+}
+
+.group-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    padding: 9px 20px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: left;
+    background: none;
+    border: 0;
+    box-shadow: none;
+}
+
+.group-count {
+    font-weight: 500;
+}
+
 .row-clickable {
     cursor: pointer;
 }

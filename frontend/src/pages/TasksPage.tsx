@@ -9,7 +9,11 @@ import Icon from "../components/ui/Icon.js";
 import { useCategories } from "../hooks/categories/useCategories.js";
 import { useTaskActions } from "../hooks/tasks/useTaskActions.js";
 import { useTasks } from "../hooks/tasks/useTasks.js";
+import { readPreference, writePreference } from "../lib/preferences.js";
+import { GROUP_BY_OPTIONS, isGroupBy, type GroupBy } from "../lib/task-groups.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
+
+const GROUP_BY_KEY = "tasks-group-by";
 
 type StatusFilter = TaskStatus | "all";
 
@@ -48,6 +52,10 @@ function TasksPage() {
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
     const [chosenCategory, setChosenCategory] = useState("");
+    // How the list is split into sections; remembered between visits.
+    const [groupBy, setGroupBy] = useState<GroupBy>(() =>
+        readPreference(GROUP_BY_KEY, "none", isGroupBy),
+    );
     const categories = useCategories();
     // If the chosen category was deleted, fall back to "all" instead of showing nothing.
     const categoryFilter = categories.data?.categories.some((c) => c.id === chosenCategory)
@@ -177,6 +185,27 @@ function TasksPage() {
                         />
                     </label>
 
+                    <label className="toolbar-select">
+                        <span className="visually-hidden">Group tasks</span>
+                        <select
+                            value={groupBy}
+                            onChange={(event) => {
+                                const value = event.target.value;
+
+                                if (isGroupBy(value)) {
+                                    setGroupBy(value);
+                                    writePreference(GROUP_BY_KEY, value);
+                                }
+                            }}
+                        >
+                            {GROUP_BY_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+
                     <span className="muted toolbar-count">
                         {filtersActive
                             ? `${String(visibleTasks.length)} of ${String(allTasks.length)}`
@@ -227,6 +256,7 @@ function TasksPage() {
                         selectedId={openTask?.id ?? null}
                         showNotes
                         onCategoryClick={setChosenCategory}
+                        groupBy={groupBy}
                         onOpen={(task) => {
                             setPanel({ mode: "edit", taskId: task.id });
                         }}

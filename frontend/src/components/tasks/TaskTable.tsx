@@ -3,6 +3,7 @@ import type { TaskDto } from "shared";
 
 import { describeDue } from "../../lib/dates.js";
 import { STATUS_LABELS } from "../../lib/task-labels.js";
+import { groupTasks, type GroupBy, type TaskGroup } from "../../lib/task-groups.js";
 import { nextSort, sortTasks, type Sort, type SortKey } from "../../lib/task-sort.js";
 import Icon from "../ui/Icon.js";
 
@@ -85,7 +86,44 @@ type TaskTableProps = {
     showNotes?: boolean;
     /** When given, a task's category is a button that calls this (e.g. to filter the list). */
     onCategoryClick?: (categoryId: string) => void;
+    /** Split the rows into sections. The column the sections are by is hidden. */
+    groupBy?: GroupBy;
 };
+
+type GroupRowsProps = {
+    group: TaskGroup;
+    columnCount: number;
+    collapsed: boolean;
+    onToggle: () => void;
+    renderRow: (task: TaskDto) => ReactNode;
+};
+
+// One section of a grouped table: a header row (name, task count, fold arrow)
+// followed by the group's task rows, unless the group is folded away.
+function GroupRows({ group, columnCount, collapsed, onToggle, renderRow }: GroupRowsProps) {
+    return (
+        <>
+            <tr className="group-row">
+                <td colSpan={columnCount}>
+                    <button
+                        type="button"
+                        className="group-toggle"
+                        aria-expanded={!collapsed}
+                        onClick={onToggle}
+                    >
+                        <Icon name={collapsed ? "chevronRight" : "chevronDown"} size={14} />
+                        {group.color && (
+                            <span className="category-dot" style={{ background: group.color }} />
+                        )}
+                        <span className="group-name">{group.label}</span>
+                        <span className="muted group-count">{group.tasks.length}</span>
+                    </button>
+                </td>
+            </tr>
+            {!collapsed && group.tasks.map(renderRow)}
+        </>
+    );
+}
 
 // True when the user has just selected text (e.g. to copy a title), so that a
 // click-drag doesn't also open the task.
@@ -104,9 +142,117 @@ function TaskTable({
     selectedId = null,
     showNotes = false,
     onCategoryClick,
+    groupBy = "none",
 }: TaskTableProps) {
     const [sort, setSort] = useState<Sort>(null);
     const sorted = useMemo(() => sortTasks(tasks, sort), [tasks, sort]);
+    // Grouping happens after sorting, so the chosen sort order applies inside each group.
+    const groups = useMemo(
+        () => (groupBy === "none" ? null : groupTasks(sorted, groupBy)),
+        [sorted, groupBy],
+    );
+    // Which groups the user has folded away.
+    const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+    // The column a grouping is by would repeat the group's name on every row.
+    const hidden: SortKey | null =
+        groupBy === "category" || groupBy === "priority" || groupBy === "status" ? groupBy : null;
+    const columns = COLUMNS.filter((column) => column.key !== hidden);
+    const columnCount = columns.length + (renderLeading ? 1 : 0);
+
+    function toggleGroup(key: string) {
+        setCollapsed((current) => {
+            const next = new Set(current);
+
+            if (!next.delete(key)) {
+                next.add(key);
+            }
+
+            return next;
+        });
+    }
+
+    function renderRow(task: TaskDto) {
+        return (
+            <tr
+                key={task.id}
+                className={[
+                    task.status === "done" ? "row-done" : "",
+                    selectedId === task.id ? "row-selected" : "",
+                    onOpen ? "row-clickable" : "",
+                ].join(" ")}
+                aria-selected={onOpen ? selectedId === task.id : undefined}
+                onClick={
+                    onOpen
+                        ? () => {
+                              if (!hasTextSelection()) {
+                                  onOpen(task);
+                              }
+                          }
+                        : undefined
+                }
+            >
+                {renderLeading && (
+                    <td
+                        className="col-leading"
+                        // Clicks on the checkbox must not also open the task.
+                        onClick={(event) => {
+                            event.stopPropagation();
+                        }}
+                    >
+                        {renderLeading(task)}
+                    </td>
+                )}
+                <td className="col-title">
+                    {onOpen ? (
+                        <button
+                            type="button"
+                            className="task-title task-title-button"
+                            onClick={(event) => {
+                                // Open here, and stop the row from opening it a second time.
+                                event.stopPropagation();
+                                onOpen(task);
+                            }}
+                        >
+                            {task.title}
+                        </button>
+                    ) : (
+                        <div className="task-title">{task.title}</div>
+                    )}
+                    {showNotes && task.notes && <div className="task-notes">{task.notes}</div>}
+                </td>
+                {hidden !== "category" && (
+                    <td data-label="Category">
+                        {task.categoryName ? (
+                            <CategoryLabel task={task} onClick={onCategoryClick} />
+                        ) : (
+                            <span className="muted">None</span>
+                        )}
+                    </td>
+                )}
+                {hidden !== "priority" && (
+                    <td data-label="Priority" className="col-center">
+                        <span
+                            className={`priority priority-${String(task.priority)}`}
+                            title={`Priority ${String(task.priority)} of 5`}
+                        >
+                            {task.priority}
+                        </span>
+                    </td>
+                )}
+                <DueCell task={task} />
+                <td data-label="Estimate" className="col-num">
+                    {task.estMinutes === null ? "—" : `${String(task.estMinutes)} min`}
+                </td>
+                {hidden !== "status" && (
+                    <td data-label="Status">
+                        <span className={`status status-${task.status}`}>
+                            {STATUS_LABELS[task.status]}
+                        </span>
+                    </td>
+                )}
+            </tr>
+        );
+    }
 
     return (
         <div className="table-wrap">
@@ -118,7 +264,7 @@ function TaskTable({
                                 <span className="visually-hidden">Done</span>
                             </th>
                         )}
-                        {COLUMNS.map((column) => {
+                        {columns.map((column) => {
                             const active = sort?.key === column.key;
                             const direction = active ? sort.direction : null;
 
@@ -159,82 +305,20 @@ function TaskTable({
                     </tr>
                 </thead>
                 <tbody>
-                    {sorted.map((task) => (
-                        <tr
-                            key={task.id}
-                            className={[
-                                task.status === "done" ? "row-done" : "",
-                                selectedId === task.id ? "row-selected" : "",
-                                onOpen ? "row-clickable" : "",
-                            ].join(" ")}
-                            aria-selected={onOpen ? selectedId === task.id : undefined}
-                            onClick={
-                                onOpen
-                                    ? () => {
-                                          if (!hasTextSelection()) {
-                                              onOpen(task);
-                                          }
-                                      }
-                                    : undefined
-                            }
-                        >
-                            {renderLeading && (
-                                <td
-                                    className="col-leading"
-                                    // Clicks on the checkbox must not also open the task.
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                    }}
-                                >
-                                    {renderLeading(task)}
-                                </td>
-                            )}
-                            <td className="col-title">
-                                {onOpen ? (
-                                    <button
-                                        type="button"
-                                        className="task-title task-title-button"
-                                        onClick={(event) => {
-                                            // Open here, and stop the row from opening it a second time.
-                                            event.stopPropagation();
-                                            onOpen(task);
-                                        }}
-                                    >
-                                        {task.title}
-                                    </button>
-                                ) : (
-                                    <div className="task-title">{task.title}</div>
-                                )}
-                                {showNotes && task.notes && (
-                                    <div className="task-notes">{task.notes}</div>
-                                )}
-                            </td>
-                            <td data-label="Category">
-                                {task.categoryName ? (
-                                    <CategoryLabel task={task} onClick={onCategoryClick} />
-                                ) : (
-                                    <span className="muted">None</span>
-                                )}
-                            </td>
-                            <td data-label="Priority" className="col-center">
-                                <span
-                                    className={`priority priority-${String(task.priority)}`}
-                                    title={`Priority ${String(task.priority)} of 5`}
-                                >
-                                    {task.priority}
-                                </span>
-                            </td>
-                            <DueCell task={task} />
-                            <td data-label="Estimate" className="col-num">
-                                {task.estMinutes === null ? "—" : `${String(task.estMinutes)} min`}
-                            </td>
-                            <td data-label="Status">
-                                <span className={`status status-${task.status}`}>
-                                    {STATUS_LABELS[task.status]}
-                                </span>
-                            </td>
-                        </tr>
-                    ))}
+                    {groups
+                        ? groups.map((group) => (
+                              <GroupRows
+                                  key={group.key}
+                                  group={group}
+                                  columnCount={columnCount}
+                                  collapsed={collapsed.has(group.key)}
+                                  onToggle={() => {
+                                      toggleGroup(group.key);
+                                  }}
+                                  renderRow={renderRow}
+                              />
+                          ))
+                        : sorted.map(renderRow)}
                 </tbody>
             </table>
         </div>
