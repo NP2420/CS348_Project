@@ -3,9 +3,11 @@ import { taskReportQuery, type TaskReportQuery, type TaskStatus } from "shared";
 
 import CategorySelect from "../components/categories/CategorySelect.js";
 import TaskCalendar from "../components/reports/TaskCalendar.js";
+import TaskPanel from "../components/tasks/TaskPanel.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
 import { useCategories } from "../hooks/categories/useCategories.js";
+import { useTaskActions } from "../hooks/tasks/useTaskActions.js";
 import { useTaskReport } from "../hooks/reports/useTaskReport.js";
 import { endOfDayIso, formatDue, formatMinutes, startOfDayIso } from "../lib/dates.js";
 import { readSession, writeSession } from "../lib/session-storage.js";
@@ -90,6 +92,9 @@ function ReportPage() {
     const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
     const report = useTaskReport(applied);
+    const actions = useTaskActions();
+    // The task open in the side panel, by id so the panel always shows its latest saved data.
+    const [openId, setOpenId] = useState<string | null>(null);
     const categories = useCategories();
 
     function set(key: keyof FilterInputs, value: string) {
@@ -148,194 +153,32 @@ function ReportPage() {
 
     const summary = report.data?.summary;
     const tasks = report.data?.tasks ?? [];
+    // Undefined once the task is deleted or an edit moves it out of this report.
+    const openTask = tasks.find((task) => task.id === openId);
     const activeCount = countActive(appliedInputs);
 
+    function openFromReport(task: { id: string }) {
+        setOpenId(task.id);
+    }
+
     return (
-        <div className="page">
-            <div className="page-header">
-                <h1>Report</h1>
-                <p className="muted">Filter your tasks and see the totals.</p>
-            </div>
-
-            <section className="card card-compact">
-                <div className="card-header">
-                    <button
-                        type="button"
-                        className="disclosure"
-                        aria-expanded={filtersOpen}
-                        aria-controls={filtersId}
-                        onClick={() => {
-                            setFiltersOpen((open) => !open);
-                        }}
-                    >
-                        <Icon name="filter" />
-                        <span>Filters</span>
-                        {activeCount > 0 && <span className="badge">{activeCount}</span>}
-                        <span className="muted disclosure-summary">{describe(appliedInputs)}</span>
-                        <Icon name={filtersOpen ? "chevronUp" : "chevronDown"} />
-                    </button>
-                </div>
-
-                <form
-                    id={filtersId}
-                    hidden={!filtersOpen}
-                    className="task-form"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        runReport(inputs);
+        <div className={`page ${openTask ? "page-with-panel" : ""}`}>
+            <div className="report-bar">
+                <button
+                    type="button"
+                    className="disclosure"
+                    aria-expanded={filtersOpen}
+                    aria-controls={filtersId}
+                    onClick={() => {
+                        setFiltersOpen((open) => !open);
                     }}
                 >
-                    <label className="field span-3">
-                        Priority from
-                        <select
-                            value={inputs.priorityMin}
-                            onChange={(event) => {
-                                set("priorityMin", event.target.value);
-                            }}
-                        >
-                            <option value="">Any</option>
-                            {PRIORITIES.map((p) => (
-                                <option key={p} value={p}>
-                                    {p}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label className="field span-3">
-                        Priority to
-                        <select
-                            value={inputs.priorityMax}
-                            onChange={(event) => {
-                                set("priorityMax", event.target.value);
-                            }}
-                        >
-                            <option value="">Any</option>
-                            {PRIORITIES.map((p) => (
-                                <option key={p} value={p}>
-                                    {p}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label className="field span-3">
-                        Category
-                        <CategorySelect
-                            emptyLabel="All categories"
-                            value={inputs.categoryId}
-                            onChange={(event) => {
-                                set("categoryId", event.target.value);
-                            }}
-                        />
-                    </label>
-
-                    <label className="field span-3">
-                        Status
-                        <select
-                            value={inputs.status}
-                            onChange={(event) => {
-                                set("status", event.target.value);
-                            }}
-                        >
-                            <option value="">Any status</option>
-                            {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                                <option key={value} value={value}>
-                                    {label}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label className="field span-3">
-                        Due from
-                        <input
-                            type="date"
-                            value={inputs.dueFrom}
-                            onChange={(event) => {
-                                set("dueFrom", event.target.value);
-                            }}
-                        />
-                    </label>
-
-                    <label className="field span-3">
-                        Due to
-                        <input
-                            type="date"
-                            value={inputs.dueTo}
-                            onChange={(event) => {
-                                set("dueTo", event.target.value);
-                            }}
-                        />
-                    </label>
-
-                    <div className="form-actions span-6 align-end">
-                        <button type="submit" className="button-primary">
-                            Run report
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setInputs(EMPTY_FILTERS);
-                                runReport(EMPTY_FILTERS);
-                            }}
-                        >
-                            Reset
-                        </button>
-                    </div>
-
-                    {validationErrors.length > 0 && (
-                        <ul className="form-errors span-12" role="alert">
-                            {validationErrors.map((message) => (
-                                <li key={message}>{message}</li>
-                            ))}
-                        </ul>
-                    )}
-                </form>
-            </section>
-
-            {report.isError && (
-                <p className="form-errors" role="alert">
-                    Could not load the report: {report.error.message}
-                </p>
-            )}
-
-            <section className="card">
-                <div className="card-header">
-                    <div>
-                        <h2>Results</h2>
-                        {report.dataUpdatedAt > 0 && (
-                            <p className="muted report-time">
-                                {report.isFetching
-                                    ? "Updating..."
-                                    : `Generated ${new Date(report.dataUpdatedAt).toLocaleTimeString()}`}
-                            </p>
-                        )}
-                    </div>
-                    <div className="segmented" role="group" aria-label="Report view">
-                        <button
-                            type="button"
-                            aria-pressed={view === "calendar"}
-                            onClick={() => {
-                                changeView("calendar");
-                            }}
-                        >
-                            <Icon name="calendar" />
-                            Calendar
-                        </button>
-                        <button
-                            type="button"
-                            aria-pressed={view === "table"}
-                            onClick={() => {
-                                changeView("table");
-                            }}
-                        >
-                            <Icon name="list" />
-                            Table
-                        </button>
-                    </div>
-                </div>
-
+                    <Icon name="filter" />
+                    <span>Filters</span>
+                    {activeCount > 0 && <span className="badge">{activeCount}</span>}
+                    <span className="muted disclosure-summary">{describe(appliedInputs)}</span>
+                    <Icon name={filtersOpen ? "chevronUp" : "chevronDown"} />
+                </button>
                 {summary && (
                     <div className="stats">
                         <div className="stat">
@@ -370,7 +213,163 @@ function ReportPage() {
                         </div>
                     </div>
                 )}
+                <div className="report-bar-end">
+                    {report.dataUpdatedAt > 0 && (
+                        <span className="muted report-time">
+                            {report.isFetching
+                                ? "Updating..."
+                                : `Generated ${new Date(report.dataUpdatedAt).toLocaleTimeString()}`}
+                        </span>
+                    )}
+                    <div className="segmented" role="group" aria-label="Report view">
+                        <button
+                            type="button"
+                            aria-pressed={view === "calendar"}
+                            onClick={() => {
+                                changeView("calendar");
+                            }}
+                        >
+                            <Icon name="calendar" />
+                            Calendar
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={view === "table"}
+                            onClick={() => {
+                                changeView("table");
+                            }}
+                        >
+                            <Icon name="list" />
+                            Table
+                        </button>
+                    </div>
+                </div>
+            </div>
 
+            <form
+                id={filtersId}
+                hidden={!filtersOpen}
+                className="task-form report-filter-form"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    runReport(inputs);
+                }}
+            >
+                <label className="field span-3">
+                    Priority from
+                    <select
+                        value={inputs.priorityMin}
+                        onChange={(event) => {
+                            set("priorityMin", event.target.value);
+                        }}
+                    >
+                        <option value="">Any</option>
+                        {PRIORITIES.map((p) => (
+                            <option key={p} value={p}>
+                                {p}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+
+                <label className="field span-3">
+                    Priority to
+                    <select
+                        value={inputs.priorityMax}
+                        onChange={(event) => {
+                            set("priorityMax", event.target.value);
+                        }}
+                    >
+                        <option value="">Any</option>
+                        {PRIORITIES.map((p) => (
+                            <option key={p} value={p}>
+                                {p}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+
+                <label className="field span-3">
+                    Category
+                    <CategorySelect
+                        emptyLabel="All categories"
+                        value={inputs.categoryId}
+                        onChange={(event) => {
+                            set("categoryId", event.target.value);
+                        }}
+                    />
+                </label>
+
+                <label className="field span-3">
+                    Status
+                    <select
+                        value={inputs.status}
+                        onChange={(event) => {
+                            set("status", event.target.value);
+                        }}
+                    >
+                        <option value="">Any status</option>
+                        {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+
+                <label className="field span-3">
+                    Due from
+                    <input
+                        type="date"
+                        value={inputs.dueFrom}
+                        onChange={(event) => {
+                            set("dueFrom", event.target.value);
+                        }}
+                    />
+                </label>
+
+                <label className="field span-3">
+                    Due to
+                    <input
+                        type="date"
+                        value={inputs.dueTo}
+                        onChange={(event) => {
+                            set("dueTo", event.target.value);
+                        }}
+                    />
+                </label>
+
+                <div className="form-actions span-6 align-end">
+                    <button type="submit" className="button-primary">
+                        Run report
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setInputs(EMPTY_FILTERS);
+                            runReport(EMPTY_FILTERS);
+                        }}
+                    >
+                        Reset
+                    </button>
+                </div>
+
+                {validationErrors.length > 0 && (
+                    <ul className="form-errors span-12" role="alert">
+                        {validationErrors.map((message) => (
+                            <li key={message}>{message}</li>
+                        ))}
+                    </ul>
+                )}
+            </form>
+
+            {report.isError && (
+                <p className="form-errors" role="alert">
+                    Could not load the report: {report.error.message}
+                </p>
+            )}
+
+            <section className="card">
                 {report.isLoading && <p className="muted">Loading report...</p>}
                 {report.isSuccess && tasks.length === 0 && (
                     <div className="empty">
@@ -380,11 +379,27 @@ function ReportPage() {
 
                 {tasks.length > 0 &&
                     (view === "calendar" ? (
-                        <TaskCalendar tasks={tasks} />
+                        <TaskCalendar
+                            tasks={tasks}
+                            onOpen={openFromReport}
+                            selectedId={openTask?.id ?? null}
+                        />
                     ) : (
-                        <TaskTable tasks={tasks} />
+                        <TaskTable
+                            tasks={tasks}
+                            onOpen={openFromReport}
+                            selectedId={openTask?.id ?? null}
+                        />
                     ))}
             </section>
+
+            <TaskPanel
+                state={openTask ? { mode: "edit", task: openTask } : null}
+                onClose={() => {
+                    setOpenId(null);
+                }}
+                onDelete={actions.remove}
+            />
         </div>
     );
 }

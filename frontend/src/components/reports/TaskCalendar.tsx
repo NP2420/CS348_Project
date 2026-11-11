@@ -5,7 +5,7 @@ import { isPastDue, isoToDueDateInput } from "../../lib/dates.js";
 import Icon from "../ui/Icon.js";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MAX_CHIPS = 3;
+const MAX_CHIPS = 4;
 
 const monthLabel = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 const agendaLabel = new Intl.DateTimeFormat(undefined, {
@@ -46,8 +46,25 @@ function visibleDays(month: Date): Date[] {
     return days;
 }
 
-function TaskChip({ task }: { task: TaskDto }) {
+type TaskChipProps = {
+    task: TaskDto;
+    /** Called when the chip is clicked. Omit for a read-only chip. */
+    onOpen?: ((task: TaskDto) => void) | undefined;
+    selected: boolean;
+};
+
+function TaskChip({ task, onOpen, selected }: TaskChipProps) {
     const overdue = task.status !== "done" && isPastDue(task.dueAt);
+    const content = (
+        <>
+            <span className="chip-title">{task.title}</span>
+            {task.priority >= 4 && (
+                <span className={`chip-priority priority-${String(task.priority)}`}>
+                    {task.priority}
+                </span>
+            )}
+        </>
+    );
 
     return (
         <li
@@ -55,6 +72,8 @@ function TaskChip({ task }: { task: TaskDto }) {
                 "chip",
                 task.status === "done" ? "chip-done" : "",
                 overdue ? "chip-overdue" : "",
+                selected ? "chip-selected" : "",
+                onOpen ? "chip-clickable" : "",
             ].join(" ")}
             style={{ borderLeftColor: task.categoryColor ?? undefined }}
             title={[
@@ -66,11 +85,19 @@ function TaskChip({ task }: { task: TaskDto }) {
                 .filter(Boolean)
                 .join(" · ")}
         >
-            <span className="chip-title">{task.title}</span>
-            {task.priority >= 4 && (
-                <span className={`chip-priority priority-${String(task.priority)}`}>
-                    {task.priority}
-                </span>
+            {onOpen ? (
+                <button
+                    type="button"
+                    className="chip-button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                        onOpen(task);
+                    }}
+                >
+                    {content}
+                </button>
+            ) : (
+                content
             )}
         </li>
     );
@@ -78,11 +105,15 @@ function TaskChip({ task }: { task: TaskDto }) {
 
 type TaskCalendarProps = {
     tasks: readonly TaskDto[];
+    /** Called when a task's chip is clicked (the Report page opens it for editing). */
+    onOpen?: (task: TaskDto) => void;
+    /** The chip of the task that is open elsewhere is highlighted. */
+    selectedId?: string | null;
 };
 
 // The report's tasks on a month calendar, placed on their due dates.
 // Tasks without a due date are listed underneath.
-function TaskCalendar({ tasks }: TaskCalendarProps) {
+function TaskCalendar({ tasks, onOpen, selectedId = null }: TaskCalendarProps) {
     const [month, setMonth] = useState(() => startOfMonth(new Date()));
     const [expandedDay, setExpandedDay] = useState<string | null>(null);
 
@@ -142,15 +173,6 @@ function TaskCalendar({ tasks }: TaskCalendarProps) {
                         {inMonth} of {datedTotal} dated {datedTotal === 1 ? "task" : "tasks"} this
                         month
                     </span>
-                    <button
-                        type="button"
-                        className="button-small"
-                        onClick={() => {
-                            setMonth(startOfMonth(new Date()));
-                        }}
-                    >
-                        Today
-                    </button>
                 </div>
             </div>
 
@@ -182,7 +204,12 @@ function TaskCalendar({ tasks }: TaskCalendarProps) {
                             {shown.length > 0 && (
                                 <ul className="chips">
                                     {shown.map((task) => (
-                                        <TaskChip key={task.id} task={task} />
+                                        <TaskChip
+                                            key={task.id}
+                                            task={task}
+                                            onOpen={onOpen}
+                                            selected={selectedId === task.id}
+                                        />
                                     ))}
                                 </ul>
                             )}
@@ -215,7 +242,12 @@ function TaskCalendar({ tasks }: TaskCalendarProps) {
                             </span>
                             <ul className="chips">
                                 {(byDay.get(dayKey(day)) ?? []).map((task) => (
-                                    <TaskChip key={task.id} task={task} />
+                                    <TaskChip
+                                        key={task.id}
+                                        task={task}
+                                        onOpen={onOpen}
+                                        selected={selectedId === task.id}
+                                    />
                                 ))}
                             </ul>
                         </li>
@@ -228,7 +260,12 @@ function TaskCalendar({ tasks }: TaskCalendarProps) {
                     <h3>No due date ({undated.length})</h3>
                     <ul className="chips chips-inline">
                         {undated.map((task) => (
-                            <TaskChip key={task.id} task={task} />
+                            <TaskChip
+                                key={task.id}
+                                task={task}
+                                onOpen={onOpen}
+                                selected={selectedId === task.id}
+                            />
                         ))}
                     </ul>
                 </div>
