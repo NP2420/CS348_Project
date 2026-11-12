@@ -7,12 +7,14 @@ import TaskCalendar from "../components/reports/TaskCalendar.js";
 import BulkActionBar from "../components/tasks/BulkActionBar.js";
 import DoneCheckbox from "../components/tasks/DoneCheckbox.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
+import ColumnsMenu from "../components/tasks/ColumnsMenu.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
 import { useCategories } from "../hooks/categories/useCategories.js";
 import { useTaskActions } from "../hooks/tasks/useTaskActions.js";
 import { useTaskReport } from "../hooks/reports/useTaskReport.js";
 import { endOfDayIso, formatDue, formatMinutes, startOfDayIso } from "../lib/dates.js";
+import { useColumnPrefs } from "../lib/column-prefs.js";
 import { readSession, writeSession } from "../lib/session-storage.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
 
@@ -101,6 +103,7 @@ function ReportPage() {
         return result.success ? result.data : {};
     });
     const [filtersOpen, setFiltersOpen] = useState(false);
+    const [columnPrefs, toggleColumn] = useColumnPrefs();
     const [view, setView] = useState<View>(() => readSession(VIEW_KEY, "calendar", isView));
     const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
@@ -176,6 +179,7 @@ function ReportPage() {
 
     return (
         <div className={`page ${openTask ? "page-with-panel" : ""}`}>
+            <h1 className="visually-hidden">Task report</h1>
             <div className="report-bar">
                 <button
                     type="button"
@@ -234,6 +238,13 @@ function ReportPage() {
                                 ? "Updating..."
                                 : `Generated ${new Date(report.dataUpdatedAt).toLocaleTimeString()}`}
                         </span>
+                    )}
+                    {view === "table" && (
+                        <ColumnsMenu
+                            prefs={columnPrefs}
+                            onToggle={toggleColumn}
+                            unavailable={null}
+                        />
                     )}
                     <div className="segmented" role="group" aria-label="Report view">
                         <button
@@ -390,6 +401,7 @@ function ReportPage() {
                                 <BulkActionBar tasks={selected} onClear={clear} />
                             )}
                             tasks={tasks}
+                            columnPrefs={columnPrefs}
                             showNotes
                             onOpen={openFromReport}
                             selectedId={openTask?.id ?? null}

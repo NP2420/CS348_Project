@@ -166,7 +166,7 @@ function TaskCalendar({ tasks, onOpen, selectedId = null }: TaskCalendarProps) {
                     >
                         <Icon name="chevronRight" />
                     </button>
-                    <h3 aria-live="polite">{monthLabel.format(month)}</h3>
+                    <h2 aria-live="polite">{monthLabel.format(month)}</h2>
                 </div>
                 <div className="calendar-meta">
                     <span className="muted">
@@ -177,9 +177,9 @@ function TaskCalendar({ tasks, onOpen, selectedId = null }: TaskCalendarProps) {
             </div>
 
             {/* Month grid (wide screens) */}
-            <div className="calendar-grid" role="grid" aria-label={monthLabel.format(month)}>
+            <div className="calendar-grid" role="group" aria-label={monthLabel.format(month)}>
                 {WEEKDAYS.map((weekday) => (
-                    <div key={weekday} className="calendar-weekday" role="columnheader">
+                    <div key={weekday} className="calendar-weekday">
                         {weekday}
                     </div>
                 ))}
@@ -193,7 +193,6 @@ function TaskCalendar({ tasks, onOpen, selectedId = null }: TaskCalendarProps) {
                     return (
                         <div
                             key={key}
-                            role="gridcell"
                             className={[
                                 "calendar-day",
                                 day.getMonth() === month.getMonth() ? "" : "calendar-day-outside",
@@ -257,7 +256,7 @@ function TaskCalendar({ tasks, onOpen, selectedId = null }: TaskCalendarProps) {
 
             {undated.length > 0 && (
                 <div className="calendar-undated">
-                    <h3>No due date ({undated.length})</h3>
+                    <h2>No due date ({undated.length})</h2>
                     <ul className="chips chips-inline">
                         {undated.map((task) => (
                             <TaskChip

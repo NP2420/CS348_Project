@@ -10,27 +10,39 @@ import ShortcutsDialog from "../components/tasks/ShortcutsDialog.js";
 import BulkActionBar from "../components/tasks/BulkActionBar.js";
 import DoneCheckbox from "../components/tasks/DoneCheckbox.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
+import ColumnsMenu from "../components/tasks/ColumnsMenu.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
 import { useCategories } from "../hooks/categories/useCategories.js";
 import { useTaskActions } from "../hooks/tasks/useTaskActions.js";
 import { useTasks } from "../hooks/tasks/useTasks.js";
 import { dailyProgress } from "../lib/daily-progress.js";
+import { useColumnPrefs } from "../lib/column-prefs.js";
 import { readPreference, writePreference } from "../lib/preferences.js";
 import { GROUP_BY_OPTIONS, isGroupBy, type GroupBy } from "../lib/task-groups.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
 
 const GROUP_BY_KEY = "tasks-group-by";
 
-type StatusFilter = TaskStatus | "all";
+// "open" is the tasks still to be done: to do and in progress, without the finished ones.
+type StatusFilter = TaskStatus | "open" | "all";
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+    { value: "open", label: "Open" },
     { value: "all", label: "All" },
     ...Object.entries(STATUS_LABELS).map(([value, label]) => ({
         value: value as TaskStatus,
         label,
     })),
 ];
+
+function matchesStatus(status: TaskStatus, filter: StatusFilter): boolean {
+    if (filter === "all") {
+        return true;
+    }
+
+    return filter === "open" ? status !== "done" : status === filter;
+}
 
 // What the side panel shows: nothing, the new-task form, one task (by id, so it
 // always shows that task's latest saved data), or the category manager.
@@ -46,12 +58,13 @@ function TasksPage() {
     const actions = useTaskActions();
 
     const [panel, setPanel] = useState<Panel>(null);
+    const [columnPrefs, toggleColumn] = useColumnPrefs();
 
     // Client-side narrowing of the list (the Report page does server-side filtering).
     const [search, setSearch] = useState("");
     const searchInput = useRef<HTMLInputElement>(null);
     const [showShortcuts, setShowShortcuts] = useState(false);
-    const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>("open");
     const [chosenCategory, setChosenCategory] = useState("");
     // How the list is split into sections; remembered between visits.
     const [groupBy, setGroupBy] = useState<GroupBy>(() =>
@@ -64,18 +77,39 @@ function TasksPage() {
         : "";
 
     const allTasks = useMemo(() => tasksQuery.data?.tasks ?? [], [tasksQuery.data]);
+    // Checking a task off would make it vanish from the "Open" list mid-click, and the
+    // rows below would jump up. So every task that has shown up under the current filters
+    // stays put until the filters change.
+    const filterKey = `${statusFilter}|${categoryFilter}|${search}`;
+    const [pinned, setPinned] = useState<{ key: string; ids: ReadonlySet<string> }>({
+        key: filterKey,
+        ids: new Set(),
+    });
+    const matching = allTasks.filter((task) => matchesStatus(task.status, statusFilter));
+    const stayPut = useMemo(
+        () => (pinned.key === filterKey ? pinned.ids : new Set<string>()),
+        [pinned, filterKey],
+    );
+
+    if (pinned.key !== filterKey || matching.some((task) => !stayPut.has(task.id))) {
+        setPinned({
+            key: filterKey,
+            ids: new Set([...stayPut, ...matching.map((task) => task.id)]),
+        });
+    }
+
     const visibleTasks = useMemo(() => {
         const needle = search.trim().toLowerCase();
 
         return allTasks.filter(
             (task) =>
-                (statusFilter === "all" || task.status === statusFilter) &&
+                (matchesStatus(task.status, statusFilter) || stayPut.has(task.id)) &&
                 (categoryFilter === "" || task.categoryId === categoryFilter) &&
                 (needle === "" ||
                     task.title.toLowerCase().includes(needle) ||
                     (task.notes ?? "").toLowerCase().includes(needle)),
         );
-    }, [allTasks, search, statusFilter, categoryFilter]);
+    }, [allTasks, search, statusFilter, categoryFilter, stayPut]);
     const filtersActive = search !== "" || statusFilter !== "all" || categoryFilter !== "";
 
     // The task open in the panel, as currently saved (undefined once it's deleted).
@@ -126,6 +160,7 @@ function TasksPage() {
 
     return (
         <div className={`page ${panelState || showingCategories ? "page-with-panel" : ""}`}>
+            <h1 className="visually-hidden">Tasks</h1>
             <div className="page-actions-bar">
                 <DailyProgress progress={progress} />
                 <div className="page-header-actions">
@@ -219,6 +254,14 @@ function TasksPage() {
                         />
                     </label>
 
+                    <ColumnsMenu
+                        prefs={columnPrefs}
+                        onToggle={toggleColumn}
+                        unavailable={
+                            groupBy === "category" || groupBy === "priority" ? groupBy : null
+                        }
+                    />
+
                     <span className="muted toolbar-count">
                         {filtersActive
                             ? `${String(visibleTasks.length)} of ${String(allTasks.length)}`
@@ -249,17 +292,33 @@ function TasksPage() {
                 )}
                 {allTasks.length > 0 && visibleTasks.length === 0 && (
                     <div className="empty">
-                        <p>No tasks match these filters.</p>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setSearch("");
-                                setStatusFilter("all");
-                                setChosenCategory("");
-                            }}
-                        >
-                            Clear filters
-                        </button>
+                        {statusFilter === "open" && search === "" && categoryFilter === "" ? (
+                            <>
+                                <p>All caught up. Nothing is left to do.</p>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setStatusFilter("all");
+                                    }}
+                                >
+                                    Show finished tasks
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <p>No tasks match these filters.</p>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearch("");
+                                        setStatusFilter("all");
+                                        setChosenCategory("");
+                                    }}
+                                >
+                                    Clear filters
+                                </button>
+                            </>
+                        )}
                     </div>
                 )}
 
@@ -274,6 +333,7 @@ function TasksPage() {
                             <BulkActionBar tasks={selected} onClear={clear} />
                         )}
                         tasks={visibleTasks}
+                        columnPrefs={columnPrefs}
                         selectedId={openTask?.id ?? null}
                         showNotes
                         onCategoryClick={setChosenCategory}

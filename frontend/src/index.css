@@ -6,7 +6,7 @@
     --surface-sunken: #f7f8fa;
     --text: #17191c;
     --muted: #5f6670;
-    --faint: #9aa1ab;
+    --faint: #5f6670;
     --border: #e1e4e8;
     --border-strong: #c9ced5;
     --accent: #2f5bea;
@@ -43,11 +43,12 @@
         --surface-sunken: #1b1f25;
         --text: #e8ebef;
         --muted: #9aa2ad;
-        --faint: #6b737e;
+        --faint: #8d95a0;
         --border: #262b33;
         --border-strong: #363c46;
-        --accent: #5b85ff;
-        --accent-hover: #7699ff;
+        --accent: #7699ff;
+        --accent-hover: #8fabff;
+        --accent-text: #0b0f1a;
         --accent-soft: #1c2541;
         --success: #4cc98f;
         --danger: #ff7272;
@@ -411,7 +412,8 @@ a {
     padding: 11px 12px;
     text-align: left;
     vertical-align: middle;
-    border-top: 1px solid var(--border);
+    /* Rows are told apart by space more than by lines, so the lines stay faint. */
+    border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .task-table th:first-child,
@@ -426,7 +428,7 @@ a {
 
 .task-table th {
     font-size: 0.72rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -459,7 +461,7 @@ a {
 }
 
 .task-title {
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .task-notes {
@@ -627,37 +629,33 @@ a {
     place-items: center;
     width: 24px;
     height: 24px;
-    font-size: 0.8rem;
-    font-weight: 700;
+    font-size: 0.85rem;
+    font-weight: 500;
     color: var(--muted);
-    background: var(--surface-sunken);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+}
+
+/* Only the urgent priorities (4 and 5) get a color, as bold text; 1 to 3 are a plain number. */
+
+.priority-4,
+.priority-5 {
+    font-weight: 700;
 }
 
 .priority-4 {
     color: #a3530a;
-    background: #fff4e5;
-    border-color: #f6d3a6;
 }
 
 .priority-5 {
     color: #b42318;
-    background: #fef0ee;
-    border-color: #f5c2bc;
 }
 
 @media (prefers-color-scheme: dark) {
     .priority-4 {
         color: #ffb466;
-        background: #33240f;
-        border-color: #5a3e18;
     }
 
     .priority-5 {
         color: #ff8a80;
-        background: #3a1a18;
-        border-color: #63292a;
     }
 }
 
@@ -941,7 +939,7 @@ a {
 }
 
 .toolbar-select {
-    flex: 0 1 200px;
+    flex: 0 1 170px;
 }
 
 .toolbar-count {
@@ -1000,7 +998,18 @@ a {
     background: none;
 }
 
+/* The column you're sorting by keeps its color when pointed at. */
+.sort-button.sort-active:hover:not(:disabled) {
+    color: var(--accent);
+}
+
+/* The sort arrows only show while you point at a header (the sorted one always shows). */
 .sort-button .icon {
+    opacity: 0;
+}
+
+.task-table th:hover .sort-button .icon,
+.sort-button:focus-visible .icon {
     opacity: 0.45;
 }
 
@@ -1149,7 +1158,7 @@ form[hidden] {
     gap: 8px;
 }
 
-.calendar-nav h3 {
+.calendar-nav h2 {
     margin: 0 0 0 6px;
     font-size: 1.05rem;
 }
@@ -1334,7 +1343,7 @@ form[hidden] {
     list-style: none;
 }
 
-.calendar-undated h3 {
+.calendar-undated h2 {
     margin: 4px 0 8px;
     font-size: 0.85rem;
     color: var(--muted);
@@ -1650,6 +1659,10 @@ form[hidden] {
     .task-panel {
         animation: none;
     }
+
+    * {
+        transition-duration: 0.01ms !important;
+    }
 }
 
 /* The form's 12-column grid, rearranged for the narrow panel. */
@@ -1899,7 +1912,7 @@ body:has(.page-with-panel) .bulk-bar {
 }
 
 .toolbar-select .dropdown {
-    min-width: 170px;
+    min-width: 140px;
 }
 
 /* ---------- Keyboard shortcuts ---------- */
@@ -2008,4 +2021,18 @@ kbd {
 
 .shortcuts-dialog:focus-visible {
     outline: none;
+}
+
+/* ---------- Column chooser ---------- */
+
+.columns-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+}
+
+.columns-button:hover:not(:disabled),
+.columns-button[aria-expanded="true"] {
+    color: var(--text);
 }

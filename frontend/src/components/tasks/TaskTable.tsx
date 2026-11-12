@@ -8,6 +8,11 @@ import {
 } from "react";
 import type { TaskDto } from "shared";
 
+import {
+    DEFAULT_COLUMN_PREFS,
+    isOptionalColumn,
+    type ColumnPrefs,
+} from "../../lib/column-prefs.js";
 import { inOverlay, isTyping, onControl } from "../../lib/keyboard.js";
 import { describeDue } from "../../lib/dates.js";
 import { STATUS_LABELS } from "../../lib/task-labels.js";
@@ -112,6 +117,8 @@ type TaskTableProps = {
     onSelectionChange?: () => void;
     /** Lets the Space key complete (or reopen) the highlighted task. */
     onToggleDone?: (task: TaskDto) => void;
+    /** Which optional columns to show (the page owns the choice and the Columns button). */
+    columnPrefs?: ColumnPrefs;
 };
 
 type GroupRowsProps = {
@@ -170,6 +177,7 @@ function TaskTable({
     renderBulkBar,
     onSelectionChange,
     onToggleDone,
+    columnPrefs = DEFAULT_COLUMN_PREFS,
 }: TaskTableProps) {
     const [sort, setSort] = useState<Sort>({ key: "due", direction: "asc" });
     const sorted = useMemo(() => sortTasks(tasks, sort), [tasks, sort]);
@@ -185,8 +193,10 @@ function TaskTable({
         groupBy === "category" || groupBy === "priority" || groupBy === "status" ? groupBy : null;
     // With a status box in front of each title the Status column would repeat it.
     const columns = (renderLeading ? COLUMNS : [...COLUMNS, STATUS_COLUMN]).filter(
-        (column) => column.key !== hidden,
+        (column) =>
+            column.key !== hidden && (!isOptionalColumn(column.key) || columnPrefs[column.key]),
     );
+    const showEstimate = columnPrefs.estimate;
     const columnCount = columns.length + (renderLeading ? 1 : 0);
 
     function toggleGroup(key: string) {
@@ -471,7 +481,7 @@ function TaskTable({
                     )}
                     {showNotes && task.notes && <div className="task-notes">{task.notes}</div>}
                 </td>
-                {hidden !== "category" && (
+                {hidden !== "category" && columnPrefs.category && (
                     <td data-label="Category">
                         {task.categoryName ? (
                             <CategoryLabel task={task} onClick={onCategoryClick} />
@@ -480,7 +490,7 @@ function TaskTable({
                         )}
                     </td>
                 )}
-                {hidden !== "priority" && (
+                {hidden !== "priority" && columnPrefs.priority && (
                     <td data-label="Priority" className="col-center">
                         <span
                             className={`priority priority-${String(task.priority)}`}
@@ -490,10 +500,12 @@ function TaskTable({
                         </span>
                     </td>
                 )}
-                <DueCell task={task} />
-                <td data-label="Estimate" className="col-num">
-                    {task.estMinutes === null ? "—" : `${String(task.estMinutes)} min`}
-                </td>
+                {columnPrefs.due && <DueCell task={task} />}
+                {showEstimate && (
+                    <td data-label="Estimate" className="col-num">
+                        {task.estMinutes === null ? "—" : `${String(task.estMinutes)} min`}
+                    </td>
+                )}
                 {!renderLeading && hidden !== "status" && (
                     <td data-label="Status">
                         <span className={`status status-${task.status}`}>
@@ -560,25 +572,29 @@ function TaskTable({
                                                   : "none"
                                         }
                                     >
-                                        <button
-                                            type="button"
-                                            className={`sort-button ${active ? "sort-active" : ""}`}
-                                            onClick={() => {
-                                                setSort((current) => nextSort(current, column.key));
-                                            }}
-                                        >
-                                            {column.label}
-                                            <Icon
-                                                name={
-                                                    direction === "asc"
-                                                        ? "chevronUp"
-                                                        : direction === "desc"
-                                                          ? "chevronDown"
-                                                          : "sort"
-                                                }
-                                                size={12}
-                                            />
-                                        </button>
+                                        <div>
+                                            <button
+                                                type="button"
+                                                className={`sort-button ${active ? "sort-active" : ""}`}
+                                                onClick={() => {
+                                                    setSort((current) =>
+                                                        nextSort(current, column.key),
+                                                    );
+                                                }}
+                                            >
+                                                {column.label}
+                                                <Icon
+                                                    name={
+                                                        direction === "asc"
+                                                            ? "chevronUp"
+                                                            : direction === "desc"
+                                                              ? "chevronDown"
+                                                              : "sort"
+                                                    }
+                                                    size={12}
+                                                />
+                                            </button>
+                                        </div>
                                     </th>
                                 );
                             })}
