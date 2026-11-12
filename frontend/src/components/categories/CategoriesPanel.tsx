@@ -6,8 +6,6 @@ import {
     useDeleteCategory,
     useUpdateCategory,
 } from "../../hooks/categories/useManageCategories.js";
-import { useTasks } from "../../hooks/tasks/useTasks.js";
-import { describeDue, isPastDue } from "../../lib/dates.js";
 import Icon from "../ui/Icon.js";
 import NewCategoryForm from "./NewCategoryForm.js";
 import { useToast } from "../ui/toast-context.js";
@@ -18,43 +16,7 @@ type CategoriesPanelProps = {
     activeCategoryId: string;
     /** Filter the task list to a category ("" clears the filter). */
     onFilter: (categoryId: string) => void;
-    /** Start a new task in a category. */
-    onAddTask: (categoryId: string) => void;
 };
-
-// What the panel shows about each category's tasks, worked out from the task list.
-type CategoryStats = {
-    total: number;
-    open: number;
-    overdue: number;
-    /** The earliest due date among open tasks that aren't overdue yet. */
-    nextDue: string | null;
-};
-
-const NO_TASKS: CategoryStats = { total: 0, open: 0, overdue: 0, nextDue: null };
-
-// "4 open · 1 overdue · next due Tomorrow", or "No open tasks".
-function describeStats(stats: CategoryStats): string {
-    if (stats.open === 0) {
-        return "No open tasks";
-    }
-
-    const parts = [`${String(stats.open)} open`];
-
-    if (stats.overdue > 0) {
-        parts.push(`${String(stats.overdue)} overdue`);
-    }
-
-    if (stats.nextDue !== null) {
-        // "Tomorrow" and "In 2 days" read better mid-sentence in lowercase; dates stay as they are.
-        const label = describeDue(stats.nextDue, false).label;
-        const relative = /^(Today|Tomorrow|In )/.test(label);
-
-        parts.push(`next due ${relative ? label.charAt(0).toLowerCase() + label.slice(1) : label}`);
-    }
-
-    return parts.join(" · ");
-}
 
 // What one row is doing: just showing, being renamed/recolored, or asking
 // before it deletes.
@@ -62,14 +24,11 @@ type RowMode = "view" | "edit" | "confirm-delete";
 
 type CategoryRowProps = {
     category: CategoryDto;
-    stats: CategoryStats;
     active: boolean;
     onFilter: (categoryId: string) => void;
-    onAddTask: (categoryId: string) => void;
 };
 
-function CategoryRow({ category, stats, active, onFilter, onAddTask }: CategoryRowProps) {
-    const taskCount = stats.total;
+function CategoryRow({ category, active, onFilter }: CategoryRowProps) {
     const [mode, setMode] = useState<RowMode>("view");
     const [name, setName] = useState(category.name);
     const [color, setColor] = useState(category.color);
@@ -172,10 +131,7 @@ function CategoryRow({ category, stats, active, onFilter, onAddTask }: CategoryR
         return (
             <li className="category-row category-row-confirm">
                 <p>
-                    Delete <strong>{category.name}</strong>?{" "}
-                    {taskCount === 0
-                        ? "No tasks use it."
-                        : `${String(taskCount)} ${taskCount === 1 ? "task" : "tasks"} will keep existing and become uncategorized.`}
+                    Delete <strong>{category.name}</strong>?
                 </p>
                 <button
                     type="button"
@@ -198,7 +154,7 @@ function CategoryRow({ category, stats, active, onFilter, onAddTask }: CategoryR
                 type="button"
                 className="category-main"
                 aria-pressed={active}
-                title={active ? "Showing these tasks. Click to show all." : "Show only these tasks"}
+                title={active ? "Click to show everything" : "Click to filter by this category"}
                 onClick={() => {
                     onFilter(active ? "" : category.id);
                 }}
@@ -208,23 +164,9 @@ function CategoryRow({ category, stats, active, onFilter, onAddTask }: CategoryR
                     style={{ background: category.color }}
                     aria-hidden
                 />
-                <span className="category-text">
-                    <span className="category-name">{category.name}</span>
-                    <span className="muted category-stats">{describeStats(stats)}</span>
-                </span>
+                <span className="category-name">{category.name}</span>
             </button>
             <span className="category-actions">
-                <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={`Add a task to ${category.name}`}
-                    title="Add a task here"
-                    onClick={() => {
-                        onAddTask(category.id);
-                    }}
-                >
-                    <Icon name="plus" />
-                </button>
                 <button
                     type="button"
                     className="icon-button"
@@ -253,13 +195,9 @@ function CategoryRow({ category, stats, active, onFilter, onAddTask }: CategoryR
 }
 
 // A side panel for the user's categories. It is the only place categories are
-// added, renamed, recolored or deleted. It also shows where the work is (open and
-// overdue tasks per category), filters the task list to a category when clicked,
-// and starts a new task in one. Everything shown is worked out from the
-// already-loaded task list, so it is always in step with the table.
-function CategoriesPanel({ onClose, activeCategoryId, onFilter, onAddTask }: CategoriesPanelProps) {
+// added, renamed, recolored or deleted. Clicking a category filters the task list to it.
+function CategoriesPanel({ onClose, activeCategoryId, onFilter }: CategoriesPanelProps) {
     const categories = useCategories();
-    const tasks = useTasks();
     const toast = useToast();
     const [adding, setAdding] = useState(false);
 
@@ -279,60 +217,20 @@ function CategoriesPanel({ onClose, activeCategoryId, onFilter, onAddTask }: Cat
         };
     }, []);
 
-    const stats = new Map<string, CategoryStats>();
-
-    for (const task of tasks.data?.tasks ?? []) {
-        if (task.categoryId === null) {
-            continue;
-        }
-
-        const entry = { ...(stats.get(task.categoryId) ?? NO_TASKS) };
-        entry.total += 1;
-
-        if (task.status !== "done") {
-            entry.open += 1;
-
-            if (isPastDue(task.dueAt)) {
-                entry.overdue += 1;
-            } else if (
-                task.dueAt !== null &&
-                (entry.nextDue === null || task.dueAt < entry.nextDue)
-            ) {
-                entry.nextDue = task.dueAt;
-            }
-        }
-
-        stats.set(task.categoryId, entry);
-    }
-
     return (
         <aside className="task-panel" aria-labelledby="categories-panel-title">
             <div className="panel-title-row">
                 <h2 id="categories-panel-title">Categories</h2>
-                {!adding && (
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setAdding(true);
-                        }}
-                    >
-                        <Icon name="plus" />
-                        New category
-                    </button>
-                )}
+                <button
+                    type="button"
+                    className="icon-button"
+                    aria-label="Close categories"
+                    title="Close (Esc)"
+                    onClick={onClose}
+                >
+                    <Icon name="x" />
+                </button>
             </div>
-
-            {adding && (
-                <NewCategoryForm
-                    onCreated={(created) => {
-                        setAdding(false);
-                        toast(`Added "${created.name}"`);
-                    }}
-                    onCancel={() => {
-                        setAdding(false);
-                    }}
-                />
-            )}
 
             {categories.isLoading && <p className="muted">Loading categories...</p>}
             {categories.isError && <p role="alert">Could not load categories.</p>}
@@ -348,19 +246,36 @@ function CategoriesPanel({ onClose, activeCategoryId, onFilter, onAddTask }: Cat
                     <CategoryRow
                         key={category.id}
                         category={category}
-                        stats={stats.get(category.id) ?? NO_TASKS}
                         active={activeCategoryId === category.id}
                         onFilter={onFilter}
-                        onAddTask={onAddTask}
                     />
                 ))}
             </ul>
 
-            <div className="form-actions">
-                <button type="button" onClick={onClose}>
-                    Done
+            {adding && (
+                <NewCategoryForm
+                    onCreated={(created) => {
+                        setAdding(false);
+                        toast(`Added "${created.name}"`);
+                    }}
+                    onCancel={() => {
+                        setAdding(false);
+                    }}
+                />
+            )}
+
+            {!adding && (
+                <button
+                    type="button"
+                    className="category-add"
+                    onClick={() => {
+                        setAdding(true);
+                    }}
+                >
+                    <Icon name="plus" />
+                    New category
                 </button>
-            </div>
+            )}
         </aside>
     );
 }

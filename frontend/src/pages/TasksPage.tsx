@@ -282,9 +282,6 @@ function TasksPage() {
                         setPanel(null);
                     }}
                     onFilter={setChosenCategory}
-                    onAddTask={(categoryId) => {
-                        setPanel({ mode: "create", categoryId });
-                    }}
                 />
             )}
 
