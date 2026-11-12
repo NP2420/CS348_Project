@@ -265,7 +265,8 @@ function TasksPage() {
                             <DoneCheckbox
                                 task={task}
                                 disabled={actions.pendingIds.has(task.id)}
-                                onToggle={actions.toggleDone}
+                                onToggleDone={actions.toggleDone}
+                                onChangeStatus={actions.changeStatus}
                             />
                         )}
                     />

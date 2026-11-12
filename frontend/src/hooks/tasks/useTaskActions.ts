@@ -47,7 +47,11 @@ export function useTaskActions() {
                 }
 
                 toast(
-                    status === "done" ? `Completed "${saved.title}"` : `Reopened "${saved.title}"`,
+                    status === "done"
+                        ? `Completed "${saved.title}"`
+                        : status === "in_progress"
+                          ? `Started "${saved.title}"`
+                          : `Reopened "${saved.title}"`,
                     {
                         action: {
                             label: "Undo",
@@ -64,6 +68,13 @@ export function useTaskActions() {
 
     function toggleDone(task: TaskDto) {
         setStatus(task, task.status === "done" ? "todo" : "done", task.status);
+    }
+
+    // Pick any status from the status menu.
+    function changeStatus(task: TaskDto, status: TaskStatus) {
+        if (status !== task.status) {
+            setStatus(task, status, task.status);
+        }
     }
 
     function remove(task: TaskDto) {
@@ -88,5 +99,5 @@ export function useTaskActions() {
             .catch(showError);
     }
 
-    return { toggleDone, remove, pendingIds };
+    return { toggleDone, changeStatus, remove, pendingIds };
 }

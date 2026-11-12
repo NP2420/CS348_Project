@@ -112,14 +112,14 @@ describe("POST /api/tasks", () => {
 });
 
 describe("GET /api/tasks", () => {
-    it("lists only the user's tasks: open ones first, by due date", async () => {
+    it("lists only the user's tasks by due date, whatever their status", async () => {
         const alice = await createLoggedInUser();
         const bob = await createLoggedInUser();
         await createTask(alice.cookie, { title: "later", dueAt: daysFromNow(5) });
         await createTask(alice.cookie, {
             title: "finished",
             status: "done",
-            dueAt: daysFromNow(1),
+            dueAt: daysFromNow(2),
         });
         await createTask(alice.cookie, { title: "sooner", dueAt: daysFromNow(1) });
         await createTask(alice.cookie, { title: "no date" });
@@ -129,7 +129,7 @@ describe("GET /api/tasks", () => {
 
         expect(res.status).toBe(200);
         const titles = tasksResponse.parse(res.body).tasks.map((t) => t.title);
-        expect(titles).toEqual(["sooner", "later", "no date", "finished"]);
+        expect(titles).toEqual(["sooner", "finished", "later", "no date"]);
     });
 });
 

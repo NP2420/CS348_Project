@@ -299,15 +299,6 @@ a {
     letter-spacing: -0.01em;
 }
 
-.brand::before {
-    content: "";
-    width: 12px;
-    height: 12px;
-    background: var(--accent);
-    border-radius: 3px;
-    transform: rotate(45deg);
-}
-
 .nav {
     display: flex;
     flex: 1;
@@ -546,14 +537,64 @@ a {
     padding-right: 0;
 }
 
+/* The status box: empty = to do, diagonal half = in progress, check = done. */
 .done-checkbox {
+    position: relative;
     display: block;
     width: 18px;
     height: 18px;
     margin: 0;
     padding: 0;
-    accent-color: var(--accent);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 4px;
+    background: transparent;
     cursor: pointer;
+}
+
+/* The global button:hover would repaint the box, so each state sets its own. */
+.done-checkbox:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.done-checkbox[data-state="in_progress"]:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--accent-soft) 50%, var(--accent) 50%);
+}
+
+.done-checkbox[data-state="done"]:hover:not(:disabled) {
+    background: var(--accent);
+}
+
+.done-checkbox:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.done-checkbox[data-state="in_progress"] {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, transparent 50%, var(--accent) 50%);
+}
+
+.done-checkbox[data-state="done"] {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+.done-checkbox[data-state="done"]::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 1px;
+    width: 4px;
+    height: 9px;
+    border: solid var(--surface);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+/* A faint bar on the left edge marks tasks you've started. */
+.row-progress td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .due-today {
@@ -1309,15 +1350,6 @@ form[hidden] {
     color: var(--text) !important;
 }
 
-.auth-brand::before {
-    content: "";
-    width: 12px;
-    height: 12px;
-    background: var(--accent);
-    border-radius: 3px;
-    transform: rotate(45deg);
-}
-
 .page-header-actions {
     display: flex;
     gap: 8px;
@@ -1643,4 +1675,47 @@ form[hidden] {
 
 .daily-progress-done .progress-fill {
     background: var(--success);
+}
+
+/* ---------- Status menu (opens when hovering a task's status box) ---------- */
+
+.status-control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.status-menu {
+    position: fixed;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+}
+
+.status-menu-item {
+    justify-content: flex-start;
+    gap: 10px;
+    height: 34px;
+    padding: 0 10px;
+    font-weight: 400;
+    background: none;
+    border-color: transparent;
+}
+
+.status-menu-box {
+    cursor: default;
+    pointer-events: none;
+    width: 16px;
+    height: 16px;
+}
+
+.status-menu-box[data-state="done"]::after {
+    left: 4px;
+    top: 0;
 }

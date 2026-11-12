@@ -48,7 +48,7 @@ export async function listTasksForUser(userId: string, db: Executor = pool): Pro
         FROM tasks t
         LEFT JOIN categories c ON c.id = t.category_id
         WHERE t.user_id = $1
-        ORDER BY t.status = 'done', t.due_at NULLS LAST, t.priority DESC, t.created_at
+        ORDER BY t.due_at NULLS LAST, t.priority DESC, t.created_at
         `,
         [userId],
     );

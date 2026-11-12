@@ -19,8 +19,10 @@ const COLUMNS: Column[] = [
     { key: "priority", label: "Priority", className: "col-center" },
     { key: "due", label: "Due" },
     { key: "estimate", label: "Est.", className: "col-num" },
-    { key: "status", label: "Status" },
 ];
+
+// Shown only when the table has no status box in front of the title.
+const STATUS_COLUMN: Column = { key: "status", label: "Status" };
 
 // The Due cell: a relative label ("Tomorrow", "2 days overdue"), with the full
 // date as a tooltip. Sorting still uses the real date.
@@ -144,7 +146,7 @@ function TaskTable({
     onCategoryClick,
     groupBy = "none",
 }: TaskTableProps) {
-    const [sort, setSort] = useState<Sort>(null);
+    const [sort, setSort] = useState<Sort>({ key: "due", direction: "asc" });
     const sorted = useMemo(() => sortTasks(tasks, sort), [tasks, sort]);
     // Grouping happens after sorting, so the chosen sort order applies inside each group.
     const groups = useMemo(
@@ -156,7 +158,10 @@ function TaskTable({
     // The column a grouping is by would repeat the group's name on every row.
     const hidden: SortKey | null =
         groupBy === "category" || groupBy === "priority" || groupBy === "status" ? groupBy : null;
-    const columns = COLUMNS.filter((column) => column.key !== hidden);
+    // With a status box in front of each title the Status column would repeat it.
+    const columns = (renderLeading ? COLUMNS : [...COLUMNS, STATUS_COLUMN]).filter(
+        (column) => column.key !== hidden,
+    );
     const columnCount = columns.length + (renderLeading ? 1 : 0);
 
     function toggleGroup(key: string) {
@@ -177,6 +182,7 @@ function TaskTable({
                 key={task.id}
                 className={[
                     task.status === "done" ? "row-done" : "",
+                    task.status === "in_progress" ? "row-progress" : "",
                     selectedId === task.id ? "row-selected" : "",
                     onOpen ? "row-clickable" : "",
                 ].join(" ")}
@@ -243,7 +249,7 @@ function TaskTable({
                 <td data-label="Estimate" className="col-num">
                     {task.estMinutes === null ? "—" : `${String(task.estMinutes)} min`}
                 </td>
-                {hidden !== "status" && (
+                {!renderLeading && hidden !== "status" && (
                     <td data-label="Status">
                         <span className={`status status-${task.status}`}>
                             {STATUS_LABELS[task.status]}
@@ -260,8 +266,36 @@ function TaskTable({
                 <thead>
                     <tr>
                         {renderLeading && (
-                            <th className="col-leading">
-                                <span className="visually-hidden">Done</span>
+                            <th
+                                className="col-leading"
+                                aria-sort={
+                                    sort?.key === "status"
+                                        ? sort.direction === "asc"
+                                            ? "ascending"
+                                            : "descending"
+                                        : "none"
+                                }
+                            >
+                                <button
+                                    type="button"
+                                    className={`sort-button ${sort?.key === "status" ? "sort-active" : ""}`}
+                                    title="Sort by status"
+                                    aria-label="Sort by status"
+                                    onClick={() => {
+                                        setSort((current) => nextSort(current, "status"));
+                                    }}
+                                >
+                                    <Icon
+                                        name={
+                                            sort?.key === "status"
+                                                ? sort.direction === "asc"
+                                                    ? "chevronUp"
+                                                    : "chevronDown"
+                                                : "sort"
+                                        }
+                                        size={12}
+                                    />
+                                </button>
                             </th>
                         )}
                         {columns.map((column) => {
