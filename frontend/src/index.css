@@ -1901,3 +1901,111 @@ body:has(.page-with-panel) .bulk-bar {
 .toolbar-select .dropdown {
     min-width: 170px;
 }
+
+/* ---------- Keyboard shortcuts ---------- */
+
+kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 1px 6px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--muted);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+}
+
+.search-hint {
+    position: absolute;
+    right: 10px;
+    pointer-events: none;
+}
+
+/* The hint gives way once you click in or start typing. */
+.search input:focus ~ .search-hint,
+.search input:not(:placeholder-shown) ~ .search-hint {
+    display: none;
+}
+
+.task-table tbody tr.row-cursor {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.task-table tbody tr {
+    scroll-margin: 70px 0 90px;
+}
+
+.page-footer {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0 8px;
+}
+
+.link-button {
+    gap: 8px;
+    height: auto;
+    padding: 6px 10px;
+    font-size: 0.88rem;
+    font-weight: 400;
+    color: var(--muted);
+    background: none;
+    border-color: transparent;
+}
+
+.link-button:hover:not(:disabled) {
+    color: var(--text);
+    background: none;
+}
+
+.shortcuts-dialog {
+    width: min(440px, calc(100vw - 32px));
+    padding: 22px 24px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
+}
+
+.shortcuts-dialog::backdrop {
+    background: rgb(0 0 0 / 35%);
+}
+
+.shortcuts-dialog h2 {
+    margin: 0 0 14px;
+    font-size: 1.1rem;
+}
+
+.shortcuts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+}
+
+.shortcuts-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 34px;
+}
+
+.shortcuts-row dt {
+    display: flex;
+    gap: 4px;
+    width: 120px;
+    flex: none;
+}
+
+.shortcuts-row dd {
+    margin: 0;
+}
+
+.shortcuts-dialog:focus-visible {
+    outline: none;
+}

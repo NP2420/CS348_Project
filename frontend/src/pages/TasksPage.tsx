@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { TaskStatus } from "shared";
 
 import CategoriesPanel from "../components/categories/CategoriesPanel.js";
 import Dropdown from "../components/ui/Dropdown.js";
 import CategorySelect from "../components/categories/CategorySelect.js";
 import DailyProgress from "../components/tasks/DailyProgress.js";
+import { inOverlay, isTyping } from "../lib/keyboard.js";
+import ShortcutsDialog from "../components/tasks/ShortcutsDialog.js";
 import BulkActionBar from "../components/tasks/BulkActionBar.js";
 import DoneCheckbox from "../components/tasks/DoneCheckbox.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
@@ -30,14 +32,6 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
     })),
 ];
 
-// True when the user is typing somewhere, so keyboard shortcuts stay out of the way.
-function isTyping(target: EventTarget | null): boolean {
-    return (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-    );
-}
-
 // What the side panel shows: nothing, the new-task form, one task (by id, so it
 // always shows that task's latest saved data), or the category manager.
 type Panel =
@@ -55,6 +49,8 @@ function TasksPage() {
 
     // Client-side narrowing of the list (the Report page does server-side filtering).
     const [search, setSearch] = useState("");
+    const searchInput = useRef<HTMLInputElement>(null);
+    const [showShortcuts, setShowShortcuts] = useState(false);
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
     const [chosenCategory, setChosenCategory] = useState("");
     // How the list is split into sections; remembered between visits.
@@ -95,18 +91,29 @@ function TasksPage() {
     const showingCategories = panel?.mode === "categories";
 
     // "N" opens the new-task panel (when not typing in a field or a dialog is open).
+    // Page-wide keys: N (new task), / (search) and ? (the shortcuts list).
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
             if (
-                event.key.toLowerCase() === "n" &&
-                !event.ctrlKey &&
-                !event.metaKey &&
-                !event.altKey &&
-                !isTyping(event.target) &&
-                document.querySelector("dialog[open]") === null
+                event.ctrlKey ||
+                event.metaKey ||
+                event.altKey ||
+                isTyping(event.target) ||
+                inOverlay(event.target)
             ) {
+                return;
+            }
+
+            if (event.key.toLowerCase() === "n") {
                 event.preventDefault();
                 setPanel({ mode: "create" });
+            } else if (event.key === "/") {
+                event.preventDefault();
+                searchInput.current?.focus();
+                searchInput.current?.select();
+            } else if (event.key === "?") {
+                event.preventDefault();
+                setShowShortcuts(true);
             }
         }
 
@@ -153,13 +160,23 @@ function TasksPage() {
                         <span className="visually-hidden">Search tasks</span>
                         <Icon name="search" />
                         <input
+                            ref={searchInput}
                             type="search"
                             value={search}
                             onChange={(event) => {
                                 setSearch(event.target.value);
                             }}
                             placeholder="Search tasks"
+                            onKeyDown={(event) => {
+                                // Escape leaves the box (a second one clears what's typed).
+                                if (event.key === "Escape") {
+                                    event.currentTarget.blur();
+                                }
+                            }}
                         />
+                        <kbd className="search-hint" aria-hidden="true">
+                            /
+                        </kbd>
                     </label>
 
                     <div className="segmented" role="group" aria-label="Filter by status">
@@ -248,6 +265,7 @@ function TasksPage() {
 
                 {visibleTasks.length > 0 && (
                     <TaskTable
+                        onToggleDone={actions.toggleDone}
                         onSelectionChange={() => {
                             // The side panel would sit between you and the rows you are selecting.
                             setPanel((current) => (current?.mode === "edit" ? null : current));
@@ -274,6 +292,26 @@ function TasksPage() {
                     />
                 )}
             </section>
+
+            <div className="page-footer">
+                <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => {
+                        setShowShortcuts(true);
+                    }}
+                >
+                    <kbd>?</kbd> Keyboard shortcuts
+                </button>
+            </div>
+
+            {showShortcuts && (
+                <ShortcutsDialog
+                    onClose={() => {
+                        setShowShortcuts(false);
+                    }}
+                />
+            )}
 
             {showingCategories && (
                 <CategoriesPanel

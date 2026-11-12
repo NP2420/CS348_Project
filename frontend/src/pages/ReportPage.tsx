@@ -382,6 +382,7 @@ function ReportPage() {
                         />
                     ) : (
                         <TaskTable
+                            onToggleDone={actions.toggleDone}
                             onSelectionChange={() => {
                                 setOpenId(null);
                             }}

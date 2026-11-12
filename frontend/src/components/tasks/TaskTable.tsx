@@ -1,7 +1,14 @@
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import {
+    useEffect,
+    useEffectEvent,
+    useMemo,
+    useState,
+    type MouseEvent,
+    type ReactNode,
+} from "react";
 import type { TaskDto } from "shared";
 
-import { isTyping } from "../../lib/keyboard.js";
+import { inOverlay, isTyping, onControl } from "../../lib/keyboard.js";
 import { describeDue } from "../../lib/dates.js";
 import { STATUS_LABELS } from "../../lib/task-labels.js";
 import { groupTasks, type GroupBy, type TaskGroup } from "../../lib/task-groups.js";
@@ -103,6 +110,8 @@ type TaskTableProps = {
     renderBulkBar?: (selected: readonly TaskDto[], clear: () => void) => ReactNode;
     /** Called when a click changes the selection, e.g. to close the edit panel. */
     onSelectionChange?: () => void;
+    /** Lets the Space key complete (or reopen) the highlighted task. */
+    onToggleDone?: (task: TaskDto) => void;
 };
 
 type GroupRowsProps = {
@@ -160,6 +169,7 @@ function TaskTable({
     groupBy = "none",
     renderBulkBar,
     onSelectionChange,
+    onToggleDone,
 }: TaskTableProps) {
     const [sort, setSort] = useState<Sort>({ key: "due", direction: "asc" });
     const sorted = useMemo(() => sortTasks(tasks, sort), [tasks, sort]);
@@ -213,6 +223,78 @@ function TaskTable({
         setSelectedIds(new Set());
         setAnchorId(null);
     }
+
+    // The keyboard cursor: J and K move it, and Enter, Space and X act on it. A
+    // click moves it too, but only shows it once the keyboard takes over.
+    const [cursorId, setCursorId] = useState<string | null>(null);
+    const [cursorShown, setCursorShown] = useState(false);
+
+    const onShortcut = useEffectEvent((event: KeyboardEvent) => {
+        if (
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            isTyping(event.target) ||
+            inOverlay(event.target)
+        ) {
+            return;
+        }
+
+        const index = visibleTasks.findIndex((item) => item.id === cursorId);
+        const current = index === -1 || !cursorShown ? undefined : visibleTasks[index];
+        const key = event.key.toLowerCase();
+
+        if (key === "j" || key === "k") {
+            event.preventDefault();
+            const last = visibleTasks.length - 1;
+            const next =
+                index === -1 ? 0 : key === "j" ? Math.min(index + 1, last) : Math.max(index - 1, 0);
+            setCursorId(visibleTasks[next]?.id ?? null);
+            setCursorShown(true);
+        } else if (key === "escape") {
+            if (cursorShown && selected.length === 0 && !event.defaultPrevented) {
+                setCursorShown(false);
+            }
+        } else if (current && !onControl(event.target)) {
+            if (key === "enter" && onOpen) {
+                event.preventDefault();
+                onOpen(current);
+            } else if (key === " " && onToggleDone) {
+                event.preventDefault();
+                onToggleDone(current);
+            } else if (key === "x" && selectable) {
+                event.preventDefault();
+                onSelectionChange?.();
+                setSelectedIds((existing) => {
+                    const next = new Set(existing);
+
+                    if (!next.delete(current.id)) {
+                        next.add(current.id);
+                    }
+
+                    return next;
+                });
+                setAnchorId(current.id);
+            }
+        }
+    });
+
+    useEffect(() => {
+        window.addEventListener("keydown", onShortcut);
+
+        return () => {
+            window.removeEventListener("keydown", onShortcut);
+        };
+    }, []);
+
+    // Keep the cursor row on screen as it moves.
+    useEffect(() => {
+        if (cursorShown && cursorId !== null) {
+            document
+                .querySelector(`[data-task-id="${cursorId}"]`)
+                ?.scrollIntoView({ block: "nearest" });
+        }
+    }, [cursorId, cursorShown]);
 
     // A click anywhere outside the table, the bulk bar, its menus and the toasts
     // (which carry the Undo) ends the selection.
@@ -270,6 +352,9 @@ function TaskTable({
     //   (Ctrl/Cmd+Shift+click adds that range to what is already selected).
     // - A plain click drops the selection and opens the task.
     function activate(event: MouseEvent, task: TaskDto) {
+        setCursorId(task.id);
+        setCursorShown(false);
+
         if (!selectable) {
             if (!hasTextSelection()) {
                 onOpen?.(task);
@@ -329,12 +414,14 @@ function TaskTable({
         return (
             <tr
                 key={task.id}
+                data-task-id={task.id}
                 className={[
                     task.status === "done" ? "row-done" : "",
                     task.status === "in_progress" ? "row-progress" : "",
                     selectedId === task.id ? "row-selected" : "",
                     onOpen ? "row-clickable" : "",
                     selectedIds.has(task.id) ? "row-checked" : "",
+                    cursorShown && cursorId === task.id ? "row-cursor" : "",
                 ].join(" ")}
                 aria-selected={onOpen ? selectedId === task.id : undefined}
                 // Holding Ctrl/Cmd/Shift while clicking would also select text.
