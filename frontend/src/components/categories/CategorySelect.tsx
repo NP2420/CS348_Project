@@ -1,28 +1,37 @@
-import type { ComponentProps } from "react";
-
 import { useCategories } from "../../hooks/categories/useCategories.js";
+import Dropdown from "../ui/Dropdown.js";
 
-type CategorySelectProps = Omit<ComponentProps<"select">, "children"> & {
-    /** Label for the empty option: "No category" on a task form, "All categories" on a filter. */
+type CategorySelectProps = {
+    /** The chosen category's id, or "" for none. */
+    value: string;
+    onChange: (categoryId: string) => void;
+    /** Label for the empty choice: "No category" on a task form, "All categories" on a filter. */
     emptyLabel: string;
+    ariaLabel?: string | undefined;
+    disabled?: boolean | undefined;
 };
 
-// A <select> whose options are the user's categories from GET /api/categories.
+// A drop-down whose choices are the user's categories from GET /api/categories.
 // Nothing is hard-coded: add a row to the categories table and it appears here.
-// Accepts normal <select> props, so it works with react-hook-form's register().
-function CategorySelect({ emptyLabel, disabled, ...selectProps }: CategorySelectProps) {
+function CategorySelect({ value, onChange, emptyLabel, ariaLabel, disabled }: CategorySelectProps) {
     const { data, isLoading, isError } = useCategories();
 
     return (
         <>
-            <select {...selectProps} disabled={disabled === true || isLoading}>
-                <option value="">{isLoading ? "Loading categories..." : emptyLabel}</option>
-                {data?.categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                        {category.name}
-                    </option>
-                ))}
-            </select>
+            <Dropdown
+                value={value}
+                onChange={onChange}
+                ariaLabel={ariaLabel}
+                disabled={disabled === true || isLoading}
+                options={[
+                    { value: "", label: isLoading ? "Loading categories..." : emptyLabel },
+                    ...(data?.categories.map((category) => ({
+                        value: category.id,
+                        label: category.name,
+                        swatch: category.color,
+                    })) ?? []),
+                ]}
+            />
             {isError && <span role="alert">Could not load categories.</span>}
         </>
     );

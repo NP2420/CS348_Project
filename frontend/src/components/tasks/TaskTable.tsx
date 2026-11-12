@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import type { TaskDto } from "shared";
 
+import { isTyping } from "../../lib/keyboard.js";
 import { describeDue } from "../../lib/dates.js";
 import { STATUS_LABELS } from "../../lib/task-labels.js";
 import { groupTasks, type GroupBy, type TaskGroup } from "../../lib/task-groups.js";
@@ -67,6 +68,11 @@ function CategoryLabel({
             className="category-button"
             title={`Show only ${task.categoryName ?? ""} tasks`}
             onClick={(event) => {
+                // With a modifier held this is a selection click on the row, not a filter.
+                if (event.shiftKey || event.ctrlKey || event.metaKey) {
+                    return;
+                }
+
                 // Don't also open the task.
                 event.stopPropagation();
                 onClick(categoryId);
@@ -90,6 +96,13 @@ type TaskTableProps = {
     onCategoryClick?: (categoryId: string) => void;
     /** Split the rows into sections. The column the sections are by is hidden. */
     groupBy?: GroupBy;
+    /**
+     * When given, rows can be selected (Ctrl/Cmd+click, Shift+click for a range,
+     * Ctrl/Cmd+A for all), and this renders the bar shown while any are selected.
+     */
+    renderBulkBar?: (selected: readonly TaskDto[], clear: () => void) => ReactNode;
+    /** Called when a click changes the selection, e.g. to close the edit panel. */
+    onSelectionChange?: () => void;
 };
 
 type GroupRowsProps = {
@@ -145,6 +158,8 @@ function TaskTable({
     showNotes = false,
     onCategoryClick,
     groupBy = "none",
+    renderBulkBar,
+    onSelectionChange,
 }: TaskTableProps) {
     const [sort, setSort] = useState<Sort>({ key: "due", direction: "asc" });
     const sorted = useMemo(() => sortTasks(tasks, sort), [tasks, sort]);
@@ -176,6 +191,140 @@ function TaskTable({
         });
     }
 
+    // Row selection. The order matters for Shift+click, so it follows what's on
+    // screen: sorted, grouped, and without the rows of folded groups.
+    const selectable = renderBulkBar !== undefined;
+    const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+    const [anchorId, setAnchorId] = useState<string | null>(null);
+    const visibleTasks = useMemo(
+        () =>
+            groups
+                ? groups.flatMap((group) => (collapsed.has(group.key) ? [] : group.tasks))
+                : sorted,
+        [groups, collapsed, sorted],
+    );
+    // Tasks that were deleted or filtered away drop out of the selection by themselves.
+    const selected = useMemo(
+        () => tasks.filter((task) => selectedIds.has(task.id)),
+        [tasks, selectedIds],
+    );
+
+    function clearSelection() {
+        setSelectedIds(new Set());
+        setAnchorId(null);
+    }
+
+    // A click anywhere outside the table, the bulk bar, its menus and the toasts
+    // (which carry the Undo) ends the selection.
+    const hasSelection = selected.length > 0;
+
+    useEffect(() => {
+        if (!hasSelection) {
+            return;
+        }
+
+        function onClick(event: globalThis.MouseEvent) {
+            if (
+                event.target instanceof Element &&
+                !event.target.closest(".table-wrap, .bulk-bar, .dropdown-menu, .toasts")
+            ) {
+                setSelectedIds(new Set());
+                setAnchorId(null);
+            }
+        }
+
+        window.addEventListener("click", onClick);
+
+        return () => {
+            window.removeEventListener("click", onClick);
+        };
+    }, [hasSelection]);
+
+    // Ctrl/Cmd+A selects every task on screen (unless you're typing somewhere).
+    useEffect(() => {
+        if (!selectable) {
+            return;
+        }
+
+        function onKeyDown(event: KeyboardEvent) {
+            if (
+                (event.ctrlKey || event.metaKey) &&
+                event.key.toLowerCase() === "a" &&
+                !isTyping(event.target)
+            ) {
+                event.preventDefault();
+                setSelectedIds(new Set(visibleTasks.map((task) => task.id)));
+            }
+        }
+
+        window.addEventListener("keydown", onKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", onKeyDown);
+        };
+    }, [selectable, visibleTasks]);
+
+    // What a click on a row does, like in a mail app or file manager:
+    // - Ctrl/Cmd+click adds the row to the selection, or takes it out.
+    // - Shift+click selects everything from the last clicked row to this one
+    //   (Ctrl/Cmd+Shift+click adds that range to what is already selected).
+    // - A plain click drops the selection and opens the task.
+    function activate(event: MouseEvent, task: TaskDto) {
+        if (!selectable) {
+            if (!hasTextSelection()) {
+                onOpen?.(task);
+            }
+
+            return;
+        }
+
+        if (event.shiftKey || event.ctrlKey || event.metaKey) {
+            onSelectionChange?.();
+        }
+
+        if (event.shiftKey) {
+            const from = visibleTasks.findIndex((item) => item.id === anchorId);
+            const to = visibleTasks.findIndex((item) => item.id === task.id);
+
+            if (from === -1) {
+                // Nothing to measure from yet: start here.
+                setSelectedIds(new Set([task.id]));
+                setAnchorId(task.id);
+            } else {
+                const range = visibleTasks
+                    .slice(Math.min(from, to), Math.max(from, to) + 1)
+                    .map((item) => item.id);
+                const keep = event.ctrlKey || event.metaKey ? selectedIds : new Set<string>();
+                // The anchor stays where it is, so the range can be adjusted by shift-clicking again.
+                setSelectedIds(new Set([...keep, ...range]));
+            }
+
+            return;
+        }
+
+        if (event.ctrlKey || event.metaKey) {
+            setSelectedIds((current) => {
+                const next = new Set(current);
+
+                if (!next.delete(task.id)) {
+                    next.add(task.id);
+                }
+
+                return next;
+            });
+            setAnchorId(task.id);
+
+            return;
+        }
+
+        setSelectedIds(new Set());
+        setAnchorId(task.id);
+
+        if (!hasTextSelection()) {
+            onOpen?.(task);
+        }
+    }
+
     function renderRow(task: TaskDto) {
         return (
             <tr
@@ -185,14 +334,23 @@ function TaskTable({
                     task.status === "in_progress" ? "row-progress" : "",
                     selectedId === task.id ? "row-selected" : "",
                     onOpen ? "row-clickable" : "",
+                    selectedIds.has(task.id) ? "row-checked" : "",
                 ].join(" ")}
                 aria-selected={onOpen ? selectedId === task.id : undefined}
-                onClick={
-                    onOpen
-                        ? () => {
-                              if (!hasTextSelection()) {
-                                  onOpen(task);
+                // Holding Ctrl/Cmd/Shift while clicking would also select text.
+                onMouseDown={
+                    selectable
+                        ? (event) => {
+                              if (event.shiftKey || event.ctrlKey || event.metaKey) {
+                                  event.preventDefault();
                               }
+                          }
+                        : undefined
+                }
+                onClick={
+                    onOpen || selectable
+                        ? (event) => {
+                              activate(event, task);
                           }
                         : undefined
                 }
@@ -214,9 +372,9 @@ function TaskTable({
                             type="button"
                             className="task-title task-title-button"
                             onClick={(event) => {
-                                // Open here, and stop the row from opening it a second time.
+                                // Handle it here, and stop the row from doing it a second time.
                                 event.stopPropagation();
-                                onOpen(task);
+                                activate(event, task);
                             }}
                         >
                             {task.title}
@@ -261,101 +419,104 @@ function TaskTable({
     }
 
     return (
-        <div className="table-wrap">
-            <table className="task-table">
-                <thead>
-                    <tr>
-                        {renderLeading && (
-                            <th
-                                className="col-leading"
-                                aria-sort={
-                                    sort?.key === "status"
-                                        ? sort.direction === "asc"
-                                            ? "ascending"
-                                            : "descending"
-                                        : "none"
-                                }
-                            >
-                                <button
-                                    type="button"
-                                    className={`sort-button ${sort?.key === "status" ? "sort-active" : ""}`}
-                                    title="Sort by status"
-                                    aria-label="Sort by status"
-                                    onClick={() => {
-                                        setSort((current) => nextSort(current, "status"));
-                                    }}
-                                >
-                                    <Icon
-                                        name={
-                                            sort?.key === "status"
-                                                ? sort.direction === "asc"
-                                                    ? "chevronUp"
-                                                    : "chevronDown"
-                                                : "sort"
-                                        }
-                                        size={12}
-                                    />
-                                </button>
-                            </th>
-                        )}
-                        {columns.map((column) => {
-                            const active = sort?.key === column.key;
-                            const direction = active ? sort.direction : null;
-
-                            return (
+        <>
+            <div className="table-wrap">
+                <table className="task-table">
+                    <thead>
+                        <tr>
+                            {renderLeading && (
                                 <th
-                                    key={column.key}
-                                    className={column.className}
+                                    className="col-leading"
                                     aria-sort={
-                                        direction === "asc"
-                                            ? "ascending"
-                                            : direction === "desc"
-                                              ? "descending"
-                                              : "none"
+                                        sort?.key === "status"
+                                            ? sort.direction === "asc"
+                                                ? "ascending"
+                                                : "descending"
+                                            : "none"
                                     }
                                 >
                                     <button
                                         type="button"
-                                        className={`sort-button ${active ? "sort-active" : ""}`}
+                                        className={`sort-button ${sort?.key === "status" ? "sort-active" : ""}`}
+                                        title="Sort by status"
+                                        aria-label="Sort by status"
                                         onClick={() => {
-                                            setSort((current) => nextSort(current, column.key));
+                                            setSort((current) => nextSort(current, "status"));
                                         }}
                                     >
-                                        {column.label}
                                         <Icon
                                             name={
-                                                direction === "asc"
-                                                    ? "chevronUp"
-                                                    : direction === "desc"
-                                                      ? "chevronDown"
-                                                      : "sort"
+                                                sort?.key === "status"
+                                                    ? sort.direction === "asc"
+                                                        ? "chevronUp"
+                                                        : "chevronDown"
+                                                    : "sort"
                                             }
                                             size={12}
                                         />
                                     </button>
                                 </th>
-                            );
-                        })}
-                    </tr>
-                </thead>
-                <tbody>
-                    {groups
-                        ? groups.map((group) => (
-                              <GroupRows
-                                  key={group.key}
-                                  group={group}
-                                  columnCount={columnCount}
-                                  collapsed={collapsed.has(group.key)}
-                                  onToggle={() => {
-                                      toggleGroup(group.key);
-                                  }}
-                                  renderRow={renderRow}
-                              />
-                          ))
-                        : sorted.map(renderRow)}
-                </tbody>
-            </table>
-        </div>
+                            )}
+                            {columns.map((column) => {
+                                const active = sort?.key === column.key;
+                                const direction = active ? sort.direction : null;
+
+                                return (
+                                    <th
+                                        key={column.key}
+                                        className={column.className}
+                                        aria-sort={
+                                            direction === "asc"
+                                                ? "ascending"
+                                                : direction === "desc"
+                                                  ? "descending"
+                                                  : "none"
+                                        }
+                                    >
+                                        <button
+                                            type="button"
+                                            className={`sort-button ${active ? "sort-active" : ""}`}
+                                            onClick={() => {
+                                                setSort((current) => nextSort(current, column.key));
+                                            }}
+                                        >
+                                            {column.label}
+                                            <Icon
+                                                name={
+                                                    direction === "asc"
+                                                        ? "chevronUp"
+                                                        : direction === "desc"
+                                                          ? "chevronDown"
+                                                          : "sort"
+                                                }
+                                                size={12}
+                                            />
+                                        </button>
+                                    </th>
+                                );
+                            })}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {groups
+                            ? groups.map((group) => (
+                                  <GroupRows
+                                      key={group.key}
+                                      group={group}
+                                      columnCount={columnCount}
+                                      collapsed={collapsed.has(group.key)}
+                                      onToggle={() => {
+                                          toggleGroup(group.key);
+                                      }}
+                                      renderRow={renderRow}
+                                  />
+                              ))
+                            : sorted.map(renderRow)}
+                    </tbody>
+                </table>
+            </div>
+            {renderBulkBar && selected.length > 0 && renderBulkBar(selected, clearSelection)}
+        </>
     );
 }
 

@@ -1686,28 +1686,6 @@ form[hidden] {
     gap: 2px;
 }
 
-.status-menu {
-    position: fixed;
-    z-index: 60;
-    display: flex;
-    flex-direction: column;
-    padding: 4px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
-}
-
-.status-menu-item {
-    justify-content: flex-start;
-    gap: 10px;
-    height: 34px;
-    padding: 0 10px;
-    font-weight: 400;
-    background: none;
-    border-color: transparent;
-}
-
 .status-menu-box {
     cursor: default;
     pointer-events: none;
@@ -1718,4 +1696,173 @@ form[hidden] {
 .status-menu-box[data-state="done"]::after {
     left: 4px;
     top: 0;
+}
+
+/* ---------- Selection and the bulk bar ---------- */
+
+.task-table tbody tr.row-checked {
+    background: var(--accent-soft);
+}
+
+.bulk-bar {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow:
+        0 12px 32px rgb(0 0 0 / 20%),
+        0 2px 6px rgb(0 0 0 / 8%);
+    transform: translateX(-50%);
+}
+
+/* Keep the bar clear of the side panel. */
+body:has(.page-with-panel) .bulk-bar {
+    left: calc(50% - 220px);
+}
+
+.bulk-bar button {
+    width: auto;
+    height: 34px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    background-color: transparent;
+    border-color: transparent;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.bulk-bar button:hover:not(:disabled) {
+    background-color: var(--surface-sunken);
+}
+
+.bulk-count {
+    padding: 0 8px 0 2px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.bulk-divider {
+    width: 1px;
+    height: 22px;
+    margin: 0 6px;
+    background: var(--border-strong);
+}
+
+.bulk-bar .bulk-delete {
+    gap: 7px;
+    padding: 0 12px 0 10px;
+    color: var(--danger);
+}
+
+/* The label's capital letters sit above the line's middle, so lift the icon to match. */
+.bulk-delete .icon {
+    transform: translateY(-1px);
+}
+
+.bulk-bar .bulk-delete:hover:not(:disabled) {
+    background-color: var(--danger-soft);
+}
+
+.bulk-clear {
+    width: 34px;
+    padding: 0;
+    color: var(--muted);
+}
+
+/* ---------- Dropdown: the one select used across the app ---------- */
+
+.dropdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-weight: 400;
+    text-align: left;
+}
+
+.dropdown-value {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dropdown .icon {
+    flex: none;
+    color: var(--muted);
+}
+
+.dropdown-field {
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    font-size: 0.95rem;
+    justify-content: flex-start;
+}
+
+.dropdown-field[aria-expanded="true"] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.dropdown-ghost {
+    height: 34px;
+    padding: 0 8px 0 10px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.dropdown-ghost .dropdown-placeholder {
+    color: var(--text);
+}
+
+.dropdown-menu {
+    position: fixed;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+}
+
+.dropdown-option {
+    justify-content: flex-start;
+    gap: 10px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 0.9rem;
+    font-weight: 400;
+    background: none;
+    border-color: transparent;
+}
+
+.dropdown-option:focus-visible {
+    background: var(--surface-sunken);
+    box-shadow: none;
+    border-color: transparent;
+}
+
+.dropdown-option-label {
+    flex: 1;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+}
+
+.dropdown-option .icon {
+    color: var(--accent);
+}
+
+.toolbar-select .dropdown {
+    min-width: 170px;
 }

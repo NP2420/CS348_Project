@@ -1,8 +1,10 @@
 import { useId, useState } from "react";
 import { taskReportQuery, type TaskReportQuery, type TaskStatus } from "shared";
 
+import Dropdown from "../components/ui/Dropdown.js";
 import CategorySelect from "../components/categories/CategorySelect.js";
 import TaskCalendar from "../components/reports/TaskCalendar.js";
+import BulkActionBar from "../components/tasks/BulkActionBar.js";
 import DoneCheckbox from "../components/tasks/DoneCheckbox.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
 import TaskTable from "../components/tasks/TaskTable.js";
@@ -15,6 +17,16 @@ import { readSession, writeSession } from "../lib/session-storage.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
 
 const PRIORITIES = ["1", "2", "3", "4", "5"];
+
+const PRIORITY_FILTER_OPTIONS = [
+    { value: "", label: "Any" },
+    ...PRIORITIES.map((p) => ({ value: p, label: p })),
+];
+
+const STATUS_FILTER_OPTIONS = [
+    { value: "", label: "Any status" },
+    ...Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label })),
+];
 
 // The filter form's inputs, as text (what the <select>/<input> elements hold).
 type FilterInputs = {
@@ -259,36 +271,24 @@ function ReportPage() {
             >
                 <label className="field span-3">
                     Priority from
-                    <select
+                    <Dropdown
                         value={inputs.priorityMin}
-                        onChange={(event) => {
-                            set("priorityMin", event.target.value);
+                        onChange={(value) => {
+                            set("priorityMin", value);
                         }}
-                    >
-                        <option value="">Any</option>
-                        {PRIORITIES.map((p) => (
-                            <option key={p} value={p}>
-                                {p}
-                            </option>
-                        ))}
-                    </select>
+                        options={PRIORITY_FILTER_OPTIONS}
+                    />
                 </label>
 
                 <label className="field span-3">
                     Priority to
-                    <select
+                    <Dropdown
                         value={inputs.priorityMax}
-                        onChange={(event) => {
-                            set("priorityMax", event.target.value);
+                        onChange={(value) => {
+                            set("priorityMax", value);
                         }}
-                    >
-                        <option value="">Any</option>
-                        {PRIORITIES.map((p) => (
-                            <option key={p} value={p}>
-                                {p}
-                            </option>
-                        ))}
-                    </select>
+                        options={PRIORITY_FILTER_OPTIONS}
+                    />
                 </label>
 
                 <label className="field span-3">
@@ -296,27 +296,21 @@ function ReportPage() {
                     <CategorySelect
                         emptyLabel="All categories"
                         value={inputs.categoryId}
-                        onChange={(event) => {
-                            set("categoryId", event.target.value);
+                        onChange={(value) => {
+                            set("categoryId", value);
                         }}
                     />
                 </label>
 
                 <label className="field span-3">
                     Status
-                    <select
+                    <Dropdown
                         value={inputs.status}
-                        onChange={(event) => {
-                            set("status", event.target.value);
+                        onChange={(value) => {
+                            set("status", value);
                         }}
-                    >
-                        <option value="">Any status</option>
-                        {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                            <option key={value} value={value}>
-                                {label}
-                            </option>
-                        ))}
-                    </select>
+                        options={STATUS_FILTER_OPTIONS}
+                    />
                 </label>
 
                 <label className="field span-3">
@@ -388,6 +382,12 @@ function ReportPage() {
                         />
                     ) : (
                         <TaskTable
+                            onSelectionChange={() => {
+                                setOpenId(null);
+                            }}
+                            renderBulkBar={(selected, clear) => (
+                                <BulkActionBar tasks={selected} onClear={clear} />
+                            )}
                             tasks={tasks}
                             showNotes
                             onOpen={openFromReport}

@@ -140,7 +140,7 @@ function DoneCheckbox({ task, disabled, onToggleDone, onChangeStatus }: DoneChec
             />
             {menu && (
                 <div
-                    className="status-menu"
+                    className="dropdown-menu"
                     ref={list}
                     role="menu"
                     style={{ top: menu.top, left: menu.left, width: MENU_WIDTH }}
@@ -150,7 +150,7 @@ function DoneCheckbox({ task, disabled, onToggleDone, onChangeStatus }: DoneChec
                             key={status}
                             type="button"
                             role="menuitem"
-                            className="status-menu-item"
+                            className="dropdown-option"
                             onClick={() => {
                                 setMenu(null);
                                 onChangeStatus(task, status);

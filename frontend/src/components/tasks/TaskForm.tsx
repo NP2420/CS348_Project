@@ -5,6 +5,17 @@ import type { ApiError } from "../../api/client.js";
 import { dueDateInputToIso, isoToDueDateInput } from "../../lib/dates.js";
 import { STATUS_LABELS } from "../../lib/task-labels.js";
 import CategorySelect from "../categories/CategorySelect.js";
+import Dropdown from "../ui/Dropdown.js";
+
+const STATUS_VALUES: TaskStatus[] = ["todo", "in_progress", "done"];
+
+const PRIORITY_OPTIONS = [
+    { value: "5", label: "5 (highest)" },
+    { value: "4", label: "4" },
+    { value: "3", label: "3" },
+    { value: "2", label: "2" },
+    { value: "1", label: "1 (lowest)" },
+];
 
 type TaskFormProps = {
     /** The task being edited; omit to create a new one. */
@@ -94,26 +105,13 @@ function TaskForm({
                 <CategorySelect
                     emptyLabel="No category"
                     value={categoryId}
-                    onChange={(event) => {
-                        setCategoryId(event.target.value);
-                    }}
+                    onChange={setCategoryId}
                 />
             </label>
 
             <label className="field span-3">
                 Priority
-                <select
-                    value={priority}
-                    onChange={(event) => {
-                        setPriority(event.target.value);
-                    }}
-                >
-                    <option value="5">5 (highest)</option>
-                    <option value="4">4</option>
-                    <option value="3">3</option>
-                    <option value="2">2</option>
-                    <option value="1">1 (lowest)</option>
-                </select>
+                <Dropdown value={priority} onChange={setPriority} options={PRIORITY_OPTIONS} />
             </label>
 
             <label className="field span-3">
@@ -144,18 +142,16 @@ function TaskForm({
 
             <label className="field span-3">
                 Status
-                <select
+                <Dropdown
                     value={status}
-                    onChange={(event) => {
-                        setStatus(event.target.value as TaskStatus);
+                    onChange={(value) => {
+                        setStatus(STATUS_VALUES.find((item) => item === value) ?? "todo");
                     }}
-                >
-                    {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                        <option key={value} value={value}>
-                            {label}
-                        </option>
-                    ))}
-                </select>
+                    options={STATUS_VALUES.map((value) => ({
+                        value,
+                        label: STATUS_LABELS[value],
+                    }))}
+                />
             </label>
 
             <label className="field span-12">

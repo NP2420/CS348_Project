@@ -1,5 +1,5 @@
 import { useMutationState } from "@tanstack/react-query";
-import type { TaskDto, TaskStatus } from "shared";
+import type { CreateTaskBody, TaskDto, TaskStatus } from "shared";
 
 import { useToast } from "../../components/ui/toast-context.js";
 import { editableFields } from "../../lib/task-fields.js";
@@ -99,5 +99,97 @@ export function useTaskActions() {
             .catch(showError);
     }
 
-    return { toggleDone, changeStatus, remove, pendingIds };
+    // Change the same fields on several tasks at once (the bulk bar). One toast
+    // covers the whole batch, and its Undo puts every task back as it was.
+    async function updateMany(
+        tasks: readonly TaskDto[],
+        patch: Partial<CreateTaskBody>,
+        message: string,
+    ) {
+        const results = await Promise.allSettled(
+            tasks.map((task) =>
+                updateTask.mutateAsync({
+                    id: task.id,
+                    input: { ...editableFields(task), ...patch, version: task.version },
+                }),
+            ),
+        );
+        const saved = results.flatMap((result, index) => {
+            const original = tasks[index];
+
+            return result.status === "fulfilled" && original
+                ? [{ original, saved: result.value.task }]
+                : [];
+        });
+
+        if (saved.length < tasks.length) {
+            toast(
+                `${String(tasks.length - saved.length)} of ${String(tasks.length)} tasks couldn't be updated`,
+                {
+                    tone: "error",
+                },
+            );
+        }
+
+        if (saved.length === 0) {
+            return;
+        }
+
+        toast(message, {
+            action: {
+                label: "Undo",
+                onClick: () => {
+                    // `saved` has the new versions, so the undo isn't seen as a conflict.
+                    Promise.allSettled(
+                        saved.map(({ original, saved: current }) =>
+                            updateTask.mutateAsync({
+                                id: current.id,
+                                input: { ...editableFields(original), version: current.version },
+                            }),
+                        ),
+                    ).catch(() => undefined);
+                },
+            },
+        });
+    }
+
+    async function removeMany(tasks: readonly TaskDto[]) {
+        const results = await Promise.allSettled(
+            tasks.map((task) => deleteTask.mutateAsync(task.id)),
+        );
+        const removed = tasks.filter((_, index) => results[index]?.status === "fulfilled");
+
+        if (removed.length < tasks.length) {
+            toast(
+                `${String(tasks.length - removed.length)} of ${String(tasks.length)} tasks couldn't be deleted`,
+                {
+                    tone: "error",
+                },
+            );
+        }
+
+        if (removed.length === 0) {
+            return;
+        }
+
+        toast(`Deleted ${String(removed.length)} ${removed.length === 1 ? "task" : "tasks"}`, {
+            action: {
+                label: "Undo",
+                // Re-create them with the same details (they get new ids).
+                onClick: () => {
+                    Promise.allSettled(
+                        removed.map((task) => createTask.mutateAsync(editableFields(task))),
+                    )
+                        .then(() => {
+                            toast(
+                                `Restored ${String(removed.length)} ${removed.length === 1 ? "task" : "tasks"}`,
+                            );
+                        })
+                        .catch(() => undefined);
+                },
+            },
+        });
+    }
+
+    return { toggleDone, changeStatus, remove, updateMany, removeMany, pendingIds };
 }

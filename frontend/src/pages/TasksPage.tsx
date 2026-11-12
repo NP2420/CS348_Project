@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { TaskStatus } from "shared";
 
 import CategoriesPanel from "../components/categories/CategoriesPanel.js";
+import Dropdown from "../components/ui/Dropdown.js";
 import CategorySelect from "../components/categories/CategorySelect.js";
 import DailyProgress from "../components/tasks/DailyProgress.js";
+import BulkActionBar from "../components/tasks/BulkActionBar.js";
 import DoneCheckbox from "../components/tasks/DoneCheckbox.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
 import TaskTable from "../components/tasks/TaskTable.js";
@@ -180,31 +182,24 @@ function TasksPage() {
                         <CategorySelect
                             emptyLabel="All categories"
                             value={categoryFilter}
-                            onChange={(event) => {
-                                setChosenCategory(event.target.value);
-                            }}
+                            onChange={setChosenCategory}
+                            ariaLabel="Filter by category"
                         />
                     </label>
 
                     <label className="toolbar-select">
                         <span className="visually-hidden">Group tasks</span>
-                        <select
+                        <Dropdown
                             value={groupBy}
-                            onChange={(event) => {
-                                const value = event.target.value;
-
+                            ariaLabel="Group tasks"
+                            options={GROUP_BY_OPTIONS}
+                            onChange={(value) => {
                                 if (isGroupBy(value)) {
                                     setGroupBy(value);
                                     writePreference(GROUP_BY_KEY, value);
                                 }
                             }}
-                        >
-                            {GROUP_BY_OPTIONS.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
+                        />
                     </label>
 
                     <span className="muted toolbar-count">
@@ -253,6 +248,13 @@ function TasksPage() {
 
                 {visibleTasks.length > 0 && (
                     <TaskTable
+                        onSelectionChange={() => {
+                            // The side panel would sit between you and the rows you are selecting.
+                            setPanel((current) => (current?.mode === "edit" ? null : current));
+                        }}
+                        renderBulkBar={(selected, clear) => (
+                            <BulkActionBar tasks={selected} onClear={clear} />
+                        )}
                         tasks={visibleTasks}
                         selectedId={openTask?.id ?? null}
                         showNotes
