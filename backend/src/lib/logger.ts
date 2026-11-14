@@ -2,7 +2,7 @@ import pino from "pino";
 
 import { config } from "../config/index.js";
 
-// App logger
+
 export const logger = pino({
     level: config.logLevel,
 

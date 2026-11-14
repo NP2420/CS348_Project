@@ -6,10 +6,11 @@ export abstract class AppError extends Error {
     readonly expose: boolean = true;
 
     /* Whether this error is an expected outcome, not worth a WARN-level log. */
-    readonly silent: boolean = false;
+    readonly expected: boolean = false;
 
     constructor(
         message: string,
+        /* Sent to the client when `expose` is true, so it must contain only client-safe data. */
         public readonly details?: unknown,
     ) {
         super(message);
@@ -45,7 +46,7 @@ export class UnauthorizedError extends AppError {
  * one). Routine for anonymous or logged-out requests, not worth a WARN.
  */
 export class NoSessionError extends UnauthorizedError {
-    override readonly silent = true;
+    override readonly expected = true;
 }
 
 /*
