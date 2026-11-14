@@ -5,14 +5,10 @@ import { logger } from "../lib/logger.js";
 
 const { Pool, types } = pg;
 
-
 // Parse PostgreSQL INT8 values as JavaScript numbers.
 // Current application values stay within Number.MAX_SAFE_INTEGER.
 // If larger values are introduced, preserve them as strings.
-types.setTypeParser(
-    types.builtins.INT8,
-    (value) => Number.parseInt(value, 10)
-);
+types.setTypeParser(types.builtins.INT8, (value) => Number.parseInt(value, 10));
 
 export const pool = new Pool({
     connectionString: config.db.connectionString,

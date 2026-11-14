@@ -5,9 +5,9 @@ import { logger } from "../lib/logger.js";
 
 // Supported PostgreSQL transaction isolation levels (no dirty reads).
 const ISOLATION_LEVELS = [
-    "READ COMMITTED",  // Each statement sees data committed before it started
+    "READ COMMITTED", // Each statement sees data committed before it started
     "REPEATABLE READ", // All statements see the same transaction snapshot
-    "SERIALIZABLE",    // Transactions behave as if executed in some sequential order
+    "SERIALIZABLE", // Transactions behave as if executed in some sequential order
 ] as const;
 
 export type IsolationLevel = (typeof ISOLATION_LEVELS)[number];
@@ -17,7 +17,6 @@ export async function withTransaction<T>(
     fn: (client: PoolClient) => Promise<T>,
     isolationLevel: IsolationLevel = "READ COMMITTED",
 ): Promise<T> {
-
     if (!ISOLATION_LEVELS.includes(isolationLevel)) {
         throw new Error(`Unknown isolation level: ${isolationLevel}`);
     }

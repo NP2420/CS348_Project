@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-
     // Server
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().positive().default(3000),
@@ -16,18 +15,36 @@ const envSchema = z.object({
     DB_CONNECTION_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
 
     // Session
-    SESSION_TTL_MS: z.coerce.number().int().positive().default(1000 * 60 * 60 * 24 * 7),
+    SESSION_TTL_MS: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(1000 * 60 * 60 * 24 * 7),
 
     // Rate Limit
     LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(5),
-    LOGIN_RATE_WINDOW_MS: z.coerce.number().int().positive().default(1000 * 60 * 15),
+    LOGIN_RATE_WINDOW_MS: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(1000 * 60 * 15),
     REGISTER_RATE_LIMIT: z.coerce.number().int().positive().default(10),
-    REGISTER_RATE_WINDOW_MS: z.coerce.number().int().positive().default(1000 * 60 * 60),
+    REGISTER_RATE_WINDOW_MS: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(1000 * 60 * 60),
     GLOBAL_RATE_LIMIT: z.coerce.number().int().positive().default(300),
-    GLOBAL_RATE_WINDOW_MS: z.coerce.number().int().positive().default(1000 * 60 * 15),
+    GLOBAL_RATE_WINDOW_MS: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(1000 * 60 * 15),
 
     // Logging
-    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+    LOG_LEVEL: z
+        .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+        .default("info"),
 });
 
 const parsed = envSchema.safeParse(process.env);
