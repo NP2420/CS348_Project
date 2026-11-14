@@ -3,10 +3,16 @@ import pg from "pg";
 import { config } from "../config/index.js";
 import { logger } from "../lib/logger.js";
 
-// Configure & Manage application Postgres connection pool
 const { Pool, types } = pg;
 
-types.setTypeParser(types.builtins.INT8, (value) => Number.parseInt(value, 10));
+
+// Parse PostgreSQL INT8 values as JavaScript numbers.
+// Current application values stay within Number.MAX_SAFE_INTEGER.
+// If larger values are introduced, preserve them as strings.
+types.setTypeParser(
+    types.builtins.INT8,
+    (value) => Number.parseInt(value, 10)
+);
 
 export const pool = new Pool({
     connectionString: config.db.connectionString,
@@ -15,12 +21,11 @@ export const pool = new Pool({
     connectionTimeoutMillis: config.db.connectionTimeoutMillis,
 });
 
-// Log Err
+// Without a listener, an error on an idle client would crash the process.
 pool.on("error", (error) => {
     logger.error({ err: error }, "Unexpected error on idle database client");
 });
 
-// Graceful close
 export async function closePool(): Promise<void> {
     await pool.end();
 }
