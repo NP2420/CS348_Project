@@ -10,9 +10,10 @@ import ShortcutsDialog from "../components/tasks/ShortcutsDialog.js";
 import BulkActionBar from "../components/tasks/BulkActionBar.js";
 import DoneCheckbox from "../components/tasks/DoneCheckbox.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
-import ColumnsMenu from "../components/tasks/ColumnsMenu.js";
+import ColumnChecklist from "../components/tasks/ColumnChecklist.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
+import ViewMenu from "../components/ui/ViewMenu.js";
 import { useCategories } from "../hooks/categories/useCategories.js";
 import { useTaskActions } from "../hooks/tasks/useTaskActions.js";
 import { useTasks } from "../hooks/tasks/useTasks.js";
@@ -75,6 +76,8 @@ function TasksPage() {
     const categoryFilter = categories.data?.categories.some((c) => c.id === chosenCategory)
         ? chosenCategory
         : "";
+
+    const activeCategory = categories.data?.categories.find((c) => c.id === categoryFilter);
 
     const allTasks = useMemo(() => tasksQuery.data?.tasks ?? [], [tasksQuery.data]);
     // Checking a task off would make it vanish from the "Open" list mid-click, and the
@@ -229,38 +232,75 @@ function TasksPage() {
                         ))}
                     </div>
 
-                    <label className="toolbar-select">
-                        <span className="visually-hidden">Filter by category</span>
-                        <CategorySelect
-                            emptyLabel="All categories"
-                            value={categoryFilter}
-                            onChange={setChosenCategory}
-                            ariaLabel="Filter by category"
+                    <ViewMenu
+                        activeCount={(categoryFilter === "" ? 0 : 1) + (groupBy === "none" ? 0 : 1)}
+                    >
+                        <div className="view-field">
+                            <span className="view-label" id="view-category-label">
+                                Category
+                            </span>
+                            <CategorySelect
+                                emptyLabel="All categories"
+                                value={categoryFilter}
+                                onChange={setChosenCategory}
+                                ariaLabel="Category"
+                            />
+                        </div>
+                        <div className="view-field">
+                            <span className="view-label">Group by</span>
+                            <Dropdown
+                                value={groupBy}
+                                ariaLabel="Group by"
+                                options={GROUP_BY_OPTIONS}
+                                onChange={(value) => {
+                                    if (isGroupBy(value)) {
+                                        setGroupBy(value);
+                                        writePreference(GROUP_BY_KEY, value);
+                                    }
+                                }}
+                            />
+                        </div>
+                        <ColumnChecklist
+                            prefs={columnPrefs}
+                            onToggle={toggleColumn}
+                            unavailable={
+                                groupBy === "category" || groupBy === "priority" ? groupBy : null
+                            }
                         />
-                    </label>
+                    </ViewMenu>
 
-                    <label className="toolbar-select">
-                        <span className="visually-hidden">Group tasks</span>
-                        <Dropdown
-                            value={groupBy}
-                            ariaLabel="Group tasks"
-                            options={GROUP_BY_OPTIONS}
-                            onChange={(value) => {
-                                if (isGroupBy(value)) {
-                                    setGroupBy(value);
-                                    writePreference(GROUP_BY_KEY, value);
-                                }
+                    {activeCategory && (
+                        <button
+                            type="button"
+                            className="filter-chip"
+                            onClick={() => {
+                                setChosenCategory("");
                             }}
-                        />
-                    </label>
-
-                    <ColumnsMenu
-                        prefs={columnPrefs}
-                        onToggle={toggleColumn}
-                        unavailable={
-                            groupBy === "category" || groupBy === "priority" ? groupBy : null
-                        }
-                    />
+                            aria-label={`Remove category filter: ${activeCategory.name}`}
+                        >
+                            <span
+                                className="category-dot"
+                                style={{ background: activeCategory.color }}
+                                aria-hidden="true"
+                            />
+                            {activeCategory.name}
+                            <Icon name="x" size={12} />
+                        </button>
+                    )}
+                    {groupBy !== "none" && (
+                        <button
+                            type="button"
+                            className="filter-chip"
+                            onClick={() => {
+                                setGroupBy("none");
+                                writePreference(GROUP_BY_KEY, "none");
+                            }}
+                            aria-label={`Stop grouping by ${groupBy}`}
+                        >
+                            Grouped by {groupBy}
+                            <Icon name="x" size={12} />
+                        </button>
+                    )}
 
                     <span className="muted toolbar-count">
                         {filtersActive

@@ -7,9 +7,10 @@ import TaskCalendar from "../components/reports/TaskCalendar.js";
 import BulkActionBar from "../components/tasks/BulkActionBar.js";
 import DoneCheckbox from "../components/tasks/DoneCheckbox.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
-import ColumnsMenu from "../components/tasks/ColumnsMenu.js";
+import ColumnChecklist from "../components/tasks/ColumnChecklist.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
+import ViewMenu from "../components/ui/ViewMenu.js";
 import { useCategories } from "../hooks/categories/useCategories.js";
 import { useTaskActions } from "../hooks/tasks/useTaskActions.js";
 import { useTaskReport } from "../hooks/reports/useTaskReport.js";
@@ -240,11 +241,9 @@ function ReportPage() {
                         </span>
                     )}
                     {view === "table" && (
-                        <ColumnsMenu
-                            prefs={columnPrefs}
-                            onToggle={toggleColumn}
-                            unavailable={null}
-                        />
+                        <ViewMenu>
+                            <ColumnChecklist prefs={columnPrefs} onToggle={toggleColumn} />
+                        </ViewMenu>
                     )}
                     <div className="segmented" role="group" aria-label="Report view">
                         <button

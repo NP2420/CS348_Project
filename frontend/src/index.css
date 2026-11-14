@@ -1911,10 +1911,6 @@ body:has(.page-with-panel) .bulk-bar {
     color: var(--accent);
 }
 
-.toolbar-select .dropdown {
-    min-width: 140px;
-}
-
 /* ---------- Keyboard shortcuts ---------- */
 
 kbd {
@@ -2023,16 +2019,95 @@ kbd {
     outline: none;
 }
 
-/* ---------- Column chooser ---------- */
+/* ---------- View menu ---------- */
 
-.columns-button {
+.view-button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     color: var(--muted);
 }
 
-.columns-button:hover:not(:disabled),
-.columns-button[aria-expanded="true"] {
+.view-button:hover:not(:disabled),
+.view-button[aria-expanded="true"] {
     color: var(--text);
+}
+
+.view-panel {
+    position: fixed;
+    z-index: 30;
+    display: grid;
+    gap: 16px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgb(16 24 40 / 14%);
+}
+
+.view-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+.view-label,
+.view-field legend {
+    padding: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.view-columns {
+    grid-template-columns: 1fr 1fr;
+}
+
+.view-columns legend {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+}
+
+.view-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.view-check input {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    accent-color: var(--accent);
+}
+
+.view-panel .dropdown {
+    width: 100%;
+}
+
+/* Removable chips that show a filter or grouping that is switched on. */
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px 4px 10px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: transparent;
+    border-radius: 999px;
+}
+
+.filter-chip:hover:not(:disabled) {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent);
 }
