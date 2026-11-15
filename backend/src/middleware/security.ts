@@ -3,17 +3,22 @@ import type { NextFunction, Request, Response } from "express";
 import { config } from "../config/index.js";
 import { ForbiddenError } from "../lib/errors.js";
 
-// Response headers for a JSON API. Nothing it returns is meant to be rendered
-// as a page, run as a script or shown inside a frame.
+// Security headers for API responses. These responses are not intended
+// to be rendered as HTML, embedded in frames, or loaded as executable resources.
 export function securityHeaders(_req: Request, res: Response, next: NextFunction): void {
+    // Restrict resource loading and prevent the API from being embedded in frames.
     res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
-    res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
+
+    // Prevent MIME-type sniffing and referrer information leakage.
+    res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
+
+    // Prevent other origins from loading API responses as resources.
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
 
     if (config.isProduction) {
-        // Browsers only honour this over HTTPS; tells them to never use plain HTTP.
+        // Require HTTPS for future requests. Only effective when served over HTTPS.
         res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
     }
 
@@ -22,12 +27,9 @@ export function securityHeaders(_req: Request, res: Response, next: NextFunction
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-// Cross-site request forgery (CSRF) defence in depth. The session cookie is
-// SameSite=Lax, so browsers already leave it off cross-site POST/PUT/DELETE
-// requests; this also rejects any state-changing request that the browser
-// itself reports as coming from another site (Sec-Fetch-Site header).
-// Requests without the header (older browsers, curl, tests) are allowed and
-// still rely on SameSite.
+// Reject state-changing requests that the browser identifies as cross-origin.
+// Requests without Fetch Metadata headers are allowed for compatibility with
+// non-browser clients; session cookies also use SameSite=Lax.
 export function rejectCrossSiteWrites(req: Request, _res: Response, next: NextFunction): void {
     if (SAFE_METHODS.has(req.method)) {
         next();
