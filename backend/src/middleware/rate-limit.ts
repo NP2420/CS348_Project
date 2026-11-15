@@ -7,7 +7,6 @@ import { config } from "../config/index.js";
 import { TooManyRequestsError } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
 
-// Handles rate-limit violations
 function rateLimitHandler(req: Request, _res: Response, next: NextFunction): void {
     logger.warn(
         {
@@ -21,7 +20,6 @@ function rateLimitHandler(req: Request, _res: Response, next: NextFunction): voi
     next(new TooManyRequestsError());
 }
 
-// Extract and normalize email from request body
 function getEmailFromBody(body: unknown): string {
     if (
         typeof body === "object" &&
@@ -35,10 +33,8 @@ function getEmailFromBody(body: unknown): string {
     return "";
 }
 
-// Generate login key from client IP and email
 function loginKeyGenerator(req: Request): string {
     const email = getEmailFromBody(req.body);
-
     const ip = ipKeyGenerator(req.ip ?? "unknown");
 
     return createHash("sha256").update(`${ip}:${email}`).digest("hex");
