@@ -5,6 +5,7 @@ import { config } from "./config/index.js";
 import { pool } from "./db/pool.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { requestId } from "./middleware/request-id.js";
+import { requestLogger } from "./middleware/request-logger.js";
 import { globalRateLimiter } from "./middleware/rate-limit.js";
 import { rejectCrossSiteWrites, securityHeaders } from "./middleware/security.js";
 import { authRouter } from "./routes/auth.routes.js";
@@ -23,6 +24,7 @@ export function createApp() {
 
     // Register request-wide middleware before routes.
     app.use(requestId);
+    app.use(requestLogger);
     app.use(securityHeaders);
     app.use(globalRateLimiter);
     app.use(rejectCrossSiteWrites);
