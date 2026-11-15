@@ -13,7 +13,6 @@ import type { PublicUser, UserRecord } from "./user.types.js";
 // Use a dummy Argon2 hash when the user does not exist to reduce timing differences.
 const DUMMY_PASSWORD_HASH = await argon2.hash(randomBytes(32).toString("hex"));
 
-// Type conversion
 function toPublicUser(user: UserRecord): PublicUser {
     return {
         userId: user.userId,
@@ -23,7 +22,6 @@ function toPublicUser(user: UserRecord): PublicUser {
     };
 }
 
-// Use SHA-256 hash function to generate session token
 export function hashSessionToken(token: string): string {
     return createHash("sha256").update(token).digest("hex");
 }
@@ -38,9 +36,7 @@ type RegisterUserInput = {
     password: string;
 };
 
-// Hash password and create user
 export async function registerUser(input: RegisterUserInput): Promise<PublicUser> {
-    // Contains Hash & Salt
     const passwordHash = await argon2.hash(input.password);
 
     const user = await createUser(input.name.trim(), normaliseEmail(input.email), passwordHash);
@@ -59,7 +55,6 @@ type LoginResult = {
     expiresAt: Date;
 };
 
-// Auth and establish new session
 export async function loginUser(input: LoginUserInput): Promise<LoginResult> {
     const user = await findUserByEmail(normaliseEmail(input.email));
 
@@ -84,12 +79,10 @@ export async function loginUser(input: LoginUserInput): Promise<LoginResult> {
     };
 }
 
-// End the current session by revoking its stored token hash.
 export async function logoutUser(sessionToken: string): Promise<void> {
     await revokeSession(hashSessionToken(sessionToken));
 }
 
-// Retrieve the authenticated user's public information.
 export async function getCurrentUser(userId: string): Promise<PublicUser> {
     const user = await findUserById(userId);
 
@@ -100,7 +93,6 @@ export async function getCurrentUser(userId: string): Promise<PublicUser> {
     return toPublicUser(user);
 }
 
-// Delete the user's account and invalidate all of their sessions as one atomic operation.
 export async function deleteAccount(userId: string): Promise<void> {
     await withTransaction(async (client) => {
         await revokeSessionsForUser(userId, client);

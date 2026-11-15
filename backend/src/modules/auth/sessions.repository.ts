@@ -35,7 +35,6 @@ export async function createSession(
     return session;
 }
 
-// Session where non-expired, non-revoked
 export async function findValidSession(
     tokenHash: string,
     db: Executor = pool,
@@ -78,7 +77,7 @@ export async function revokeSessionsForUser(userId: string, db: Executor = pool)
     );
 }
 
-// Deletes sessions expired for at least 30 days
+// Retain expired sessions for 30 days before deleting them.
 export async function deleteExpiredSessions(db: Executor = pool): Promise<number> {
     const result = await db.query(
         `
