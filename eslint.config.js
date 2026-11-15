@@ -167,7 +167,7 @@ export default tseslint.config(
     },
 
     {
-        files: ["backend/src/repositories/**/*.ts"],
+        files: ["backend/src/modules/**/*.repository.ts", "backend/src/modules/**/*.queries.ts"],
         rules: {
             "@typescript-eslint/restrict-template-expressions": [
                 "error",

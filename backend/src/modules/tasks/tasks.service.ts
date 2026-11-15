@@ -7,8 +7,8 @@ import {
     listTasksForUser,
     taskExistsForUser,
     updateTaskIfVersionMatches,
-} from "../../repositories/tasks.repository.js";
-import type { TaskInput, TaskRecord } from "../../types/task.js";
+} from "./tasks.repository.js";
+import type { TaskInput, TaskRecord } from "./task.types.js";
 
 export async function listTasks(userId: string): Promise<TaskRecord[]> {
     return listTasksForUser(userId);

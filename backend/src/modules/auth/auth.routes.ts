@@ -1,16 +1,16 @@
 import { Router } from "express";
 import { loginBody, registerBody } from "shared";
 
-import { config } from "../config/index.js";
-import { authenticated, requireAuth } from "../middleware/auth.middleware.js";
+import { config } from "../../config/index.js";
+import { authenticated, requireAuth } from "./auth.middleware.js";
 import {
     deleteAccount,
     getCurrentUser,
     loginUser,
     logoutUser,
     registerUser,
-} from "../services/auth/auth.service.js";
-import { loginRateLimiter, registerRateLimiter } from "../middleware/rate-limit.middleware.js";
+} from "./auth.service.js";
+import { loginRateLimiter, registerRateLimiter } from "../../middleware/rate-limit.middleware.js";
 
 export const authRouter = Router();
 

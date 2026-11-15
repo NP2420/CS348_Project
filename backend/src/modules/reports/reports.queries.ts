@@ -1,8 +1,8 @@
 import type { TaskReportQuery, TaskReportSummary } from "shared";
 
-import type { Executor } from "../db/executor.js";
-import type { TaskRecord } from "../types/task.js";
-import { TASK_COLUMNS } from "./tasks.repository.js";
+import type { Executor } from "../../db/executor.js";
+import type { TaskRecord } from "../tasks/task.types.js";
+import { TASK_COLUMNS } from "../tasks/task.columns.js";
 
 type WhereClause = {
     sql: string;

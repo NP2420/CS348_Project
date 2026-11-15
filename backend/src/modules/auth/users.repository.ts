@@ -1,8 +1,8 @@
-import { pool } from "../db/pool.js";
-import type { Executor } from "../db/executor.js";
-import { ConflictError, InternalError } from "../lib/errors.js";
-import { isUniqueViolation } from "../lib/postgres-errors.js";
-import type { UserRecord } from "../types/user.js";
+import { pool } from "../../db/pool.js";
+import type { Executor } from "../../db/executor.js";
+import { ConflictError, InternalError } from "../../lib/errors.js";
+import { isUniqueViolation } from "../../lib/postgres-errors.js";
+import type { UserRecord } from "./user.types.js";
 
 const USER_COLUMNS = `
     id            AS "userId",

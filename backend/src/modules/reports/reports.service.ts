@@ -1,8 +1,8 @@
 import type { TaskReportQuery, TaskReportSummary } from "shared";
 
 import { withTransaction } from "../../db/transactions.js";
-import { findReportTasks, summarizeReportTasks } from "../../repositories/reports.repository.js";
-import type { TaskRecord } from "../../types/task.js";
+import { findReportTasks, summarizeReportTasks } from "./reports.queries.js";
+import type { TaskRecord } from "../tasks/task.types.js";
 
 type TaskReport = {
     summary: TaskReportSummary;

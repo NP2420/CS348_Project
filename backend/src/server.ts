@@ -3,7 +3,7 @@ import "dotenv/config";
 import { createApp } from "./app.js";
 import { config } from "./config/index.js";
 import { closePool } from "./db/pool.js";
-import { deleteExpiredSessions } from "./repositories/sessions.repository.js";
+import { deleteExpiredSessions } from "./modules/auth/sessions.repository.js";
 import { logger } from "./lib/logger.js";
 
 const app = createApp();

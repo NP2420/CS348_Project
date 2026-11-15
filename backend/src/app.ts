@@ -8,10 +8,10 @@ import { requestId } from "./middleware/request-id.middleware.js";
 import { requestLogger } from "./middleware/request-logger.middleware.js";
 import { globalRateLimiter } from "./middleware/rate-limit.middleware.js";
 import { rejectCrossSiteWrites, securityHeaders } from "./middleware/security.middleware.js";
-import { authRouter } from "./routes/auth.routes.js";
-import { categoriesRouter } from "./routes/categories.routes.js";
-import { reportsRouter } from "./routes/reports.routes.js";
-import { tasksRouter } from "./routes/tasks.routes.js";
+import { authRouter } from "./modules/auth/auth.routes.js";
+import { categoriesRouter } from "./modules/categories/categories.routes.js";
+import { reportsRouter } from "./modules/reports/reports.routes.js";
+import { tasksRouter } from "./modules/tasks/tasks.routes.js";
 
 // Build and configure the Express application.
 export function createApp() {

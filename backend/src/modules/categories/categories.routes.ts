@@ -2,14 +2,14 @@ import { Router } from "express";
 
 import { categoryIdParams, createCategoryBody, updateCategoryBody } from "shared";
 
-import { authenticated, requireAuth } from "../middleware/auth.middleware.js";
-import { NotFoundError } from "../lib/errors.js";
+import { authenticated, requireAuth } from "../auth/auth.middleware.js";
+import { NotFoundError } from "../../lib/errors.js";
 import {
     deleteCategoryForUser,
     insertCategory,
     listCategoriesForUser,
     updateCategoryForUser,
-} from "../repositories/categories.repository.js";
+} from "./categories.repository.js";
 
 export const categoriesRouter = Router();
 

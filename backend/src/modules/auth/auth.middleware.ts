@@ -1,9 +1,9 @@
 import type { NextFunction, Request, Response } from "express";
 
-import { config } from "../config/index.js";
-import { NoSessionError, UnauthorizedError } from "../lib/errors.js";
-import { findValidSession } from "../repositories/sessions.repository.js";
-import { hashSessionToken } from "../services/auth/auth.service.js";
+import { config } from "../../config/index.js";
+import { NoSessionError, UnauthorizedError } from "../../lib/errors.js";
+import { findValidSession } from "./sessions.repository.js";
+import { hashSessionToken } from "./auth.service.js";
 
 export type AuthenticatedRequest = Request & {
     userId: string;

@@ -1,7 +1,7 @@
-import { pool } from "../db/pool.js";
-import type { Executor } from "../db/executor.js";
-import { InternalError } from "../lib/errors.js";
-import type { SessionRecord } from "../types/session.js";
+import { pool } from "../../db/pool.js";
+import type { Executor } from "../../db/executor.js";
+import { InternalError } from "../../lib/errors.js";
+import type { SessionRecord } from "./session.types.js";
 
 const SESSION_COLUMNS = `
     token_hash AS "tokenHash",

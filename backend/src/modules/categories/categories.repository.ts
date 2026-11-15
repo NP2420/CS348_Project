@@ -1,10 +1,10 @@
 import type { CreateCategoryBody, UpdateCategoryBody } from "shared";
 
-import { ConflictError, InternalError } from "../lib/errors.js";
-import { isUniqueViolation } from "../lib/postgres-errors.js";
-import { pool } from "../db/pool.js";
-import type { Executor } from "../db/executor.js";
-import type { CategoryRecord } from "../types/category.js";
+import { ConflictError, InternalError } from "../../lib/errors.js";
+import { isUniqueViolation } from "../../lib/postgres-errors.js";
+import { pool } from "../../db/pool.js";
+import type { Executor } from "../../db/executor.js";
+import type { CategoryRecord } from "./category.types.js";
 
 // Every category the user owns, alphabetically (case-insensitive).
 // Feeds the category drop-downs on the Tasks and Report pages, so the options

@@ -1,27 +1,9 @@
-import { pool } from "../db/pool.js";
-import type { Executor } from "../db/executor.js";
-import { InternalError, ValidationError } from "../lib/errors.js";
-import { isCheckViolation, isForeignKeyViolation } from "../lib/postgres-errors.js";
-import type { TaskInput, TaskRecord } from "../types/task.js";
-
-// Columns returned for a task. `t` is the task row, `c` its (optional) category.
-// Shared with the report so both return exactly the same task shape.
-export const TASK_COLUMNS = `
-    t.id,
-    t.title,
-    t.notes,
-    t.priority,
-    t.est_minutes  AS "estMinutes",
-    t.due_at       AS "dueAt",
-    t.status,
-    t.completed_at AS "completedAt",
-    t.category_id  AS "categoryId",
-    c.name         AS "categoryName",
-    c.color        AS "categoryColor",
-    t.version,
-    t.created_at   AS "createdAt",
-    t.updated_at   AS "updatedAt"
-`;
+import { pool } from "../../db/pool.js";
+import type { Executor } from "../../db/executor.js";
+import { InternalError, ValidationError } from "../../lib/errors.js";
+import { isCheckViolation, isForeignKeyViolation } from "../../lib/postgres-errors.js";
+import { TASK_COLUMNS } from "./task.columns.js";
+import type { TaskInput, TaskRecord } from "./task.types.js";
 
 // Turn database rule violations into 400s the user can act on. The API validates
 // input first, so these only fire if something slips past it.

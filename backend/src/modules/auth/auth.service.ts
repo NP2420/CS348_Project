@@ -1,23 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import argon2 from "argon2";
 
-import {
-    createSession,
-    revokeSession,
-    revokeSessionsForUser,
-} from "../../repositories/sessions.repository.js";
+import { createSession, revokeSession, revokeSessionsForUser } from "./sessions.repository.js";
 
-import {
-    createUser,
-    deleteUser,
-    findUserByEmail,
-    findUserById,
-} from "../../repositories/users.repository.js";
+import { createUser, deleteUser, findUserByEmail, findUserById } from "./users.repository.js";
 
 import { config } from "../../config/index.js";
 import { withTransaction } from "../../db/transactions.js";
 import { UnauthorizedError } from "../../lib/errors.js";
-import type { PublicUser, UserRecord } from "../../types/user.js";
+import type { PublicUser, UserRecord } from "./user.types.js";
 
 // Use a dummy Argon2 hash when the user does not exist to reduce timing differences.
 const DUMMY_PASSWORD_HASH = await argon2.hash(randomBytes(32).toString("hex"));
