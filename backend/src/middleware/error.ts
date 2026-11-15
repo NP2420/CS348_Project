@@ -26,12 +26,11 @@ function isBodyParserError(error: unknown): error is BodyParserError {
     );
 }
 
-// 404: Unmatched routes. Mount after all other routes.
+// 404: Unmatched routes.
 export function notFoundHandler(req: Request, _res: Response, next: NextFunction): void {
     next(new NotFoundError(`No route for ${req.method} ${req.path}`));
 }
 
-// Convert application and unexpected errors into HTTP responses
 export function errorHandler(
     error: unknown,
     req: Request,
@@ -63,24 +62,37 @@ export function errorHandler(
         return;
     }
 
-    // 400 / 413: the body wasn't valid JSON, or was larger than allowed
-    if (isBodyParserError(error)) {
+    // 4xx: Handle client errors raised while parsing the request body.
+    if (isBodyParserError(error) && error.status >= 400 && error.status < 500) {
         const tooLarge = error.type === "entity.too.large";
+        const invalidJson = error.type === "entity.parse.failed";
+
+        let code = "INVALID_REQUEST_BODY";
+        let message = "Request body was rejected";
+
+        if (tooLarge) {
+            code = "PAYLOAD_TOO_LARGE";
+            message = "Request body is too large";
+        } else if (invalidJson) {
+            code = "INVALID_JSON";
+            message = "Request body is not valid JSON";
+        }
+
         logger.warn({ requestId, type: error.type }, "Rejected request body");
 
         const body: ErrorBody = {
             error: {
-                code: tooLarge ? "PAYLOAD_TOO_LARGE" : "INVALID_JSON",
-                message: tooLarge ? "Request body is too large" : "Request body is not valid JSON",
+                code,
+                message,
                 ...(requestId !== undefined && { requestId }),
             },
         };
 
-        res.status(tooLarge ? 413 : 400).json(body);
+        res.status(error.status).json(body);
         return;
     }
 
-    // Handle known app errors
+    // Handle known application errors
     if (error instanceof AppError) {
         const level = error.status >= 500 ? "error" : error.expected ? "debug" : "warn";
         logger[level]({ err: error, requestId }, error.message);
