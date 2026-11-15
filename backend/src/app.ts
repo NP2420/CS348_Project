@@ -24,11 +24,11 @@ export function createApp() {
     // Register request-wide middleware before routes.
     app.use(requestId);
     app.use(securityHeaders);
+    app.use(globalRateLimiter);
     app.use(rejectCrossSiteWrites);
     // Requests here are small JSON objects; reject anything larger.
     app.use(express.json({ limit: "100kb" }));
     app.use(cookieParser());
-    app.use(globalRateLimiter);
 
     // Verify database connectivity for application health checks.
     app.get("/api/health", async (_req, res) => {
