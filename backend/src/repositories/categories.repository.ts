@@ -1,7 +1,7 @@
 import type { CreateCategoryBody, UpdateCategoryBody } from "shared";
 
 import { ConflictError, InternalError } from "../lib/errors.js";
-import { isUniqueViolation } from "../lib/pg-errors.js";
+import { isUniqueViolation } from "../lib/postgres-errors.js";
 import { pool } from "../db/pool.js";
 import type { Executor } from "../db/executor.js";
 import type { CategoryRecord } from "../types/category.js";

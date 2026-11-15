@@ -2,7 +2,7 @@ import { Router } from "express";
 import { loginBody, registerBody } from "shared";
 
 import { config } from "../config/index.js";
-import { authenticated, requireAuth } from "../middleware/auth.js";
+import { authenticated, requireAuth } from "../middleware/auth.middleware.js";
 import {
     deleteAccount,
     getCurrentUser,
@@ -10,7 +10,7 @@ import {
     logoutUser,
     registerUser,
 } from "../services/auth/auth.service.js";
-import { loginRateLimiter, registerRateLimiter } from "../middleware/rate-limit.js";
+import { loginRateLimiter, registerRateLimiter } from "../middleware/rate-limit.middleware.js";
 
 export const authRouter = Router();
 

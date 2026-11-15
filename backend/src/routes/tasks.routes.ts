@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { createTaskBody, taskIdParams, updateTaskBody } from "shared";
 
-import { authenticated, requireAuth } from "../middleware/auth.js";
+import { authenticated, requireAuth } from "../middleware/auth.middleware.js";
 import { createTask, deleteTask, listTasks, updateTask } from "../services/tasks/tasks.service.js";
 
 export const tasksRouter = Router();

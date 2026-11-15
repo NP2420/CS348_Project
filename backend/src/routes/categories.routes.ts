@@ -2,7 +2,7 @@ import { Router } from "express";
 
 import { categoryIdParams, createCategoryBody, updateCategoryBody } from "shared";
 
-import { authenticated, requireAuth } from "../middleware/auth.js";
+import { authenticated, requireAuth } from "../middleware/auth.middleware.js";
 import { NotFoundError } from "../lib/errors.js";
 import {
     deleteCategoryForUser,

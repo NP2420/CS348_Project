@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { taskReportQuery } from "shared";
 
-import { authenticated, requireAuth } from "../middleware/auth.js";
+import { authenticated, requireAuth } from "../middleware/auth.middleware.js";
 import { getTaskReport } from "../services/reports/reports.service.js";
 
 export const reportsRouter = Router();

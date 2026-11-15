@@ -3,11 +3,11 @@ import cookieParser from "cookie-parser";
 
 import { config } from "./config/index.js";
 import { pool } from "./db/pool.js";
-import { errorHandler, notFoundHandler } from "./middleware/error.js";
-import { requestId } from "./middleware/request-id.js";
-import { requestLogger } from "./middleware/request-logger.js";
-import { globalRateLimiter } from "./middleware/rate-limit.js";
-import { rejectCrossSiteWrites, securityHeaders } from "./middleware/security.js";
+import { errorHandler, notFoundHandler } from "./middleware/error.middleware.js";
+import { requestId } from "./middleware/request-id.middleware.js";
+import { requestLogger } from "./middleware/request-logger.middleware.js";
+import { globalRateLimiter } from "./middleware/rate-limit.middleware.js";
+import { rejectCrossSiteWrites, securityHeaders } from "./middleware/security.middleware.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { categoriesRouter } from "./routes/categories.routes.js";
 import { reportsRouter } from "./routes/reports.routes.js";

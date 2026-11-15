@@ -1,7 +1,7 @@
 import { pool } from "../db/pool.js";
 import type { Executor } from "../db/executor.js";
 import { InternalError, ValidationError } from "../lib/errors.js";
-import { isCheckViolation, isForeignKeyViolation } from "../lib/pg-errors.js";
+import { isCheckViolation, isForeignKeyViolation } from "../lib/postgres-errors.js";
 import type { TaskInput, TaskRecord } from "../types/task.js";
 
 // Columns returned for a task. `t` is the task row, `c` its (optional) category.
