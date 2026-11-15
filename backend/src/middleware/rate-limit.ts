@@ -11,7 +11,7 @@ function rateLimitHandler(req: Request, _res: Response, next: NextFunction): voi
     logger.warn(
         {
             requestId: req.id,
-            path: req.originalUrl,
+            path: req.baseUrl + req.path,
             ip: req.ip,
         },
         "Rate limit exceeded",
@@ -60,7 +60,7 @@ export const registerRateLimiter = rateLimit({
     handler: rateLimitHandler,
 });
 
-// Apply general request limiit across application
+// Apply general request limit across application
 export const globalRateLimiter = rateLimit({
     windowMs: config.rateLimit.global.windowMs,
     limit: config.rateLimit.global.limit,
