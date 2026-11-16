@@ -2,28 +2,30 @@ import { pool } from "../../db/pool.js";
 import type { Executor } from "../../db/executor.js";
 import { ConflictError, InternalError } from "../../lib/errors.js";
 import { isUniqueViolation } from "../../lib/postgres-errors.js";
-import type { UserRecord } from "./user.types.js";
+import type { PublicUser, UserRecord } from "./user.types.js";
 
-const USER_COLUMNS = `
-    id            AS "userId",
-    display_name  AS "name",
+const PUBLIC_USER_COLUMNS = `
+    id           AS "userId",
+    display_name AS "name",
     email,
-    password_hash AS "passwordHash",
-    created_at    AS "createdAt"
+    created_at   AS "createdAt"
 `;
+
+// Only login needs the password hash, so every other query leaves it out.
+const USER_COLUMNS = `${PUBLIC_USER_COLUMNS}, password_hash AS "passwordHash"`;
 
 export async function createUser(
     name: string,
     email: string,
     passwordHash: string,
     db: Executor = pool,
-): Promise<UserRecord> {
+): Promise<PublicUser> {
     try {
-        const result = await db.query<UserRecord>(
+        const result = await db.query<PublicUser>(
             `
             INSERT INTO users (display_name, email, password_hash)
             VALUES ($1, $2, $3)
-            RETURNING ${USER_COLUMNS}
+            RETURNING ${PUBLIC_USER_COLUMNS}
             `,
             [name, email, passwordHash],
         );
@@ -63,10 +65,10 @@ export async function findUserByEmail(
 export async function findUserById(
     userId: string,
     db: Executor = pool,
-): Promise<UserRecord | null> {
-    const result = await db.query<UserRecord>(
+): Promise<PublicUser | null> {
+    const result = await db.query<PublicUser>(
         `
-        SELECT ${USER_COLUMNS}
+        SELECT ${PUBLIC_USER_COLUMNS}
         FROM users
         WHERE id = $1
         `,

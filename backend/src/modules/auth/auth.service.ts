@@ -39,9 +39,7 @@ type RegisterUserInput = {
 export async function registerUser(input: RegisterUserInput): Promise<PublicUser> {
     const passwordHash = await argon2.hash(input.password);
 
-    const user = await createUser(input.name.trim(), normaliseEmail(input.email), passwordHash);
-
-    return toPublicUser(user);
+    return createUser(input.name.trim(), normaliseEmail(input.email), passwordHash);
 }
 
 type LoginUserInput = {
@@ -90,7 +88,7 @@ export async function getCurrentUser(userId: string): Promise<PublicUser> {
         throw new UnauthorizedError("Not authenticated");
     }
 
-    return toPublicUser(user);
+    return user;
 }
 
 export async function deleteAccount(userId: string): Promise<void> {
