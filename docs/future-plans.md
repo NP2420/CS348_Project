@@ -1,0 +1,34 @@
+# Future plans
+
+Ideas that came up during development but aren't needed yet. Nothing here is scheduled.
+
+## Features
+
+- **Category folders:** optionally group categories into folders.
+
+## Security
+
+- **IP-only login limit:** cap failed logins per IP across all emails (stops one IP trying a
+  common password against many accounts). The current limiter keys on IP + email.
+- **Per-account login limit:** cap failed logins per email across all IPs. Trade-off: anyone
+  could lock a real user out by failing logins on their email.
+- **Common-password check** at sign-up.
+- **Narrower CSRF check:** also compare the `Origin` header against the app's own origin.
+
+## Deployment
+
+These only matter once the app runs behind a proxy or on more than one server.
+
+- **Trusted request IDs:** accept an incoming `X-Request-Id` only from a trusted proxy
+  (`TRUST_PROXY_HOPS > 0`); today the server always generates its own.
+- **Shared rate-limit store** (e.g. Redis) so limits apply across instances; the default store
+  is in memory.
+- **Separate health checks:** a liveness check that doesn't touch the database, and a readiness
+  check (today's `/api/health`) that does.
+- **Graceful shutdown on fatal errors:** route uncaught exceptions through the normal shutdown
+  instead of exiting immediately.
+
+## Database
+
+- **Sessions index:** `sessions_active_idx` serves neither the session lookup nor the
+  expired-session cleanup; replace it with an index on `expires_at` if cleanup gets slow.
