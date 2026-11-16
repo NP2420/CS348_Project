@@ -19,6 +19,7 @@ const envSchema = z.object({
         .number()
         .int()
         .positive()
+        .max(1000 * 60 * 60 * 24 * 30)
         .default(1000 * 60 * 60 * 24 * 7),
 
     // Rate Limit
