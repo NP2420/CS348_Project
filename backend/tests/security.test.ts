@@ -63,14 +63,11 @@ describe("request handling", () => {
         expect(res.body.error.code).toBe("PAYLOAD_TOO_LARGE");
     });
 
-    it("echoes a plain request id but replaces an unsafe one", async () => {
-        const plain = await request(app).get("/api/health").set("X-Request-Id", "abc-123");
-        const unsafe = await request(app)
-            .get("/api/health")
-            .set("X-Request-Id", 'bad id" with quotes');
+    it("ignores a client-supplied request id and generates its own", async () => {
+        const res = await request(app).get("/api/health").set("X-Request-Id", "abc-123");
 
-        expect(plain.headers["x-request-id"]).toBe("abc-123");
-        expect(unsafe.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
+        expect(res.headers["x-request-id"]).not.toBe("abc-123");
+        expect(res.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
     });
 });
 

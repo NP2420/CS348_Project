@@ -1,14 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 
-const SAFE_REQUEST_ID = /^[\w.-]{1,128}$/;
-
-// Assign or propagate a request ID for tracing
+// Generated here rather than taken from the client, so a client can't put misleading IDs in the logs.
 export function requestId(req: Request, res: Response, next: NextFunction): void {
-    const inbound = req.get("x-request-id");
-
-    req.id = inbound !== undefined && SAFE_REQUEST_ID.test(inbound) ? inbound : randomUUID();
-
+    req.id = randomUUID();
     res.setHeader("X-Request-Id", req.id);
     next();
 }
