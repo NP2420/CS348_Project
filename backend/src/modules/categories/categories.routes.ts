@@ -13,10 +13,9 @@ import {
 
 export const categoriesRouter = Router();
 
-// Every route here needs a signed-in user.
 categoriesRouter.use(requireAuth);
 
-// List the signed-in user's categories (used to build drop-downs).
+// List the signed-in user's categories
 categoriesRouter.get("/", async (req, res) => {
     const { userId } = authenticated(req);
     const categories = await listCategoriesForUser(userId);
@@ -24,7 +23,7 @@ categoriesRouter.get("/", async (req, res) => {
     res.status(200).json({ categories });
 });
 
-// Create a category (used by "New category..." in the task form).
+// Create a category
 categoriesRouter.post("/", async (req, res) => {
     const { userId } = authenticated(req);
     const input = createCategoryBody.parse(req.body);
@@ -41,14 +40,13 @@ categoriesRouter.put("/:id", async (req, res) => {
     const category = await updateCategoryForUser(userId, id, input);
 
     if (!category) {
-        // Also covers another user's category: we never reveal that it exists.
         throw new NotFoundError("Category not found");
     }
 
     res.status(200).json({ category });
 });
 
-// Delete a category. Its tasks are kept and become uncategorized.
+// Delete a category. Category's tasks are kept and become uncategorized
 categoriesRouter.delete("/:id", async (req, res) => {
     const { userId } = authenticated(req);
     const { id } = categoryIdParams.parse(req.params);

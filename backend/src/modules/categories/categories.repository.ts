@@ -6,9 +6,7 @@ import { pool } from "../../db/pool.js";
 import type { Executor } from "../../db/executor.js";
 import type { CategoryRecord } from "./category.types.js";
 
-// Every category the user owns, alphabetically (case-insensitive).
-// Feeds the category drop-downs on the Tasks and Report pages, so the options
-// always come from the database rather than a hard-coded list.
+// Default lists alphabetically (case-insensitive).
 export async function listCategoriesForUser(
     userId: string,
     db: Executor = pool,
@@ -26,9 +24,7 @@ export async function listCategoriesForUser(
     return result.rows;
 }
 
-// Insert a category for the user. The unique index on (user_id, lower(name))
-// is what enforces "no duplicate names, ignoring case", so two simultaneous
-// requests cannot both succeed; the violation is turned into a 409 here.
+// Index on (user_id, lower(name)) enforces uniqueness
 export async function insertCategory(
     userId: string,
     input: CreateCategoryBody,
@@ -59,8 +55,6 @@ export async function insertCategory(
     }
 }
 
-// Rename or recolor one of the user's categories. Returns null when the user has
-// no such category (including another user's id), so the caller can answer 404.
 export async function updateCategoryForUser(
     userId: string,
     categoryId: string,
@@ -88,9 +82,8 @@ export async function updateCategoryForUser(
     }
 }
 
-// Delete one of the user's categories; true if a row was removed. The tasks that
-// used it are kept: the composite foreign key sets only their category_id to NULL
-// (ON DELETE SET NULL (category_id)), so they become "No category".
+// True if a row was removed. The category's tasks:
+// sets their category_id to NULL, so they become "No category".
 export async function deleteCategoryForUser(
     userId: string,
     categoryId: string,
