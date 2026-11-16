@@ -6,7 +6,6 @@ import { createTask, deleteTask, listTasks, updateTask } from "./tasks.service.j
 
 export const tasksRouter = Router();
 
-// Every route here needs a signed-in user; every query is scoped to that user.
 tasksRouter.use(requireAuth);
 
 // List the signed-in user's tasks.
@@ -26,7 +25,7 @@ tasksRouter.post("/", async (req, res) => {
     res.status(201).json({ task });
 });
 
-// Replace a task's editable fields (requires the version the client last saw).
+// Update editable fields using optimistic concurrency (version).
 tasksRouter.put("/:id", async (req, res) => {
     const { userId } = authenticated(req);
     const { id } = taskIdParams.parse(req.params);

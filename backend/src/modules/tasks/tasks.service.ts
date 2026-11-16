@@ -30,9 +30,9 @@ export async function updateTask(
         return updated;
     }
 
-    // Nothing was updated: find out why so the client gets the right status.
+    // Distinguish a missing task from a version conflict.
     if (!(await taskExistsForUser(userId, taskId))) {
-        // Also covers another user's task: we never reveal that it exists.
+        // Treat another user's task as not found.
         throw new NotFoundError("Task not found");
     }
 

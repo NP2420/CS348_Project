@@ -5,8 +5,7 @@ import { isCheckViolation, isForeignKeyViolation } from "../../lib/postgres-erro
 import { TASK_COLUMNS } from "./task.columns.js";
 import type { TaskInput, TaskRecord } from "./task.types.js";
 
-// Turn database rule violations into 400s the user can act on. The API validates
-// input first, so these only fire if something slips past it.
+// Translate database constraint violations into validation errors.
 function toValidationError(error: unknown): unknown {
     if (isForeignKeyViolation(error, "tasks_category_owner_fkey")) {
         // The category doesn't exist or belongs to another user.
@@ -22,7 +21,7 @@ function toValidationError(error: unknown): unknown {
     return error;
 }
 
-// All of the user's tasks: open tasks first, then by due date, then priority.
+// List the user's tasks ordered by due date, then priority.
 export async function listTasksForUser(userId: string, db: Executor = pool): Promise<TaskRecord[]> {
     const result = await db.query<TaskRecord>(
         `
@@ -44,8 +43,6 @@ export async function insertTask(
     db: Executor = pool,
 ): Promise<TaskRecord> {
     try {
-        // The CTE inserts the row, then the outer SELECT joins in the category so
-        // the response has the same shape as the list.
         const result = await db.query<TaskRecord>(
             `
             WITH t AS (
@@ -85,9 +82,8 @@ export async function insertTask(
     }
 }
 
-// Replace a task's editable fields, but only if it still has the version the
-// client read (optimistic concurrency). Returns null when nothing matched: the
-// task doesn't exist for this user, or someone changed it in the meantime.
+// Replace a task's editable fields only if its version matches the client's
+// version (optimistic concurrency). Returns null if the task is missing or stale.
 export async function updateTaskIfVersionMatches(
     userId: string,
     taskId: string,
@@ -159,7 +155,6 @@ export async function taskExistsForUser(
     return (result.rowCount ?? 0) > 0;
 }
 
-// Returns false when there was no such task for this user.
 export async function deleteTaskForUser(
     userId: string,
     taskId: string,

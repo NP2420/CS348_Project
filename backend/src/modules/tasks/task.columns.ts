@@ -1,5 +1,5 @@
 // Columns returned for a task. `t` is the task row, `c` its (optional) category.
-// Shared with the report so both return exactly the same task shape.
+// Shared with reports so both return the same task shape.
 export const TASK_COLUMNS = `
     t.id,
     t.title,
