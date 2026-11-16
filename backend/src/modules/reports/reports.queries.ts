@@ -9,18 +9,13 @@ type WhereClause = {
     params: unknown[];
 };
 
-// Build the WHERE clause for the report from whichever filters were given.
-//
-// Only fixed, hand-written SQL fragments are added to the query text; every
-// value the user chose goes into `params` and is referenced as $1, $2, ...
-// so user input is never part of the SQL string (no SQL injection).
-// The first condition always limits rows to the signed-in user.
+// Build parameterized report filters, always scoped to the signed-in user.
+// User-supplied values are passed separately from the SQL (to prevent SQL injection)
 function buildWhere(userId: string, filters: TaskReportQuery): WhereClause {
     const conditions: string[] = [];
     const params: unknown[] = [];
 
-    // Adds one condition. `fragment` receives the placeholder (e.g. "$3")
-    // for the value that was just added to params.
+    // Add a condition using the placeholder for its parameter.
     function add(fragment: (placeholder: string) => string, value: unknown): void {
         params.push(value);
         conditions.push(fragment(`$${String(params.length)}`));
@@ -44,7 +39,7 @@ function buildWhere(userId: string, filters: TaskReportQuery): WhereClause {
         add((p) => `t.status = ${p}::task_status`, filters.status);
     }
 
-    // A date filter only matches tasks that have a due date (NULL fails both).
+    // Date filters exclude tasks without a due date.
     if (filters.dueFrom !== undefined) {
         add((p) => `t.due_at >= ${p}`, filters.dueFrom);
     }
@@ -56,7 +51,7 @@ function buildWhere(userId: string, filters: TaskReportQuery): WhereClause {
     return { sql: conditions.join("\n          AND "), params };
 }
 
-// The tasks that match the filters, soonest due first, then highest priority.
+// Return matching tasks ordered by due date, then priority.
 export async function findReportTasks(
     userId: string,
     filters: TaskReportQuery,
@@ -78,7 +73,7 @@ export async function findReportTasks(
     return result.rows;
 }
 
-// Totals for the same filters, computed by the database in one pass.
+// Summarize matching tasks in a single database query.
 export async function summarizeReportTasks(
     userId: string,
     filters: TaskReportQuery,
@@ -102,7 +97,6 @@ export async function summarizeReportTasks(
         where.params,
     );
 
-    // An aggregate without GROUP BY always returns exactly one row.
     const summary = result.rows[0];
 
     if (!summary) {

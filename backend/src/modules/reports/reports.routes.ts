@@ -6,11 +6,10 @@ import { getTaskReport } from "./reports.service.js";
 
 export const reportsRouter = Router();
 
-// Every route here needs a signed-in user; the report only covers their tasks.
 reportsRouter.use(requireAuth);
 
-// Requirement 2: tasks matching the filters in the query string, plus totals.
-// e.g. GET /api/reports/tasks?priorityMin=4&categoryId=...&dueTo=...
+// [Stage 2] Requirement 2: Return tasks matching the query filters, plus summary totals.
+// GET /api/reports/tasks?priorityMin=4&categoryId=...&dueTo=...
 reportsRouter.get("/tasks", async (req, res) => {
     const { userId } = authenticated(req);
     const filters = taskReportQuery.parse(req.query);
