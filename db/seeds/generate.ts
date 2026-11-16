@@ -6,8 +6,6 @@
 import argon2 from "argon2";
 import pg from "pg";
 
-import "dotenv/config";
-
 const { Pool } = pg;
 
 const DATABASE_URL = process.env.DATABASE_URL;

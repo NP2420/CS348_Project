@@ -8,8 +8,6 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-import "dotenv/config";
-
 const require = (name: string): string => {
     const value = process.env[name];
 
