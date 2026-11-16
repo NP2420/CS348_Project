@@ -17,10 +17,15 @@ if (!DATABASE_URL) {
     process.exit(1);
 }
 
+// Prevent accidental seeding when NODE_ENV is production.
+if (process.env.NODE_ENV === "production") {
+    console.error("Refusing to seed a production database.");
+    process.exit(1);
+}
+
 const pool = new Pool({ connectionString: DATABASE_URL });
 
 const SEED_PASSWORD = "seed-password-123";
-const TIMEZONE = "America/Indiana/Indianapolis";
 
 type Status = "todo" | "in_progress" | "done";
 
@@ -125,17 +130,19 @@ async function main(): Promise<void> {
         await client.query("TRUNCATE TABLE users CASCADE");
 
         for (const user of SEED_USERS) {
-            const userResult = await client.query<{ id: string }>(
+            const userResult = await client.query<{ id: string; timezone: string }>(
                 `INSERT INTO users (display_name, email, password_hash)
                  VALUES ($1, $2, $3)
-                 RETURNING id`,
+                 RETURNING id, timezone`,
                 [user.name, user.email, passwordHash],
             );
-            const userId = userResult.rows[0]?.id;
+            const inserted = userResult.rows[0];
 
-            if (!userId) {
+            if (!inserted) {
                 throw new Error(`Insert returned no row for ${user.email}`);
             }
+
+            const { id: userId, timezone } = inserted;
 
             const categoryIds = new Map<string, string>();
 
@@ -185,7 +192,7 @@ async function main(): Promise<void> {
                         task.priority,
                         task.estMinutes,
                         task.dueInDays,
-                        TIMEZONE,
+                        timezone,
                         task.status,
                     ],
                 );
@@ -211,6 +218,4 @@ main()
         console.error("Seeding failed:", error);
         process.exitCode = 1;
     })
-    .finally(() => {
-        void pool.end();
-    });
+    .finally(() => pool.end());
