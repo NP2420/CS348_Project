@@ -1,10 +1,6 @@
 #!/usr/bin/env -S tsx
 /**
  * Generates development seed data.
- *
- * Safe to run repeatedly: existing data is truncated before seeding.
- * Due dates are relative to today, so "due in the next 14 days" style
- * report filters always have matching rows.
  */
 
 import argon2 from "argon2";
@@ -33,7 +29,7 @@ interface SeedTask {
     category: string | null;
     priority: number;
     estMinutes: number | null;
-    /** Days from today (negative = past). The task is due at 11:59 pm local time. null = no due date. */
+    /** Days from today (negative = past). */
     dueInDays: number | null;
     status: Status;
 }
@@ -54,7 +50,6 @@ const t = (
     status: Status = "todo",
 ): SeedTask => ({ title, category, priority, estMinutes, dueInDays, status });
 
-// Alice is the demo account: enough tasks that filters visibly narrow the report.
 const SEED_USERS: SeedUser[] = [
     {
         name: "Alice Anderson",
@@ -125,7 +120,7 @@ async function main(): Promise<void> {
     let taskCount = 0;
 
     try {
-        // All-or-nothing: a failure partway through leaves the old data intact.
+        // Atomicity: a failure partway through leaves the old data intact.
         await client.query("BEGIN");
         await client.query("TRUNCATE TABLE users CASCADE");
 

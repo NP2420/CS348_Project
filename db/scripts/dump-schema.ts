@@ -1,9 +1,6 @@
 #!/usr/bin/env -S tsx
 /**
- * Regenerates db/schema.sql from the running PostgreSQL database.
- *
- * pg_dump runs inside the PostgreSQL container to guarantee a matching
- * client version and avoid host-specific tooling.
+ * Generates db/schema.sql from the current PostgreSQL schema.
  */
 
 import { execFileSync } from "node:child_process";

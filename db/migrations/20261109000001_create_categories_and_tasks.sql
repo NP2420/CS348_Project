@@ -2,8 +2,7 @@
 
 CREATE TYPE task_status AS ENUM ('todo', 'in_progress', 'done');
 
--- A user's own labels for tasks (e.g. "Chemistry", "Work"). Populates the
--- category drop-downs on the Tasks and Report pages.
+-- User-defined categories for organizing tasks.
 CREATE TABLE categories (
     id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id    uuid        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -11,17 +10,15 @@ CREATE TABLE categories (
     color      text        NOT NULL DEFAULT '#6B7280' CHECK (color ~ '^#[0-9A-Fa-f]{6}$'),
     created_at timestamptz NOT NULL DEFAULT now(),
 
-    -- Lets tasks reference (category, owner) together; see tasks_category_owner_fkey.
+    -- Supports the category ownership constraint on tasks.
     CONSTRAINT categories_id_user_key UNIQUE (id, user_id)
 );
 
--- One "Chemistry" per user, ignoring case ("chemistry" counts as a duplicate).
--- Expression uniqueness has to be an index rather than a table constraint.
+-- Prevent duplicate category names for the same user, ignoring case.
 CREATE UNIQUE INDEX categories_user_name_key
     ON categories (user_id, lower(name));
 
--- The central table: Requirement 1 (insert/update/delete) and
--- Requirement 2 (filtered report) both work on it.
+-- Tasks and their associated data.
 CREATE TABLE tasks (
     id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id      uuid        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -37,15 +34,14 @@ CREATE TABLE tasks (
     created_at   timestamptz NOT NULL DEFAULT now(),
     updated_at   timestamptz NOT NULL DEFAULT now(),
 
-    -- A task can only use a category that belongs to the same user.
-    -- Deleting the category un-categorizes its tasks (only category_id is
-    -- nulled; user_id is left alone).
+    -- Tasks can only reference categories owned by the same user.
+    -- Deleting a category leaves its tasks uncategorized.
     CONSTRAINT tasks_category_owner_fkey
         FOREIGN KEY (category_id, user_id)
         REFERENCES categories (id, user_id)
         ON DELETE SET NULL (category_id),
 
-    -- completed_at is set exactly when the task is done.
+    -- Completed tasks must have a completion timestamp.
     CONSTRAINT tasks_completed_matches_status
         CHECK ((status = 'done') = (completed_at IS NOT NULL))
 );
