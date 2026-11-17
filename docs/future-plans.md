@@ -14,6 +14,15 @@ Ideas that came up during development but aren't needed yet. Nothing here is sch
   scope class names. Do it as its own change: rule order matters (later rules override
   earlier ones) and the narrow-screen rules sit far from what they override, so check the
   app in light and dark mode afterwards.
+- **Frontend tests:** there are none yet, so CI can't catch frontend regressions.
+    - Unit tests with Vitest for pure logic, starting with `changedFields` and `unsavedChanges`
+      in `components/tasks/task-form-values.ts`.
+    - A few Playwright end-to-end tests for the main flows: log in, create a task, edit one,
+      and unsaved drafts (kept on click-away, cleared on Cancel, save and reload).
+    - While setting up Vitest, load `.env.test` in `backend/vitest.setup.ts` without `dotenv`
+      (the rest of the repo uses `--env-file`), then drop `dotenv` from the backend.
+- **Error boundary:** a render error currently unmounts the whole app and leaves a blank page.
+  Add a route `errorElement` (React Router) or a top-level boundary with a reload button.
 
 ## Security
 
