@@ -6,6 +6,15 @@ Ideas that came up during development but aren't needed yet. Nothing here is sch
 
 - **Category folders:** optionally group categories into folders.
 
+## Frontend
+
+- **Split `index.css` by component:** it is one 2,000+ line file. Keep the colour variables,
+  reset, base form controls and dark mode in a small global file, and move component styles
+  next to their components (`TaskTable.css`, `TaskPanel.css`, ...), or use CSS Modules to
+  scope class names. Do it as its own change: rule order matters (later rules override
+  earlier ones) and the narrow-screen rules sit far from what they override, so check the
+  app in light and dark mode afterwards.
+
 ## Security
 
 - **IP-only login limit:** cap failed logins per IP across all emails (stops one IP trying a
