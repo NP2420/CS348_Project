@@ -19,6 +19,7 @@ import { STATUS_LABELS } from "../../lib/task-labels.js";
 import { groupTasks, type GroupBy, type TaskGroup } from "../../lib/task-groups.js";
 import { nextSort, sortTasks, type Sort, type SortKey } from "../../lib/task-sort.js";
 import Icon from "../ui/Icon.js";
+import UnsavedDot from "./UnsavedDot.js";
 
 type Column = {
     key: SortKey;
@@ -103,6 +104,8 @@ type TaskTableProps = {
     onOpen?: (task: TaskDto) => void;
     /** Highlights the row whose task is open in the side panel. */
     selectedId?: string | null;
+    /** Tasks with unsaved edits in the side panel, marked with a dot. */
+    unsavedIds?: ReadonlySet<string>;
     showNotes?: boolean;
     /** When given, a task's category is a button that calls this (e.g. to filter the list). */
     onCategoryClick?: (categoryId: string) => void;
@@ -171,6 +174,7 @@ function TaskTable({
     renderLeading,
     onOpen,
     selectedId = null,
+    unsavedIds,
     showNotes = false,
     onCategoryClick,
     groupBy = "none",
@@ -479,6 +483,7 @@ function TaskTable({
                     ) : (
                         <div className="task-title">{task.title}</div>
                     )}
+                    {unsavedIds?.has(task.id) && <UnsavedDot />}
                     {showNotes && task.notes && <div className="task-notes">{task.notes}</div>}
                 </td>
                 {hidden !== "category" && columnPrefs.category && (

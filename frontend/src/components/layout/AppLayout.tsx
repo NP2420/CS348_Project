@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { useCurrentUser, useLogout } from "../../hooks/auth/useAuth.js";
+import { TaskDraftsProvider } from "../tasks/TaskDraftsProvider.js";
 
 // Shell for signed-in pages: header with navigation and sign-out, page below.
 function AppLayout() {
@@ -42,7 +43,10 @@ function AppLayout() {
                         {logout.error.message}
                     </p>
                 )}
-                <Outlet />
+                {/* Unmounted on sign-out, which throws away any unsaved task edits. */}
+                <TaskDraftsProvider>
+                    <Outlet />
+                </TaskDraftsProvider>
             </main>
         </>
     );

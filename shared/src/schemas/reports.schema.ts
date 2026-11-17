@@ -10,8 +10,7 @@ const priorityBound = (label: string) =>
         .max(5, `${label} must be between 1 and 5`);
 
 // Filters for GET /api/reports/tasks, sent as query-string parameters.
-// Every filter is optional: leaving one out means "don't filter on this".
-// Query strings are always text, so numbers are coerced from strings.
+// Every filter is optional. Query strings are always text.
 export const taskReportQuery = z
     .object({
         priorityMin: priorityBound("Minimum priority").optional(),

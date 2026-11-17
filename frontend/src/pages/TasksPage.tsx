@@ -10,9 +10,12 @@ import ShortcutsDialog from "../components/tasks/ShortcutsDialog.js";
 import BulkActionBar from "../components/tasks/BulkActionBar.js";
 import DoneCheckbox from "../components/tasks/DoneCheckbox.js";
 import TaskPanel from "../components/tasks/TaskPanel.js";
+import { NEW_TASK_DRAFT, useTaskDrafts } from "../components/tasks/task-drafts-context.js";
+import { taskFormValues, unsavedChanges } from "../components/tasks/task-form-values.js";
 import ColumnChecklist from "../components/tasks/ColumnChecklist.js";
 import TaskTable from "../components/tasks/TaskTable.js";
 import Icon from "../components/ui/Icon.js";
+import UnsavedDot from "../components/tasks/UnsavedDot.js";
 import ViewMenu from "../components/ui/ViewMenu.js";
 import { useCategories } from "../hooks/categories/useCategories.js";
 import { useTaskActions } from "../hooks/tasks/useTaskActions.js";
@@ -125,6 +128,18 @@ function TasksPage() {
               ? ({ mode: "edit", task: openTask } as const)
               : null;
     const progress = useMemo(() => dailyProgress(allTasks), [allTasks]);
+    const { drafts } = useTaskDrafts();
+    const unsavedIds = useMemo(
+        () =>
+            new Set(
+                allTasks
+                    .filter((task) => unsavedChanges(drafts.get(task.id), taskFormValues(task)))
+                    .map((task) => task.id),
+            ),
+        [allTasks, drafts],
+    );
+    const newTaskUnsaved =
+        unsavedChanges(drafts.get(NEW_TASK_DRAFT), taskFormValues()) !== undefined;
     const showingCategories = panel?.mode === "categories";
 
     // "N" opens the new-task panel (when not typing in a field or a dialog is open).
@@ -185,9 +200,11 @@ function TasksPage() {
                             setPanel({ mode: "create" });
                         }}
                         title="New task (N)"
+                        data-keeps-task-panel
                     >
                         <Icon name="plus" />
                         New task
+                        {newTaskUnsaved && <UnsavedDot />}
                     </button>
                 </div>
             </div>
@@ -324,6 +341,7 @@ function TasksPage() {
                             onClick={() => {
                                 setPanel({ mode: "create" });
                             }}
+                            data-keeps-task-panel
                         >
                             <Icon name="plus" />
                             Add your first task
@@ -375,6 +393,7 @@ function TasksPage() {
                         tasks={visibleTasks}
                         columnPrefs={columnPrefs}
                         selectedId={openTask?.id ?? null}
+                        unsavedIds={unsavedIds}
                         showNotes
                         onCategoryClick={setChosenCategory}
                         groupBy={groupBy}
@@ -426,7 +445,8 @@ function TasksPage() {
             <TaskPanel
                 state={panelState}
                 onClose={() => {
-                    setPanel(null);
+                    // Only the task panel: a click that closes it may also have opened the categories.
+                    setPanel((current) => (current?.mode === "categories" ? current : null));
                 }}
                 onDelete={actions.remove}
             />

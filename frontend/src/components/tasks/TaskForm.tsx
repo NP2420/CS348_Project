@@ -2,10 +2,16 @@ import { useState, type ReactNode } from "react";
 import { createTaskBody, type CreateTaskBody, type TaskDto, type TaskStatus } from "shared";
 
 import type { ApiError } from "../../api/client.js";
-import { dueDateInputToIso, isoToDueDateInput } from "../../lib/dates.js";
+import { dueDateInputToIso } from "../../lib/dates.js";
 import { STATUS_LABELS } from "../../lib/task-labels.js";
 import CategorySelect from "../categories/CategorySelect.js";
 import Dropdown from "../ui/Dropdown.js";
+import {
+    changedFields,
+    taskFormValues,
+    type TaskDraft,
+    type TaskFormValues,
+} from "./task-form-values.js";
 
 const STATUS_VALUES: TaskStatus[] = ["todo", "in_progress", "done"];
 
@@ -31,7 +37,34 @@ type TaskFormProps = {
     onCancel?: () => void;
     /** An extra button shown at the far end of the actions row (e.g. Delete). */
     extraAction?: ReactNode;
+    /** Unsaved edits from an earlier visit, applied on top of the starting values. */
+    draft?: TaskDraft | undefined;
+    /** Called on every edit with the fields that now differ from the starting values. */
+    onDraftChange?: (draft: TaskDraft) => void;
+    /** Mark each field that differs from the saved task (when editing). */
+    markUnsaved?: boolean;
 };
+
+type FieldProps = {
+    label: string;
+    unsaved: boolean;
+    className: string;
+    children: ReactNode;
+};
+
+// A labelled form field. An unsaved one gets an amber border and an "Unsaved" tag
+// beside its label; the tag is part of the label, so screen readers hear it too.
+function Field({ label, unsaved, className, children }: FieldProps) {
+    return (
+        <label className={`field ${className} ${unsaved ? "field-unsaved" : ""}`}>
+            <span className="field-label">
+                {label}
+                {unsaved && <span className="unsaved-tag">Unsaved</span>}
+            </span>
+            {children}
+        </label>
+    );
+}
 
 // One form for both creating and editing a task. Inputs hold strings; on submit
 // they are converted to the API's types and checked with the same zod schema
@@ -46,17 +79,27 @@ function TaskForm({
     onSubmit,
     onCancel,
     extraAction,
+    draft,
+    onDraftChange,
+    markUnsaved = false,
 }: TaskFormProps) {
-    const [title, setTitle] = useState(initial?.title ?? "");
-    const [notes, setNotes] = useState(initial?.notes ?? "");
-    const [categoryId, setCategoryId] = useState(initial?.categoryId ?? defaultCategoryId ?? "");
-    const [priority, setPriority] = useState(String(initial?.priority ?? 3));
-    const [estMinutes, setEstMinutes] = useState(
-        initial?.estMinutes == null ? "" : String(initial.estMinutes),
-    );
-    const [dueDate, setDueDate] = useState(isoToDueDateInput(initial?.dueAt ?? null));
-    const [status, setStatus] = useState<TaskStatus>(initial?.status ?? "todo");
+    // The form is remounted for a different task or a newer version, so these only
+    // need computing once.
+    const [saved] = useState(() => taskFormValues(initial, defaultCategoryId));
+    const [values, setValues] = useState<TaskFormValues>(() => ({ ...saved, ...draft }));
     const [validationErrors, setValidationErrors] = useState<string[]>([]);
+    const { title, notes, categoryId, priority, estMinutes, dueDate, status } = values;
+    const changed = changedFields(saved, values);
+
+    function isUnsaved(field: keyof TaskFormValues): boolean {
+        return markUnsaved && field in changed;
+    }
+
+    function set<Field extends keyof TaskFormValues>(field: Field, value: TaskFormValues[Field]) {
+        const next = { ...values, [field]: value };
+        setValues(next);
+        onDraftChange?.(changedFields(saved, next));
+    }
 
     const serverFieldErrors = error?.fieldErrors ? Object.values(error.fieldErrors).flat() : [];
 
@@ -85,12 +128,11 @@ function TaskForm({
                 onSubmit(result.data);
             }}
         >
-            <label className="field span-8">
-                Title
+            <Field label="Title" className="span-8" unsaved={isUnsaved("title")}>
                 <input
                     value={title}
                     onChange={(event) => {
-                        setTitle(event.target.value);
+                        set("title", event.target.value);
                     }}
                     maxLength={200}
                     placeholder="e.g. Redo problem set 3"
@@ -98,35 +140,39 @@ function TaskForm({
                     autoFocus
                     required
                 />
-            </label>
+            </Field>
 
-            <label className="field span-4">
-                Category
+            <Field label="Category" className="span-4" unsaved={isUnsaved("categoryId")}>
                 <CategorySelect
                     emptyLabel="No category"
                     value={categoryId}
-                    onChange={setCategoryId}
+                    onChange={(value) => {
+                        set("categoryId", value);
+                    }}
                 />
-            </label>
+            </Field>
 
-            <label className="field span-3">
-                Priority
-                <Dropdown value={priority} onChange={setPriority} options={PRIORITY_OPTIONS} />
-            </label>
+            <Field label="Priority" className="span-3" unsaved={isUnsaved("priority")}>
+                <Dropdown
+                    value={priority}
+                    onChange={(value) => {
+                        set("priority", value);
+                    }}
+                    options={PRIORITY_OPTIONS}
+                />
+            </Field>
 
-            <label className="field span-3">
-                Due date
+            <Field label="Due date" className="span-3" unsaved={isUnsaved("dueDate")}>
                 <input
                     type="date"
                     value={dueDate}
                     onChange={(event) => {
-                        setDueDate(event.target.value);
+                        set("dueDate", event.target.value);
                     }}
                 />
-            </label>
+            </Field>
 
-            <label className="field span-3">
-                Estimate (min)
+            <Field label="Estimate (min)" className="span-3" unsaved={isUnsaved("estMinutes")}>
                 <input
                     type="number"
                     min={1}
@@ -134,37 +180,35 @@ function TaskForm({
                     step={1}
                     value={estMinutes}
                     onChange={(event) => {
-                        setEstMinutes(event.target.value);
+                        set("estMinutes", event.target.value);
                     }}
                     placeholder="e.g. 60"
                 />
-            </label>
+            </Field>
 
-            <label className="field span-3">
-                Status
+            <Field label="Status" className="span-3" unsaved={isUnsaved("status")}>
                 <Dropdown
                     value={status}
                     onChange={(value) => {
-                        setStatus(STATUS_VALUES.find((item) => item === value) ?? "todo");
+                        set("status", STATUS_VALUES.find((item) => item === value) ?? "todo");
                     }}
                     options={STATUS_VALUES.map((value) => ({
                         value,
                         label: STATUS_LABELS[value],
                     }))}
                 />
-            </label>
+            </Field>
 
-            <label className="field span-12">
-                Notes
+            <Field label="Notes" className="span-12" unsaved={isUnsaved("notes")}>
                 <textarea
                     value={notes}
                     onChange={(event) => {
-                        setNotes(event.target.value);
+                        set("notes", event.target.value);
                     }}
                     maxLength={2000}
                     rows={2}
                 />
-            </label>
+            </Field>
 
             {validationErrors.length > 0 && (
                 <ul className="form-errors span-12" role="alert">
