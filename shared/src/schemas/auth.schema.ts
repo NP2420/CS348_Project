@@ -1,20 +1,23 @@
 import { z } from "zod";
 
-// Field primitives used by authentication.
+// Trimmed and lowercased so "Bob@x.com " and "bob@x.com" are one account. 254 is the longest
+// address email standards allow.
 export const emailField = z
     .string()
     .trim()
     .toLowerCase()
     .pipe(z.email("Enter a valid email address").max(254));
 
+// The maximum bounds how long hashing a submitted password can take.
 export const passwordField = z
     .string()
     .min(12, "Password must be at least 12 characters")
     .max(256, "Password is too long");
 
+// Matches the CHECK on users.display_name.
 export const nameField = z.string().trim().min(1, "Name is required").max(100, "Name is too long");
 
-// Registration request.
+// POST /api/auth/register.
 export const registerBodyBase = z.object({
     name: nameField,
     email: emailField,
@@ -48,7 +51,8 @@ export const registerBody = registerBodyBase.superRefine((data, ctx) => {
 
 export type RegisterBody = z.infer<typeof registerBody>;
 
-// Login request.
+// POST /api/auth/login. Only "not empty": an account whose password predates a length rule
+// must still be able to sign in.
 export const loginBody = z.object({
     email: emailField,
     password: z.string().min(1, "Password is required").max(256),
@@ -56,7 +60,7 @@ export const loginBody = z.object({
 
 export type LoginBody = z.infer<typeof loginBody>;
 
-// Public user returned by the authentication API.
+// The signed-in user; never includes the password hash.
 export const publicUser = z.object({
     userId: z.uuid(),
     name: z.string(),
@@ -66,7 +70,7 @@ export const publicUser = z.object({
 
 export type PublicUserDto = z.infer<typeof publicUser>;
 
-// Authentication response containing the authenticated user.
+// POST /api/auth/login and GET /api/auth/me.
 export const authResponse = z.object({
     user: publicUser,
 });
