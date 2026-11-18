@@ -18,38 +18,36 @@ export const passwordField = z
 export const nameField = z.string().trim().min(1, "Name is required").max(100, "Name is too long");
 
 // POST /api/auth/register.
-export const registerBodyBase = z.object({
+export const registerBody = z.object({
     name: nameField,
     email: emailField,
-    password: passwordField,
-});
-
-const MIN_SUBSTRING_LENGTH = 4;
-
-export const registerBody = registerBodyBase.superRefine((data, ctx) => {
-    const password = data.password.toLowerCase();
-    const name = data.name.toLowerCase();
-
-    const emailLocalPart = data.email.split("@")[0]?.toLowerCase() ?? "";
-
-    if (name.length >= MIN_SUBSTRING_LENGTH && password.includes(name)) {
-        ctx.addIssue({
-            code: "custom",
-            message: "Password cannot contain your name",
-            path: ["password"],
-        });
-    }
-
-    if (emailLocalPart.length >= MIN_SUBSTRING_LENGTH && password.includes(emailLocalPart)) {
-        ctx.addIssue({
-            code: "custom",
-            message: "Password cannot contain part of your email",
-            path: ["password"],
-        });
-    }
 });
 
 export type RegisterBody = z.infer<typeof registerBody>;
+
+const MIN_SUBSTRING_LENGTH = 4;
+
+// Checked on the server when the password is chosen, since only the server knows the
+// account's name and email at that point.
+export function passwordPersonalInfoProblems(
+    password: string,
+    account: { name: string; email: string },
+): string[] {
+    const lowered = password.toLowerCase();
+    const name = account.name.trim().toLowerCase();
+    const emailLocalPart = account.email.split("@")[0]?.toLowerCase() ?? "";
+    const problems: string[] = [];
+
+    if (name.length >= MIN_SUBSTRING_LENGTH && lowered.includes(name)) {
+        problems.push("Password cannot contain your name");
+    }
+
+    if (emailLocalPart.length >= MIN_SUBSTRING_LENGTH && lowered.includes(emailLocalPart)) {
+        problems.push("Password cannot contain part of your email");
+    }
+
+    return problems;
+}
 
 // POST /api/auth/login. Only "not empty": an account whose password predates a length rule
 // must still be able to sign in.
@@ -59,6 +57,24 @@ export const loginBody = z.object({
 });
 
 export type LoginBody = z.infer<typeof loginBody>;
+
+// POST /api/auth/resend-signup-link.
+export const emailBody = z.object({
+    email: emailField,
+});
+
+export type EmailBody = z.infer<typeof emailBody>;
+
+// Tokens from emailed links are 43 characters; the cap only rejects junk.
+const linkToken = z.string().min(1, "This link is incomplete").max(200);
+
+// POST /api/auth/complete-signup.
+export const completeSignupBody = z.object({
+    token: linkToken,
+    password: passwordField,
+});
+
+export type CompleteSignupBody = z.infer<typeof completeSignupBody>;
 
 // The signed-in user; never includes the password hash.
 export const publicUser = z.object({
@@ -70,7 +86,7 @@ export const publicUser = z.object({
 
 export type PublicUserDto = z.infer<typeof publicUser>;
 
-// POST /api/auth/login and GET /api/auth/me.
+// POST /api/auth/login, POST /api/auth/complete-signup and GET /api/auth/me.
 export const authResponse = z.object({
     user: publicUser,
 });

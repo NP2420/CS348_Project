@@ -63,9 +63,12 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
 These only matter once the app is deployed; most only once it runs behind a proxy or on more
 than one server.
 
-- **Real email provider:** needed before deploying, since sign-in requires a verified email.
-  Resend (free plan: 3,000 emails a month, 100 a day) or Postmark (best inbox placement, no
-  free plan). Either needs a domain you control with SPF and DKIM records.
+- **Real email provider:** needed before deploying, since accounts are finished from an emailed
+  link. Resend (free plan: 3,000 emails a month, 100 a day) or Postmark (best inbox placement, no
+  free plan). Either needs a domain you control with SPF and DKIM records. When adding it:
+    - Split `backend/src/lib/mailer.ts` into transports (console, in-memory for tests, provider),
+      picked once from config.
+    - Refuse to start in production without the provider's API key.
 - **Trusted request IDs:** accept an incoming `X-Request-Id` only from a trusted proxy
   (`TRUST_PROXY_HOPS > 0`); today the server always generates its own.
 - **Shared rate-limit store** (e.g. Redis) so limits apply across instances; the default store

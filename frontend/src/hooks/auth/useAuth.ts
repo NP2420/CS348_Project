@@ -1,6 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { deleteAccount, fetchCurrentUser, login, logout, register } from "../../api/auth.js";
+import {
+    completeSignup,
+    deleteAccount,
+    fetchCurrentUser,
+    login,
+    logout,
+    register,
+    resendSignupLink,
+} from "../../api/auth.js";
 import type { ApiError } from "../../api/client.js";
 
 const AUTH_QUERY_KEY = ["auth", "current-user"] as const;
@@ -36,6 +44,29 @@ export function useRegister() {
         Parameters<typeof register>[0]
     >({
         mutationFn: register,
+    });
+}
+
+export function useResendSignupLink() {
+    return useMutation<undefined, ApiError, Parameters<typeof resendSignupLink>[0]>({
+        mutationFn: resendSignupLink,
+    });
+}
+
+// Finishing sign-up also signs the user in, so it updates the cache the same way login does.
+export function useCompleteSignup() {
+    const queryClient = useQueryClient();
+
+    return useMutation<
+        Awaited<ReturnType<typeof completeSignup>>,
+        ApiError,
+        Parameters<typeof completeSignup>[0]
+    >({
+        mutationFn: completeSignup,
+        onSuccess: (data) => {
+            queryClient.clear();
+            queryClient.setQueryData(AUTH_QUERY_KEY, data);
+        },
     });
 }
 

@@ -33,7 +33,7 @@ function getEmailFromBody(body: unknown): string {
     return "";
 }
 
-function loginKeyGenerator(req: Request): string {
+function ipAndEmailKey(req: Request): string {
     const email = getEmailFromBody(req.body);
     const ip = ipKeyGenerator(req.ip ?? "unknown");
 
@@ -47,7 +47,7 @@ export const loginRateLimiter = rateLimit({
     standardHeaders: "draft-7",
     legacyHeaders: false,
     skipSuccessfulRequests: true,
-    keyGenerator: loginKeyGenerator,
+    keyGenerator: ipAndEmailKey,
     handler: rateLimitHandler,
 });
 
@@ -57,6 +57,16 @@ export const registerRateLimiter = rateLimit({
     limit: config.rateLimit.register.limit,
     standardHeaders: "draft-7",
     legacyHeaders: false,
+    handler: rateLimitHandler,
+});
+
+// Register and resend share this counter
+export const signupEmailRateLimiter = rateLimit({
+    windowMs: config.rateLimit.email.windowMs,
+    limit: config.rateLimit.email.limit,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: ipAndEmailKey,
     handler: rateLimitHandler,
 });
 

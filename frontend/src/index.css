@@ -265,7 +265,7 @@ ul.form-errors {
     font-size: 0.9rem;
 }
 
-#root > main:not(.app-main) p:last-child {
+#root > main:not(.app-main) > p:last-child {
     font-size: 0.9rem;
     color: var(--muted);
 }
@@ -1360,6 +1360,16 @@ form[hidden] {
     gap: 8px;
     font-weight: 700;
     color: var(--text) !important;
+}
+
+.auth-secondary {
+    display: grid;
+    gap: 8px;
+}
+
+.auth-notice {
+    font-size: 0.9rem;
+    color: var(--success);
 }
 
 .page-header-actions {

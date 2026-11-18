@@ -1,7 +1,9 @@
 import { createApp } from "./app.js";
 import { config } from "./config/index.js";
 import { closePool } from "./db/pool.js";
+import { deleteExpiredAuthTokens } from "./modules/auth/auth-tokens.repository.js";
 import { deleteExpiredSessions } from "./modules/auth/sessions.repository.js";
+import { deleteAbandonedSignups } from "./modules/auth/users.repository.js";
 import { logger } from "./lib/logger.js";
 
 const app = createApp();
@@ -10,18 +12,20 @@ const server = app.listen(config.port, () => {
     logger.info({ port: config.port, env: config.env }, "Server listening");
 });
 
-async function cleanUpSessions(): Promise<void> {
+async function cleanUpExpired(): Promise<void> {
     try {
-        const removed = await deleteExpiredSessions();
-        logger.info({ removed }, "Removed expired sessions");
+        const sessions = await deleteExpiredSessions();
+        const abandonedSignups = await deleteAbandonedSignups();
+        const linkTokens = await deleteExpiredAuthTokens();
+        logger.info({ sessions, abandonedSignups, linkTokens }, "Removed expired data");
     } catch (error) {
-        logger.error({ err: error }, "Session cleanup failed");
+        logger.error({ err: error }, "Expired-data cleanup failed");
     }
 }
 
-// Run at startup and every 6 hours; don't let the timer keep the process alive.
-void cleanUpSessions();
-const cleanupInterval = setInterval(() => void cleanUpSessions(), 6 * 60 * 60 * 1000).unref();
+// Run at startup and every 6 hours; unref() so this timer alone doesn't keep the process alive.
+void cleanUpExpired();
+const cleanupInterval = setInterval(() => void cleanUpExpired(), 6 * 60 * 60 * 1000).unref();
 
 let isShuttingDown = false;
 

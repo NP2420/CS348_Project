@@ -2,7 +2,8 @@ export type UserRecord = {
     userId: string;
     name: string;
     email: string;
-    passwordHash: string;
+    passwordHash: string | null;
+    emailVerifiedAt: Date | null;
     createdAt: Date;
 };
 

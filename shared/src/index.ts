@@ -1,16 +1,20 @@
 export {
     authResponse,
+    completeSignupBody,
+    emailBody,
     emailField,
     loginBody,
     nameField,
     passwordField,
+    passwordPersonalInfoProblems,
     publicUser,
     registerBody,
-    registerBodyBase,
 } from "./schemas/auth.schema.js";
 
 export type {
     AuthResponse,
+    CompleteSignupBody,
+    EmailBody,
     LoginBody,
     PublicUserDto,
     RegisterBody,

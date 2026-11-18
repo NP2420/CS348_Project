@@ -4,7 +4,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ecASOokTDsT59nM0OjDt2cZdq4txRjoP1l1emEmYf2a234TqK6gcH7rGWg4Mp3X
+\restrict QA6nMKdgM7hRBry26BBOUlC1yvG19eNpEbiYcLg8cmq7Y7yVisQ4IsSv5tIfwgX
 
 -- Dumped from database version 17.11 (Debian 17.11-1.pgdg13+2)
 -- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
@@ -162,7 +162,7 @@ CREATE TABLE public.tasks (
 CREATE TABLE public.users (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     email public.citext NOT NULL,
-    password_hash text NOT NULL,
+    password_hash text,
     display_name text NOT NULL,
     timezone text DEFAULT 'America/Indiana/Indianapolis'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -171,6 +171,7 @@ CREATE TABLE public.users (
     terms_version text,
     terms_accepted_at timestamp with time zone,
     CONSTRAINT users_display_name_check CHECK (((length(TRIM(BOTH FROM display_name)) >= 1) AND (length(TRIM(BOTH FROM display_name)) <= 100))),
+    CONSTRAINT users_password_iff_verified CHECK (((password_hash IS NULL) = (email_verified_at IS NULL))),
     CONSTRAINT users_terms_accepted_together CHECK (((terms_version IS NULL) = (terms_accepted_at IS NULL)))
 );
 
@@ -325,5 +326,5 @@ ALTER TABLE ONLY public.tasks
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ecASOokTDsT59nM0OjDt2cZdq4txRjoP1l1emEmYf2a234TqK6gcH7rGWg4Mp3X
+\unrestrict QA6nMKdgM7hRBry26BBOUlC1yvG19eNpEbiYcLg8cmq7Y7yVisQ4IsSv5tIfwgX
 

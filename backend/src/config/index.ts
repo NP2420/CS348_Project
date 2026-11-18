@@ -5,6 +5,9 @@ const envSchema = z.object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().positive().default(3000),
 
+    // Where the frontend is served; links in emails point here.
+    APP_URL: z.url().default("http://localhost:5173"),
+
     // Reverse Proxy (0 = direct client connections)
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
 
@@ -35,6 +38,13 @@ const envSchema = z.object({
         .int()
         .positive()
         .default(1000 * 60 * 60),
+    // Requests that send an email, per IP + email.
+    EMAIL_RATE_LIMIT: z.coerce.number().int().positive().default(3),
+    EMAIL_RATE_WINDOW_MS: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(1000 * 60 * 15),
     GLOBAL_RATE_LIMIT: z.coerce.number().int().positive().default(300),
     GLOBAL_RATE_WINDOW_MS: z.coerce
         .number()
@@ -61,6 +71,7 @@ export const config = {
     env: env.NODE_ENV,
     isProduction: env.NODE_ENV === "production",
     port: env.PORT,
+    appUrl: env.APP_URL.replace(/\/+$/, ""),
     trustProxyHops: env.TRUST_PROXY_HOPS,
     db: {
         connectionString: env.DATABASE_URL,
@@ -80,6 +91,10 @@ export const config = {
         register: {
             limit: env.REGISTER_RATE_LIMIT,
             windowMs: env.REGISTER_RATE_WINDOW_MS,
+        },
+        email: {
+            limit: env.EMAIL_RATE_LIMIT,
+            windowMs: env.EMAIL_RATE_WINDOW_MS,
         },
         global: {
             limit: env.GLOBAL_RATE_LIMIT,

@@ -24,16 +24,20 @@ users 1 ──< tasks >── 0..1 categories
 | ----------------- | ----------- | ------------------------------------------------------------- |
 | **id**            | uuid        | **PK**                                                        |
 | email             | citext      | UNIQUE (case-insensitive)                                     |
-| password_hash     | text        | argon2 hash, never the password                               |
+| password_hash     | text        | argon2 hash, never the password; null until sign-up finished  |
 | display_name      | text        | CHECK 1–100 characters after trim                             |
 | timezone          | text        | default `America/Indiana/Indianapolis`                        |
-| email_verified_at | timestamptz | null until the emailed link is used                           |
+| email_verified_at | timestamptz | set when the password is chosen from the emailed link         |
 | terms_version     | text        | Terms/Privacy version agreed to at sign-up                    |
 | terms_accepted_at | timestamptz | CHECK set together with `terms_version` (both null if before) |
 | created_at        | timestamptz |                                                               |
 | updated_at        | timestamptz | maintained by trigger                                         |
 
-Accounts that existed before email verification were marked verified by the migration.
+Sign-up asks for name and email only; the password is chosen from the emailed link, which also
+verifies the address. CHECK `users_password_iff_verified`: an account has a password exactly when
+its email is verified, so an address nobody has proven can't be signed in to. Accounts that
+existed before this were marked verified. Sign-ups not finished within 7 days, with no valid
+link left, are deleted by the server's cleanup job.
 
 ### sessions
 

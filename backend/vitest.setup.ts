@@ -8,8 +8,9 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 config({ path: path.resolve(dirname, "../.env.test"), quiet: true });
 process.env.NODE_ENV ??= "test";
 process.env.LOG_LEVEL ??= "silent";
-// Tests make many requests from one address; don't let the global limiter interfere.
+// Tests make many requests from one address; don't let the global and sign-up limiters interfere.
 process.env.GLOBAL_RATE_LIMIT ??= "100000";
+process.env.REGISTER_RATE_LIMIT ??= "100000";
 
 const databaseName = new URL(process.env.DATABASE_URL ?? "postgres://x/none").pathname.slice(1);
 
@@ -22,9 +23,11 @@ if (!databaseName.endsWith("_test")) {
 }
 
 const { pool, closePool } = await import("./src/db/pool.js");
+const { clearSentEmails } = await import("./src/lib/mailer.js");
 
 beforeEach(async () => {
     await pool.query("TRUNCATE TABLE users CASCADE");
+    clearSentEmails();
 });
 
 afterAll(async () => {
