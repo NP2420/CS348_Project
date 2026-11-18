@@ -43,3 +43,36 @@ export async function sendAccountExistsEmail(to: string, name: string) {
         ].join("\n"),
     });
 }
+
+export async function sendResetPasswordEmail(to: string, name: string, token: string) {
+    await sendEmail({
+        to,
+        subject: "Reset your Planner password",
+        text: [
+            `Hi ${name},`,
+            "",
+            "Choose a new password for your Planner account:",
+            link("/reset-password", token),
+            "",
+            "The link expires in 30 minutes. Using it signs you out on every other device.",
+            "",
+            "If you didn't ask to reset your password, you can ignore this email. Your password hasn't changed.",
+        ].join("\n"),
+    });
+}
+
+// Tells the owner even when they made the change, so a reset they didn't make doesn't go
+// unnoticed.
+export async function sendPasswordChangedEmail(to: string, name: string) {
+    await sendEmail({
+        to,
+        subject: "Your Planner password was changed",
+        text: [
+            `Hi ${name},`,
+            "",
+            "The password for your Planner account was just changed, and every other device was signed out.",
+            "",
+            `If this wasn't you, reset your password now: ${link("/forgot-password")}`,
+        ].join("\n"),
+    });
+}

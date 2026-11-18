@@ -4,6 +4,7 @@ import {
     type EmailBody,
     type LoginBody,
     type RegisterBody,
+    type ResetPasswordBody,
 } from "shared";
 import { z } from "zod";
 
@@ -27,6 +28,20 @@ export async function resendSignupLink(input: EmailBody) {
 
 export async function completeSignup(input: CompleteSignupBody) {
     return apiFetch("/auth/complete-signup", authResponse, {
+        method: "POST",
+        body: input,
+    });
+}
+
+export async function forgotPassword(input: EmailBody) {
+    return apiFetch("/auth/forgot-password", empty, {
+        method: "POST",
+        body: input,
+    });
+}
+
+export async function resetPassword(input: ResetPasswordBody) {
+    return apiFetch("/auth/reset-password", authResponse, {
         method: "POST",
         body: input,
     });

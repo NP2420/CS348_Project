@@ -60,15 +60,22 @@ export const registerRateLimiter = rateLimit({
     handler: rateLimitHandler,
 });
 
+function emailRateLimiter() {
+    return rateLimit({
+        windowMs: config.rateLimit.email.windowMs,
+        limit: config.rateLimit.email.limit,
+        standardHeaders: "draft-7",
+        legacyHeaders: false,
+        keyGenerator: ipAndEmailKey,
+        handler: rateLimitHandler,
+    });
+}
+
 // Register and resend share this counter
-export const signupEmailRateLimiter = rateLimit({
-    windowMs: config.rateLimit.email.windowMs,
-    limit: config.rateLimit.email.limit,
-    standardHeaders: "draft-7",
-    legacyHeaders: false,
-    keyGenerator: ipAndEmailKey,
-    handler: rateLimitHandler,
-});
+export const signupEmailRateLimiter = emailRateLimiter();
+
+// A separate counter, so recent sign-up emails don't block a password reset.
+export const resetEmailRateLimiter = emailRateLimiter();
 
 // Apply general request limit across application
 export const globalRateLimiter = rateLimit({

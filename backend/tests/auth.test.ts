@@ -10,6 +10,7 @@ import { app } from "./helpers/app.js";
 import { uniqueEmail } from "./helpers/users.js";
 
 const PASSWORD = "Sup3rSecurePass!23";
+const NEW_PASSWORD = "Another-Long-Passphrase-7";
 
 function register(email: string, name = "Avery Example") {
     return request(app).post("/api/auth/register").send({ name, email, acceptTerms: true });
@@ -17,6 +18,24 @@ function register(email: string, name = "Avery Example") {
 
 function completeSignup(token: string, password = PASSWORD) {
     return request(app).post("/api/auth/complete-signup").send({ token, password });
+}
+
+function forgotPassword(email: string) {
+    return request(app).post("/api/auth/forgot-password").send({ email });
+}
+
+function resetPassword(token: string, password = NEW_PASSWORD) {
+    return request(app).post("/api/auth/reset-password").send({ token, password });
+}
+
+function sessionCookie(response: request.Response): string {
+    const cookie = (response.headers["set-cookie"] as unknown as string[] | undefined)?.[0];
+
+    if (cookie === undefined) {
+        throw new Error("No session cookie in the response");
+    }
+
+    return cookie.split(";")[0] ?? "";
 }
 
 function login(email: string, password = PASSWORD) {
@@ -287,6 +306,109 @@ describe("abandoned sign-ups", () => {
         for (const email of [resentRecently, recent, finished]) {
             expect(await accountRow(email)).toBeDefined();
         }
+    });
+});
+
+describe("password reset", () => {
+    it("emails a link to reset the password of a finished account", async () => {
+        const email = uniqueEmail();
+        await signUpAndFinish(email);
+
+        expect((await forgotPassword(email)).status).toBe(204);
+
+        const message = emailsTo(email).at(-1);
+        expect(message?.subject).toMatch(/reset your/i);
+        expect(message?.text).toContain("/reset-password?token=");
+    });
+
+    it("answers the same for an unknown email, without emailing", async () => {
+        const email = uniqueEmail();
+
+        const response = await forgotPassword(email);
+
+        expect(response.status).toBe(204);
+        expect(response.body).toEqual({});
+        expect(emailsTo(email)).toHaveLength(0);
+    });
+
+    it("sends a sign-up link instead when sign-up was never finished", async () => {
+        const email = uniqueEmail();
+        await register(email);
+
+        await forgotPassword(email);
+
+        expect(emailsTo(email).at(-1)?.text).toContain("/complete-signup?token=");
+        expect((await completeSignup(latestToken(email))).status).toBe(200);
+    });
+
+    it("sets the new password, signs in, and signs out every other session", async () => {
+        const email = uniqueEmail();
+        await signUpAndFinish(email);
+        const oldSession = sessionCookie(await login(email));
+        await forgotPassword(email);
+
+        const response = await resetPassword(latestToken(email));
+
+        expect(response.status).toBe(200);
+        expect(response.body.user.email).toBe(email);
+        const newSession = sessionCookie(response);
+        expect((await request(app).get("/api/auth/me").set("Cookie", newSession)).status).toBe(200);
+        expect((await request(app).get("/api/auth/me").set("Cookie", oldSession)).status).toBe(401);
+        expect((await login(email)).status).toBe(401);
+        expect((await login(email, NEW_PASSWORD)).status).toBe(200);
+        expect(emailsTo(email).at(-1)?.subject).toMatch(/password was changed/i);
+    });
+
+    it("accepts each link once, and keeps it when the password is rejected", async () => {
+        const email = uniqueEmail();
+        await register(email, "Jordan Example");
+        await completeSignup(latestToken(email));
+        await forgotPassword(email);
+        const token = latestToken(email);
+
+        expect((await resetPassword(token, "jordan example forgot again")).status).toBe(400);
+        expect((await resetPassword(token)).status).toBe(200);
+
+        const reused = await resetPassword(token, "Yet-Another-Passphrase-8");
+        expect(reused.status).toBe(400);
+        expect(reused.body.error.code).toBe("INVALID_LINK");
+    });
+
+    it("rejects expired links, made-up links and sign-up links", async () => {
+        const email = uniqueEmail();
+        await register(email);
+        const signupToken = latestToken(email);
+        expect((await resetPassword(signupToken)).body.error?.code).toBe("INVALID_LINK");
+
+        await completeSignup(signupToken);
+        await forgotPassword(email);
+        const resetToken = latestToken(email);
+        await pool.query(
+            `UPDATE auth_tokens
+             SET created_at = now() - interval '2 hours', expires_at = now() - interval '1 hour'
+             WHERE user_id = (SELECT id FROM users WHERE email = $1)`,
+            [email],
+        );
+
+        for (const token of [resetToken, "made-up-token"]) {
+            const response = await resetPassword(token);
+            expect(response.status).toBe(400);
+            expect(response.body.error.code).toBe("INVALID_LINK");
+        }
+    });
+
+    it("limits reset emails on their own counter, separate from sign-up emails", async () => {
+        const email = uniqueEmail();
+        await signUpAndFinish(email);
+        await register(email);
+        await register(email);
+
+        const statuses: number[] = [];
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+            statuses.push((await forgotPassword(email)).status);
+        }
+
+        expect(statuses).toEqual([204, 204, 204, 429]);
     });
 });
 

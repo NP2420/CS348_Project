@@ -2,7 +2,12 @@ import { createHash, randomBytes } from "node:crypto";
 import argon2 from "argon2";
 import { passwordPersonalInfoProblems, TERMS_VERSION } from "shared";
 
-import { sendAccountExistsEmail, sendFinishSignupEmail } from "./auth.emails.js";
+import {
+    sendAccountExistsEmail,
+    sendFinishSignupEmail,
+    sendPasswordChangedEmail,
+    sendResetPasswordEmail,
+} from "./auth.emails.js";
 import {
     consumeAuthToken,
     findActiveAuthToken,
@@ -16,12 +21,14 @@ import {
     finishAccount,
     findUserByEmail,
     findUserById,
+    replacePassword,
     updateUnfinishedSignup,
 } from "./users.repository.js";
 
 import { config } from "../../config/index.js";
 import type { Executor } from "../../db/executor.js";
 import { withTransaction } from "../../db/transactions.js";
+import { logger } from "../../lib/logger.js";
 import {
     ConflictError,
     InvalidLinkError,
@@ -31,6 +38,7 @@ import {
 import type { PublicUser, UserRecord } from "./user.types.js";
 
 const SIGNUP_LINK_TTL_MS = 1000 * 60 * 60 * 24;
+const RESET_LINK_TTL_MS = 1000 * 60 * 30;
 
 // Use a dummy Argon2 hash when the user does not exist to reduce timing differences.
 const DUMMY_PASSWORD_HASH = await argon2.hash(randomBytes(32).toString("hex"));
@@ -157,11 +165,18 @@ async function startSession(user: PublicUser, db?: Executor): Promise<SessionRes
     return { user, sessionToken, expiresAt };
 }
 
+type SavePassword = (userId: string, passwordHash: string, db: Executor) => Promise<boolean>;
+
 // The link is checked before the password but only used once the password is accepted, so a
 // rejected password doesn't cost the user their link.
-export async function completeSignup(token: string, password: string): Promise<SessionResult> {
+async function setPasswordFromLink(
+    token: string,
+    purpose: AuthTokenPurpose,
+    password: string,
+    save: SavePassword,
+): Promise<SessionResult> {
     const tokenHash = hashToken(token);
-    const userId = await findActiveAuthToken(tokenHash, "verify_email");
+    const userId = await findActiveAuthToken(tokenHash, purpose);
     const user = userId === null ? null : await findUserById(userId);
 
     if (!user) {
@@ -172,18 +187,66 @@ export async function completeSignup(token: string, password: string): Promise<S
     const passwordHash = await argon2.hash(password);
 
     return withTransaction(async (client) => {
-        const consumedBy = await consumeAuthToken(tokenHash, "verify_email", client);
+        const consumedBy = await consumeAuthToken(tokenHash, purpose, client);
 
         if (consumedBy !== user.userId) {
             throw new InvalidLinkError();
         }
 
-        if (!(await finishAccount(user.userId, passwordHash, client))) {
+        if (!(await save(user.userId, passwordHash, client))) {
             throw new InvalidLinkError();
         }
 
         return startSession(user, client);
     });
+}
+
+export async function completeSignup(token: string, password: string): Promise<SessionResult> {
+    return setPasswordFromLink(token, "verify_email", password, finishAccount);
+}
+
+// An unfinished sign-up has no password to reset, so it gets a new sign-up link instead.
+export async function requestPasswordReset(email: string): Promise<void> {
+    const user = await findUserByEmail(normaliseEmail(email));
+
+    if (!user) {
+        return;
+    }
+
+    if (user.emailVerifiedAt === null) {
+        const token = await issueLinkToken(user.userId, "verify_email", SIGNUP_LINK_TTL_MS);
+        await sendFinishSignupEmail(user.email, user.name, token);
+        return;
+    }
+
+    const token = await issueLinkToken(user.userId, "reset_password", RESET_LINK_TTL_MS);
+    await sendResetPasswordEmail(user.email, user.name, token);
+}
+
+// Signs out every other session, since a reset often means the old password leaked.
+export async function resetPassword(token: string, password: string): Promise<SessionResult> {
+    const result = await setPasswordFromLink(
+        token,
+        "reset_password",
+        password,
+        async (userId, passwordHash, client) => {
+            if (!(await replacePassword(userId, passwordHash, client))) {
+                return false;
+            }
+
+            await revokeSessionsForUser(userId, client);
+            return true;
+        },
+    );
+
+    // The password has already changed, so a failed notice shouldn't fail the request.
+    try {
+        await sendPasswordChangedEmail(result.user.email, result.user.name);
+    } catch (error) {
+        logger.error({ err: error }, "Failed to send the password-changed email");
+    }
+
+    return result;
 }
 
 type LoginUserInput = {

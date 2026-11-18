@@ -318,6 +318,11 @@ ul.form-errors {
     height: 40px;
 }
 
+.auth-card a.auth-forgot {
+    justify-self: end;
+    font-size: 0.85rem;
+}
+
 .auth-card button[type="submit"] {
     color: var(--accent-text);
     background: var(--accent);

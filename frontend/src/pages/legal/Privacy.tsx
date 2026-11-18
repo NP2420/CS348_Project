@@ -47,8 +47,8 @@ function Privacy() {
                 <li>
                     <strong>To provide Planner:</strong> creating your account, signing you in,
                     storing and showing your tasks, and sending the emails your account needs, like
-                    sign-up links. If you&apos;re in the EU or UK, the legal basis is that this is
-                    necessary to provide the service you signed up for.
+                    sign-up and password reset links. If you&apos;re in the EU or UK, the legal
+                    basis is that this is necessary to provide the service you signed up for.
                 </li>
                 <li>
                     <strong>To keep it secure:</strong> limiting abuse and investigating problems.
@@ -90,7 +90,10 @@ function Privacy() {
                     Sign-ups that are never finished: deleted 7 days after starting, once no link is
                     still valid.
                 </li>
-                <li>Links in sign-up emails: they expire after 24 hours and are then deleted.</li>
+                <li>
+                    Links in emails: sign-up links expire after 24 hours and password reset links
+                    after 30 minutes. Both are then deleted.
+                </li>
                 <li>
                     Sign-in sessions: they expire after 7 days or when you sign out, and their
                     records are deleted 30 days after expiring.

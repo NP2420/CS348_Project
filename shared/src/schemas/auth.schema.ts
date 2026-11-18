@@ -63,7 +63,7 @@ export const loginBody = z.object({
 
 export type LoginBody = z.infer<typeof loginBody>;
 
-// POST /api/auth/resend-signup-link.
+// POST /api/auth/resend-signup-link and POST /api/auth/forgot-password.
 export const emailBody = z.object({
     email: emailField,
 });
@@ -80,6 +80,14 @@ export const completeSignupBody = z.object({
 });
 
 export type CompleteSignupBody = z.infer<typeof completeSignupBody>;
+
+// POST /api/auth/reset-password.
+export const resetPasswordBody = z.object({
+    token: linkToken,
+    password: passwordField,
+});
+
+export type ResetPasswordBody = z.infer<typeof resetPasswordBody>;
 
 // The signed-in user; never includes the password hash.
 export const publicUser = z.object({

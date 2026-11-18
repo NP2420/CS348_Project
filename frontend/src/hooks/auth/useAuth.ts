@@ -4,10 +4,12 @@ import {
     completeSignup,
     deleteAccount,
     fetchCurrentUser,
+    forgotPassword,
     login,
     logout,
     register,
     resendSignupLink,
+    resetPassword,
 } from "../../api/auth.js";
 import type { ApiError } from "../../api/client.js";
 
@@ -63,6 +65,30 @@ export function useCompleteSignup() {
         Parameters<typeof completeSignup>[0]
     >({
         mutationFn: completeSignup,
+        onSuccess: (data) => {
+            queryClient.clear();
+            queryClient.setQueryData(AUTH_QUERY_KEY, data);
+        },
+    });
+}
+
+export function useForgotPassword() {
+    return useMutation<undefined, ApiError, Parameters<typeof forgotPassword>[0]>({
+        mutationFn: forgotPassword,
+    });
+}
+
+// Resetting signs the user in, possibly in a tab where someone else was signed in, so it
+// replaces the cache the same way login does.
+export function useResetPassword() {
+    const queryClient = useQueryClient();
+
+    return useMutation<
+        Awaited<ReturnType<typeof resetPassword>>,
+        ApiError,
+        Parameters<typeof resetPassword>[0]
+    >({
+        mutationFn: resetPassword,
         onSuccess: (data) => {
             queryClient.clear();
             queryClient.setQueryData(AUTH_QUERY_KEY, data);

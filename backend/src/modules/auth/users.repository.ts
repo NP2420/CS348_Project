@@ -126,6 +126,25 @@ export async function finishAccount(
     return result.rowCount === 1;
 }
 
+// Only finished accounts have a password to replace.
+export async function replacePassword(
+    userId: string,
+    passwordHash: string,
+    db: Executor = pool,
+): Promise<boolean> {
+    const result = await db.query(
+        `
+        UPDATE users
+        SET password_hash = $2
+        WHERE id = $1
+          AND email_verified_at IS NOT NULL
+        `,
+        [userId, passwordHash],
+    );
+
+    return result.rowCount === 1;
+}
+
 // Sign-ups never finished within a week, unless their latest link is still valid. Frees the
 // address and keeps abandoned rows from piling up.
 export async function deleteAbandonedSignups(db: Executor = pool): Promise<number> {

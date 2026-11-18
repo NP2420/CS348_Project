@@ -57,18 +57,23 @@ function Login() {
                     />
                 </label>
 
-                <label>
-                    Password
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(event) => {
-                            setPassword(event.target.value);
-                        }}
-                        autoComplete="current-password"
-                        required
-                    />
-                </label>
+                <div className="auth-field">
+                    <label>
+                        Password
+                        <input
+                            type="password"
+                            value={password}
+                            onChange={(event) => {
+                                setPassword(event.target.value);
+                            }}
+                            autoComplete="current-password"
+                            required
+                        />
+                    </label>
+                    <Link to="/forgot-password" className="auth-forgot">
+                        Forgot password?
+                    </Link>
+                </div>
 
                 {validationError && <p role="alert">{validationError}</p>}
 

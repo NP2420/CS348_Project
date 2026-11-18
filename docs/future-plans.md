@@ -12,7 +12,8 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
   password is chosen from that link, so an account can't be signed into before its email is
   confirmed. Existing users are marked verified.
 - **Password reset:** "Forgot password" sends a single-use link that expires in 30 minutes;
-  resetting signs out every session.
+  resetting signs out every other session and emails a "password changed" notice. An
+  unfinished sign-up gets a new sign-up link instead, since it has no password yet.
 - **Hide whether an email is registered:** sign-up always answers "check your email" (an
   existing address gets a "you already have an account" email instead), and reset always
   answers "if that email exists, we sent a link".

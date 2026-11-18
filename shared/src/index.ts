@@ -9,6 +9,7 @@ export {
     passwordPersonalInfoProblems,
     publicUser,
     registerBody,
+    resetPasswordBody,
     TERMS_VERSION,
 } from "./schemas/auth.schema.js";
 
@@ -19,6 +20,7 @@ export type {
     LoginBody,
     PublicUserDto,
     RegisterBody,
+    ResetPasswordBody,
 } from "./schemas/auth.schema.js";
 
 export { errorResponse } from "./schemas/errors.schema.js";
