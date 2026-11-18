@@ -7,11 +7,12 @@ generated snapshot (`npm run db:schema:dump`).
 
 ```
 users 1 ──< sessions
+users 1 ──< auth_tokens
 users 1 ──< categories
 users 1 ──< tasks >── 0..1 categories
 ```
 
-- A user has many sessions, categories and tasks.
+- A user has many sessions, emailed link tokens, categories and tasks.
 - A task belongs to exactly one user and to zero or one category.
 - Every foreign key to `users` is `ON DELETE CASCADE`: deleting an account removes all its data.
 
@@ -19,15 +20,24 @@ users 1 ──< tasks >── 0..1 categories
 
 ### users
 
-| Column        | Type        | Key / constraint                       |
-| ------------- | ----------- | -------------------------------------- |
-| **id**        | uuid        | **PK**                                 |
-| email         | citext      | UNIQUE (case-insensitive)              |
-| password_hash | text        | argon2 hash, never the password        |
-| display_name  | text        | CHECK 1–100 characters after trim      |
-| timezone      | text        | default `America/Indiana/Indianapolis` |
-| created_at    | timestamptz |                                        |
-| updated_at    | timestamptz | maintained by trigger                  |
+| Column            | Type        | Key / constraint                                              |
+| ----------------- | ----------- | ------------------------------------------------------------- |
+| **id**            | uuid        | **PK**                                                        |
+| email             | citext      | UNIQUE (case-insensitive)                                     |
+| password_hash     | text        | argon2 hash, never the password; null until sign-up finished  |
+| display_name      | text        | CHECK 1–100 characters after trim                             |
+| timezone          | text        | default `America/Indiana/Indianapolis`                        |
+| email_verified_at | timestamptz | set when the password is chosen from the emailed link         |
+| terms_version     | text        | Terms/Privacy version agreed to at sign-up                    |
+| terms_accepted_at | timestamptz | CHECK set together with `terms_version` (both null if before) |
+| created_at        | timestamptz |                                                               |
+| updated_at        | timestamptz | maintained by trigger                                         |
+
+Sign-up asks for name and email only; the password is chosen from the emailed link, which also
+verifies the address. CHECK `users_password_iff_verified`: an account has a password exactly when
+its email is verified, so an address nobody has proven can't be signed in to. Accounts that
+existed before this were marked verified. Sign-ups not finished within 7 days, with no valid
+link left, are deleted by the server's cleanup job.
 
 ### sessions
 
@@ -40,6 +50,22 @@ users 1 ──< tasks >── 0..1 categories
 | revoked_at     | timestamptz | set on logout                                      |
 
 Only the hash of the session token is stored, so a leaked database can't be used to log in.
+
+### auth_tokens
+
+Single-use links sent by email: confirming an address and resetting a password.
+
+| Column         | Type               | Key / constraint                               |
+| -------------- | ------------------ | ---------------------------------------------- |
+| **token_hash** | text               | **PK**; SHA-256 hex of the token in the link   |
+| user_id        | uuid               | **FK → users.id** ON DELETE CASCADE            |
+| purpose        | auth_token_purpose | enum `verify_email` / `reset_password`         |
+| expires_at     | timestamptz        | CHECK `expires_at > created_at`                |
+| created_at     | timestamptz        |                                                |
+| used_at        | timestamptz        | set when the link is used; a used link is dead |
+
+Index on `(user_id, purpose)`: sending a new link deletes the user's unused links for that
+purpose, so only the newest one works. Like sessions, only the hash is stored.
 
 ### categories
 

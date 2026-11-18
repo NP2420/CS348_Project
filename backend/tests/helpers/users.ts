@@ -22,14 +22,16 @@ const PASSWORD = "Sup3rSecurePass!23";
 // Hashing is deliberately slow, so hash the shared test password only once.
 let passwordHash: Promise<string> | undefined;
 
-// Insert a user directly (sign-up is rate limited, and has its own path),
+// Insert a verified user directly (sign-up is rate limited, and has its own path),
 // then log in through the API and return the session cookie.
 export async function createLoggedInUser(name = "Test User"): Promise<LoggedInUser> {
     const email = uniqueEmail();
     passwordHash ??= argon2.hash(PASSWORD);
 
     const inserted = await pool.query<{ id: string }>(
-        "INSERT INTO users (display_name, email, password_hash) VALUES ($1, $2, $3) RETURNING id",
+        `INSERT INTO users (display_name, email, password_hash, email_verified_at)
+         VALUES ($1, $2, $3, now())
+         RETURNING id`,
         [name, email, await passwordHash],
     );
     const userId = inserted.rows[0]?.id;

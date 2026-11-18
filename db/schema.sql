@@ -4,7 +4,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict DIczG8PagVOZJyIkkdMPbZnmQ0yaSKan71T95PpqyDlMhB1dQG7dsol8rW5E3Vo
+\restrict QA6nMKdgM7hRBry26BBOUlC1yvG19eNpEbiYcLg8cmq7Y7yVisQ4IsSv5tIfwgX
 
 -- Dumped from database version 17.11 (Debian 17.11-1.pgdg13+2)
 -- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
@@ -36,6 +36,16 @@ COMMENT ON EXTENSION citext IS 'data type for case-insensitive character strings
 
 
 --
+-- Name: auth_token_purpose; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.auth_token_purpose AS ENUM (
+    'verify_email',
+    'reset_password'
+);
+
+
+--
 -- Name: task_status; Type: TYPE; Schema: public; Owner: -
 --
 
@@ -63,6 +73,22 @@ $$;
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
+
+--
+-- Name: auth_tokens; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.auth_tokens (
+    token_hash text NOT NULL,
+    user_id uuid NOT NULL,
+    purpose public.auth_token_purpose NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    used_at timestamp with time zone,
+    CONSTRAINT auth_tokens_expiry_after_creation CHECK ((expires_at > created_at)),
+    CONSTRAINT auth_tokens_token_hash_check CHECK ((length(token_hash) = 64))
+);
+
 
 --
 -- Name: categories; Type: TABLE; Schema: public; Owner: -
@@ -136,13 +162,26 @@ CREATE TABLE public.tasks (
 CREATE TABLE public.users (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     email public.citext NOT NULL,
-    password_hash text NOT NULL,
+    password_hash text,
     display_name text NOT NULL,
     timezone text DEFAULT 'America/Indiana/Indianapolis'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT users_display_name_check CHECK (((length(TRIM(BOTH FROM display_name)) >= 1) AND (length(TRIM(BOTH FROM display_name)) <= 100)))
+    email_verified_at timestamp with time zone,
+    terms_version text,
+    terms_accepted_at timestamp with time zone,
+    CONSTRAINT users_display_name_check CHECK (((length(TRIM(BOTH FROM display_name)) >= 1) AND (length(TRIM(BOTH FROM display_name)) <= 100))),
+    CONSTRAINT users_password_iff_verified CHECK (((password_hash IS NULL) = (email_verified_at IS NULL))),
+    CONSTRAINT users_terms_accepted_together CHECK (((terms_version IS NULL) = (terms_accepted_at IS NULL)))
 );
+
+
+--
+-- Name: auth_tokens auth_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auth_tokens
+    ADD CONSTRAINT auth_tokens_pkey PRIMARY KEY (token_hash);
 
 
 --
@@ -202,6 +241,13 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: auth_tokens_user_id_purpose_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX auth_tokens_user_id_purpose_idx ON public.auth_tokens USING btree (user_id, purpose);
+
+
+--
 -- Name: categories_user_name_key; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -234,6 +280,14 @@ CREATE TRIGGER tasks_set_updated_at BEFORE UPDATE ON public.tasks FOR EACH ROW E
 --
 
 CREATE TRIGGER users_set_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+--
+-- Name: auth_tokens auth_tokens_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auth_tokens
+    ADD CONSTRAINT auth_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -272,5 +326,5 @@ ALTER TABLE ONLY public.tasks
 -- PostgreSQL database dump complete
 --
 
-\unrestrict DIczG8PagVOZJyIkkdMPbZnmQ0yaSKan71T95PpqyDlMhB1dQG7dsol8rW5E3Vo
+\unrestrict QA6nMKdgM7hRBry26BBOUlC1yvG19eNpEbiYcLg8cmq7Y7yVisQ4IsSv5tIfwgX
 

@@ -1,13 +1,11 @@
 import { z } from "zod";
 
-// Same values as the task_status enum in the database.
+// Must match the task_status enum in the database.
 export const taskStatus = z.enum(["todo", "in_progress", "done"]);
 
 export type TaskStatus = z.infer<typeof taskStatus>;
 
-// Everything a user can set on a task. These rules mirror the CHECK constraints
-// on the tasks table, so bad input is rejected in the browser and by the API
-// before it ever reaches the database (the CHECKs are the last line of defence).
+// Everything a user can set on a task. Matches the CHECKs on the tasks table.
 const taskFields = z.object({
     title: z
         .string()
@@ -29,21 +27,21 @@ const taskFields = z.object({
     categoryId: z.uuid({ error: "Category is invalid" }).nullable(),
 });
 
-// POST /api/tasks
+// POST /api/tasks.
 export const createTaskBody = taskFields;
 
 export type CreateTaskBody = z.infer<typeof createTaskBody>;
 
-// PUT /api/tasks/:id replaces every editable field. `version` is the version the
-// client last saw; the update only happens if it still matches, so an edit made
-// from stale data is rejected (409) instead of silently overwriting newer changes.
+// PUT /api/tasks/:id. Replaces every field, so send null to clear one. `version` must match the
+// stored version, or the update is rejected with 409, so an edit from stale data can't
+// overwrite newer changes.
 export const updateTaskBody = taskFields.extend({
     version: z.int().min(1),
 });
 
 export type UpdateTaskBody = z.infer<typeof updateTaskBody>;
 
-// :id in /api/tasks/:id
+// :id in /api/tasks/:id.
 export const taskIdParams = z.object({
     id: z.uuid({ error: "Task id is invalid" }),
 });

@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom";
 
 import { useCurrentUser } from "../../hooks/auth/useAuth.js";
+import AuthLayout from "./AuthLayout.js";
 
 function RedirectIfAuthenticated() {
     const { data, error, isLoading } = useCurrentUser();
@@ -16,10 +17,9 @@ function RedirectIfAuthenticated() {
     if (error) {
         if (error.status !== 401) {
             return (
-                <main>
-                    <h1>Something went wrong</h1>
-                    <p>{error.message}</p>
-                </main>
+                <AuthLayout title="Something went wrong" icon="alert">
+                    <p className="auth-intro">{error.message}</p>
+                </AuthLayout>
             );
         }
 

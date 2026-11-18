@@ -17,6 +17,8 @@ const PATHS = {
     list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
     filter: "M4 5h16l-6 8v6l-4-2v-4z",
     columns: "M4 5h16v14H4zM9.5 5v14M14.5 5v14",
+    mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+    alert: "M12 3.5l9 16H3zM12 10v4M12 17h.01",
 } as const;
 
 export type IconName = keyof typeof PATHS;

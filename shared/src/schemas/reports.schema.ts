@@ -9,8 +9,9 @@ const priorityBound = (label: string) =>
         .min(1, `${label} must be between 1 and 5`)
         .max(5, `${label} must be between 1 and 5`);
 
-// Filters for GET /api/reports/tasks, sent as query-string parameters.
-// Every filter is optional. Query strings are always text.
+// GET /api/reports/tasks query string. Every filter is optional. Values arrive as text, so
+// priorities are coerced. The due-date bounds are inclusive, and setting either one leaves out
+// tasks with no due date.
 export const taskReportQuery = z
     .object({
         priorityMin: priorityBound("Minimum priority").optional(),
@@ -37,7 +38,8 @@ export const taskReportQuery = z
 
 export type TaskReportQuery = z.infer<typeof taskReportQuery>;
 
-// Totals over every task that matches the filters, computed in SQL.
+// Totals over the matching tasks. totalMinutes counts tasks without an estimate as 0,
+// avgPriority is null when nothing matches, and overdue means not done and due in the past.
 export const taskReportSummary = z.object({
     count: z.int(),
     totalMinutes: z.int(),

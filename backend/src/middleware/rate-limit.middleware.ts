@@ -33,7 +33,7 @@ function getEmailFromBody(body: unknown): string {
     return "";
 }
 
-function loginKeyGenerator(req: Request): string {
+function ipAndEmailKey(req: Request): string {
     const email = getEmailFromBody(req.body);
     const ip = ipKeyGenerator(req.ip ?? "unknown");
 
@@ -47,7 +47,7 @@ export const loginRateLimiter = rateLimit({
     standardHeaders: "draft-7",
     legacyHeaders: false,
     skipSuccessfulRequests: true,
-    keyGenerator: loginKeyGenerator,
+    keyGenerator: ipAndEmailKey,
     handler: rateLimitHandler,
 });
 
@@ -59,6 +59,23 @@ export const registerRateLimiter = rateLimit({
     legacyHeaders: false,
     handler: rateLimitHandler,
 });
+
+function emailRateLimiter() {
+    return rateLimit({
+        windowMs: config.rateLimit.email.windowMs,
+        limit: config.rateLimit.email.limit,
+        standardHeaders: "draft-7",
+        legacyHeaders: false,
+        keyGenerator: ipAndEmailKey,
+        handler: rateLimitHandler,
+    });
+}
+
+// Register and resend share this counter
+export const signupEmailRateLimiter = emailRateLimiter();
+
+// A separate counter, so recent sign-up emails don't block a password reset.
+export const resetEmailRateLimiter = emailRateLimiter();
 
 // Apply general request limit across application
 export const globalRateLimiter = rateLimit({

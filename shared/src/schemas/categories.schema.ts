@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-// A category as the API returns it. user_id is never sent: every category in a
-// response already belongs to the signed-in user.
 export const category = z.object({
     id: z.uuid(),
     name: z.string(),
@@ -10,18 +8,17 @@ export const category = z.object({
 
 export type CategoryDto = z.infer<typeof category>;
 
-// GET /api/categories
+// GET /api/categories.
 export const categoriesResponse = z.object({
     categories: z.array(category),
 });
 
 export type CategoriesResponse = z.infer<typeof categoriesResponse>;
 
-// Default swatch, the same grey as the database default for categories.color.
+// Must match the database default for categories.color.
 export const DEFAULT_CATEGORY_COLOR = "#6B7280";
 
-// POST /api/categories. Mirrors the CHECK constraints on the categories table
-// (name 1-50 characters after trimming, colour as #RRGGBB).
+// POST /api/categories. Matches the CHECKs on the categories table.
 export const createCategoryBody = z.object({
     name: z
         .string()
@@ -41,8 +38,7 @@ export const categoryResponse = z.object({ category });
 
 export type CategoryResponse = z.infer<typeof categoryResponse>;
 
-// PUT /api/categories/:id replaces a category's name and color, so it takes the
-// same fields (and the same rules) as creating one.
+// PUT /api/categories/:id.
 export const updateCategoryBody = createCategoryBody;
 
 export type UpdateCategoryBody = CreateCategoryBody;

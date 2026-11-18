@@ -129,8 +129,8 @@ async function main(): Promise<void> {
 
         for (const user of SEED_USERS) {
             const userResult = await client.query<{ id: string; timezone: string }>(
-                `INSERT INTO users (display_name, email, password_hash)
-                 VALUES ($1, $2, $3)
+                `INSERT INTO users (display_name, email, password_hash, email_verified_at)
+                 VALUES ($1, $2, $3, now())
                  RETURNING id, timezone`,
                 [user.name, user.email, passwordHash],
             );

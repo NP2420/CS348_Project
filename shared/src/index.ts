@@ -1,19 +1,26 @@
 export {
     authResponse,
+    completeSignupBody,
+    emailBody,
     emailField,
     loginBody,
     nameField,
     passwordField,
+    passwordPersonalInfoProblems,
     publicUser,
     registerBody,
-    registerBodyBase,
+    resetPasswordBody,
+    TERMS_VERSION,
 } from "./schemas/auth.schema.js";
 
 export type {
     AuthResponse,
+    CompleteSignupBody,
+    EmailBody,
     LoginBody,
     PublicUserDto,
     RegisterBody,
+    ResetPasswordBody,
 } from "./schemas/auth.schema.js";
 
 export { errorResponse } from "./schemas/errors.schema.js";

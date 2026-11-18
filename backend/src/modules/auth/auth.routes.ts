@@ -1,16 +1,25 @@
 import { Router } from "express";
-import { loginBody, registerBody } from "shared";
+import { completeSignupBody, emailBody, loginBody, registerBody, resetPasswordBody } from "shared";
 
 import { config } from "../../config/index.js";
 import { authenticated, readSessionToken, requireAuth } from "./auth.middleware.js";
 import {
+    completeSignup,
     deleteAccount,
     getCurrentUser,
     loginUser,
     logoutUser,
     registerUser,
+    requestPasswordReset,
+    resendSignupLink,
+    resetPassword,
 } from "./auth.service.js";
-import { loginRateLimiter, registerRateLimiter } from "../../middleware/rate-limit.middleware.js";
+import {
+    loginRateLimiter,
+    registerRateLimiter,
+    resetEmailRateLimiter,
+    signupEmailRateLimiter,
+} from "../../middleware/rate-limit.middleware.js";
 
 export const authRouter = Router();
 
@@ -31,11 +40,43 @@ const clearCookieOptions = {
     path: "/",
 };
 
-authRouter.post("/register", registerRateLimiter, async (req, res) => {
+// The responses below don't say whether the email is registered; the emails do.
+authRouter.post("/register", registerRateLimiter, signupEmailRateLimiter, async (req, res) => {
     const input = registerBody.parse(req.body);
-    const user = await registerUser(input);
+    await registerUser(input);
 
-    res.status(201).json({ user });
+    res.status(204).end();
+});
+
+authRouter.post("/resend-signup-link", signupEmailRateLimiter, async (req, res) => {
+    const { email } = emailBody.parse(req.body);
+    await resendSignupLink(email);
+
+    res.status(204).end();
+});
+
+authRouter.post("/complete-signup", async (req, res) => {
+    const { token, password } = completeSignupBody.parse(req.body);
+    const { user, sessionToken, expiresAt } = await completeSignup(token, password);
+
+    res.cookie(config.session.cookieName, sessionToken, sessionCookieOptions(expiresAt));
+    res.status(200).json({ user });
+});
+
+// Same answer whether or not the email has an account.
+authRouter.post("/forgot-password", resetEmailRateLimiter, async (req, res) => {
+    const { email } = emailBody.parse(req.body);
+    await requestPasswordReset(email);
+
+    res.status(204).end();
+});
+
+authRouter.post("/reset-password", async (req, res) => {
+    const { token, password } = resetPasswordBody.parse(req.body);
+    const { user, sessionToken, expiresAt } = await resetPassword(token, password);
+
+    res.cookie(config.session.cookieName, sessionToken, sessionCookieOptions(expiresAt));
+    res.status(200).json({ user });
 });
 
 authRouter.post("/login", loginRateLimiter, async (req, res) => {

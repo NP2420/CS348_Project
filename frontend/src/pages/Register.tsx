@@ -1,58 +1,70 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { registerBody } from "shared";
 
-import { useLogin, useRegister } from "../hooks/auth/useAuth.js";
+import AuthLayout from "../components/auth/AuthLayout.js";
+import ResendSignupLink from "../components/auth/ResendSignupLink.js";
+import ServerError from "../components/auth/ServerError.js";
+import { useRegister } from "../hooks/auth/useAuth.js";
+
+// A new tab keeps what's been typed into the form.
+function NewTabLink({ to, children }: { to: string; children: string }) {
+    return (
+        <Link to={to} target="_blank" rel="noreferrer">
+            {children}
+            <span className="visually-hidden"> (opens in a new tab)</span>
+        </Link>
+    );
+}
 
 function Register() {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
+    const [acceptTerms, setAcceptTerms] = useState(false);
     const [validationError, setValidationError] = useState<string | null>(null);
 
     const register = useRegister();
-    const login = useLogin();
-    const navigate = useNavigate();
-    const pending = register.isPending || login.isPending;
-    const serverError = register.error ?? login.error;
-    const serverFieldErrors = serverError?.fieldErrors
-        ? Object.values(serverError.fieldErrors).flat()
-        : [];
+
+    if (register.isSuccess) {
+        const sentTo = register.variables.email;
+
+        return (
+            <AuthLayout
+                title="Check your email"
+                icon="mail"
+                footer={<Link to="/login">Back to log in</Link>}
+            >
+                <p className="auth-intro">
+                    We sent a link to <strong>{sentTo}</strong>. Open it to choose your password and
+                    finish signing up. It expires in 24 hours.
+                </p>
+                <ResendSignupLink email={sentTo} />
+            </AuthLayout>
+        );
+    }
 
     return (
-        <main>
-            <p className="auth-brand">Planner</p>
-            <h1>Create your account</h1>
-
+        <AuthLayout
+            title="Create your account"
+            footer={
+                <>
+                    Already have an account? <Link to="/login">Log in</Link>
+                </>
+            }
+        >
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
                     setValidationError(null);
 
-                    const result = registerBody.safeParse({
-                        name,
-                        email,
-                        password,
-                    });
+                    const result = registerBody.safeParse({ name, email, acceptTerms });
 
                     if (!result.success) {
                         setValidationError(result.error.issues[0]?.message ?? "Invalid input");
                         return;
                     }
 
-                    // Sign the new user straight in instead of making them log in again.
-                    register.mutate(result.data, {
-                        onSuccess: () => {
-                            login.mutate(
-                                { email: result.data.email, password: result.data.password },
-                                {
-                                    onSuccess: () => {
-                                        void navigate("/", { replace: true });
-                                    },
-                                },
-                            );
-                        },
-                    });
+                    register.mutate(result.data);
                 }}
             >
                 <label>
@@ -81,44 +93,30 @@ function Register() {
                     />
                 </label>
 
-                <label>
-                    Password
+                <label className="terms-check">
                     <input
-                        type="password"
-                        value={password}
+                        type="checkbox"
+                        checked={acceptTerms}
                         onChange={(event) => {
-                            setPassword(event.target.value);
+                            setAcceptTerms(event.target.checked);
                         }}
-                        autoComplete="new-password"
-                        aria-describedby="password-rules"
-                        minLength={12}
                         required
                     />
+                    <span>
+                        I agree to the <NewTabLink to="/terms">Terms of Service</NewTabLink> and
+                        have read the <NewTabLink to="/privacy">Privacy Policy</NewTabLink>.
+                    </span>
                 </label>
-                <p id="password-rules" className="field-hint">
-                    At least 12 characters, and not containing your name or email.
-                </p>
 
                 {validationError && <p role="alert">{validationError}</p>}
 
-                {serverError && (
-                    <div role="alert">
-                        <p>{serverError.message}</p>
-                        {serverFieldErrors.map((message) => (
-                            <p key={message}>{message}</p>
-                        ))}
-                    </div>
-                )}
+                {register.isError && <ServerError error={register.error} />}
 
-                <button type="submit" disabled={pending}>
-                    {pending ? "Creating account..." : "Sign up"}
+                <button type="submit" disabled={register.isPending}>
+                    {register.isPending ? "Sending..." : "Email me a sign-up link"}
                 </button>
             </form>
-
-            <p>
-                Already have an account? <Link to="/login">Log in</Link>
-            </p>
-        </main>
+        </AuthLayout>
     );
 }
 

@@ -61,6 +61,17 @@ export class ForbiddenError extends AppError {
     }
 }
 
+/* 400: an emailed link's token is unknown, already used, or expired. */
+export class InvalidLinkError extends AppError {
+    readonly status = 400;
+    readonly code = "INVALID_LINK";
+    override readonly expected = true;
+
+    constructor(message = "This link is invalid or has expired", details?: unknown) {
+        super(message, details);
+    }
+}
+
 /* 404: no such resource, or none visible to this caller. */
 export class NotFoundError extends AppError {
     readonly status = 404;
