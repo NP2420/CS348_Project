@@ -13,7 +13,8 @@
     --accent-hover: #2348c4;
     --accent-soft: #e8eefd;
     --accent-text: #ffffff;
-    --success: #138a5b;
+    --success: #1a7f4b;
+    --success-soft: #e7f6ee;
     --danger: #c42b2b;
     --danger-soft: #fdeeee;
     /* Edits not saved yet: distinct from the blue of focus and the red of errors. */
@@ -53,7 +54,8 @@
         --accent-hover: #8fabff;
         --accent-text: #0b0f1a;
         --accent-soft: #1c2541;
-        --success: #4cc98f;
+        --success: #4ccf8a;
+        --success-soft: #16301f;
         --danger: #ff7272;
         --danger-soft: #3a1c1f;
         --unsaved: #f0a742;
@@ -1068,18 +1070,6 @@ a {
     color: var(--danger);
     border-color: var(--danger);
     background: var(--danger-soft);
-}
-
-:root {
-    --success: #1a7f4b;
-    --success-soft: #e7f6ee;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --success: #4ccf8a;
-        --success-soft: #16301f;
-    }
 }
 
 /* ---------- Page header with an action ---------- */
