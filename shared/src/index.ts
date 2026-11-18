@@ -9,6 +9,7 @@ export {
     passwordPersonalInfoProblems,
     publicUser,
     registerBody,
+    TERMS_VERSION,
 } from "./schemas/auth.schema.js";
 
 export type {

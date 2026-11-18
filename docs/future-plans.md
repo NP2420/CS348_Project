@@ -8,8 +8,9 @@ isn't needed yet, and isn't scheduled.
 Branch `feature/auth-production`. The archived branch `archive/oauth-main` has earlier
 verification and reset code to borrow ideas from, without its OAuth and Tailwind.
 
-- **Email verification:** sign-up sends a single-use link; users can't sign in until they
-  verify, and can ask for the email again. Existing users are marked verified.
+- **Email-first sign-up:** sign-up takes a name and email and sends a single-use link; the
+  password is chosen from that link, so an account can't be signed into before its email is
+  confirmed. Existing users are marked verified.
 - **Password reset:** "Forgot password" sends a single-use link that expires in 30 minutes;
   resetting signs out every session.
 - **Hide whether an email is registered:** sign-up always answers "check your email" (an
@@ -18,8 +19,9 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
 - **Common-password check** at sign-up, against the Have I Been Pwned password API (it only
   receives the first 5 characters of the password's SHA-1 hash). Sign-up still works if the
   API is down.
-- **Terms and Privacy pages:** a required "I'm 13 or older and agree to the Terms and Privacy
-  Policy" checkbox at sign-up; save the version agreed to and when.
+- **Terms and Privacy pages:** a required "I agree to the Terms of Service and have read the
+  Privacy Policy" checkbox at sign-up; save the version agreed to and when. The age rule lives
+  in the Terms rather than the checkbox; see [legal.md](legal.md) for why.
 - **Email sending:** a dev transport that logs emails in development and captures them in
   tests, behind one function so a real provider can replace it.
 - **Backend tests** for all of the above.
@@ -30,7 +32,12 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
 - **Themes:** a user setting for colour themes. `archive/oauth-main` had presets in
   `frontend/src/lib/theme-presets.ts`.
 - **Download my data:** export the account and its tasks as JSON (the GDPR access right).
-  Account deletion already exists.
+- **Delete-account button:** `DELETE /api/auth/me` and `useDeleteAccount` exist, but no screen
+  uses them yet, so the Privacy Policy tells people to email instead. Add the button (with a
+  confirmation) and update the policy.
+- **Re-accept new Terms:** when `TERMS_VERSION` changes, ask signed-in users to accept the new
+  version before continuing. Accounts created before the Terms existed have no acceptance
+  recorded. See [legal.md](legal.md).
 
 ## Frontend
 

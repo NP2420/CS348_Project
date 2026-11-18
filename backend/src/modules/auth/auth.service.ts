@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import argon2 from "argon2";
-import { passwordPersonalInfoProblems } from "shared";
+import { passwordPersonalInfoProblems, TERMS_VERSION } from "shared";
 
 import { sendAccountExistsEmail, sendFinishSignupEmail } from "./auth.emails.js";
 import {
@@ -16,7 +16,7 @@ import {
     finishAccount,
     findUserByEmail,
     findUserById,
-    renameUnfinishedAccount,
+    updateUnfinishedSignup,
 } from "./users.repository.js";
 
 import { config } from "../../config/index.js";
@@ -83,14 +83,15 @@ type RegisterUserInput = {
 };
 
 // Always ends the same way for the caller ("check your email"), whether or not the email was
-// already registered; the email itself says which case it was.
+// already registered; the email itself says which case it was. The route has already checked
+// that the Terms were accepted; the version recorded is the server's, not the browser's.
 export async function registerUser(input: RegisterUserInput): Promise<void> {
     const name = input.name.trim();
     const email = normaliseEmail(input.email);
 
     try {
         const token = await withTransaction(async (client) => {
-            const user = await createUser(name, email, client);
+            const user = await createUser(name, email, TERMS_VERSION, client);
             return issueLinkToken(user.userId, "verify_email", SIGNUP_LINK_TTL_MS, client);
         });
 
@@ -114,9 +115,9 @@ export async function registerUser(input: RegisterUserInput): Promise<void> {
     }
 
     const token = await withTransaction(async (client) => {
-        const renamed = await renameUnfinishedAccount(existing.userId, name, client);
+        const updated = await updateUnfinishedSignup(existing.userId, name, TERMS_VERSION, client);
 
-        return renamed
+        return updated
             ? issueLinkToken(existing.userId, "verify_email", SIGNUP_LINK_TTL_MS, client)
             : null;
     });

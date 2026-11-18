@@ -1,4 +1,5 @@
 import argon2 from "argon2";
+import { TERMS_VERSION } from "shared";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
@@ -11,7 +12,7 @@ import { uniqueEmail } from "./helpers/users.js";
 const PASSWORD = "Sup3rSecurePass!23";
 
 function register(email: string, name = "Avery Example") {
-    return request(app).post("/api/auth/register").send({ name, email });
+    return request(app).post("/api/auth/register").send({ name, email, acceptTerms: true });
 }
 
 function completeSignup(token: string, password = PASSWORD) {
@@ -48,9 +49,16 @@ async function accountRow(email: string) {
         display_name: string;
         password_hash: string | null;
         email_verified_at: Date | null;
-    }>("SELECT display_name, password_hash, email_verified_at FROM users WHERE email = $1", [
-        email,
-    ]);
+        terms_version: string | null;
+        terms_accepted_at: Date | null;
+    }>(
+        `
+        SELECT display_name, password_hash, email_verified_at, terms_version, terms_accepted_at
+        FROM users
+        WHERE email = $1
+        `,
+        [email],
+    );
 
     return rows[0];
 }
@@ -78,6 +86,8 @@ describe("sign-up", () => {
         expect(await accountRow(email)).toMatchObject({
             password_hash: null,
             email_verified_at: null,
+            terms_version: TERMS_VERSION,
+            terms_accepted_at: expect.any(Date),
         });
 
         const [message] = emailsTo(email);
@@ -109,6 +119,40 @@ describe("sign-up", () => {
         expect((await completeSignup(firstToken)).status).toBe(400);
         expect((await completeSignup(secondToken)).status).toBe(200);
         expect((await accountRow(email))?.display_name).toBe("Avery Corrected");
+    });
+
+    it("refuses to start an account unless the Terms are accepted", async () => {
+        const email = uniqueEmail();
+
+        for (const acceptTerms of [undefined, false, "true"]) {
+            const response = await request(app)
+                .post("/api/auth/register")
+                .send({ name: "Avery Example", email, acceptTerms });
+
+            expect(response.status).toBe(400);
+        }
+
+        expect(await accountRow(email)).toBeUndefined();
+        expect(emailsTo(email)).toHaveLength(0);
+    });
+
+    it("records the acceptance again when an unfinished sign-up is repeated", async () => {
+        const email = uniqueEmail();
+        await register(email);
+        await pool.query(
+            `
+            UPDATE users
+            SET terms_version = 'old', terms_accepted_at = now() - interval '1 day'
+            WHERE email = $1
+            `,
+            [email],
+        );
+
+        await register(email);
+
+        const row = await accountRow(email);
+        expect(row?.terms_version).toBe(TERMS_VERSION);
+        expect(row?.terms_accepted_at?.getTime()).toBeGreaterThan(Date.now() - 60_000);
     });
 });
 

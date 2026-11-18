@@ -17,10 +17,15 @@ export const passwordField = z
 // Matches the CHECK on users.display_name.
 export const nameField = z.string().trim().min(1, "Name is required").max(100, "Name is too long");
 
+// The date the Terms of Service and Privacy Policy last changed. Bump it whenever either
+// changes; the server records it with each acceptance.
+export const TERMS_VERSION = "2026-11-18";
+
 // POST /api/auth/register.
 export const registerBody = z.object({
     name: nameField,
     email: emailField,
+    acceptTerms: z.literal(true, "You must agree to the Terms of Service"),
 });
 
 export type RegisterBody = z.infer<typeof registerBody>;

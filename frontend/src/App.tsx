@@ -4,6 +4,8 @@ import RequireAuth from "./components/auth/RequireAuth.js";
 import RedirectIfAuthenticated from "./components/auth/RedirectIfAuthenticated.js";
 import AppLayout from "./components/layout/AppLayout.js";
 import CompleteSignup from "./pages/CompleteSignup.js";
+import Privacy from "./pages/legal/Privacy.js";
+import Terms from "./pages/legal/Terms.js";
 import Login from "./pages/Login.js";
 import Register from "./pages/Register.js";
 import ReportPage from "./pages/ReportPage.js";
@@ -19,6 +21,9 @@ function App() {
 
             {/* Opened from an email, so reachable whether or not someone is signed in. */}
             <Route path="/complete-signup" element={<CompleteSignup />} />
+
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
 
             <Route element={<RequireAuth />}>
                 <Route element={<AppLayout />}>

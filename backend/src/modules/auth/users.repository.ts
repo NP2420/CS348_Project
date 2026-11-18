@@ -22,16 +22,17 @@ const USER_COLUMNS = `
 export async function createUser(
     name: string,
     email: string,
+    termsVersion: string,
     db: Executor = pool,
 ): Promise<PublicUser> {
     try {
         const result = await db.query<PublicUser>(
             `
-            INSERT INTO users (display_name, email)
-            VALUES ($1, $2)
+            INSERT INTO users (display_name, email, terms_version, terms_accepted_at)
+            VALUES ($1, $2, $3, now())
             RETURNING ${PUBLIC_USER_COLUMNS}
             `,
-            [name, email],
+            [name, email, termsVersion],
         );
 
         const user = result.rows[0];
@@ -82,20 +83,24 @@ export async function findUserById(
     return result.rows[0] ?? null;
 }
 
-// Signing up again before finishing keeps the account but takes the newer name
-export async function renameUnfinishedAccount(
+// Signing up again before finishing keeps the account but takes the newer name and records the
+// new acceptance of the Terms.
+export async function updateUnfinishedSignup(
     userId: string,
     name: string,
+    termsVersion: string,
     db: Executor = pool,
 ): Promise<boolean> {
     const result = await db.query(
         `
         UPDATE users
-        SET display_name = $2
+        SET display_name = $2,
+            terms_version = $3,
+            terms_accepted_at = now()
         WHERE id = $1
           AND email_verified_at IS NULL
         `,
-        [userId, name],
+        [userId, name, termsVersion],
     );
 
     return result.rowCount === 1;

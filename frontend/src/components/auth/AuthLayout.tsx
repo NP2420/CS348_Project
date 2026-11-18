@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 import Icon, { type IconName } from "../ui/Icon.js";
 import Logo from "../ui/Logo.js";
@@ -32,6 +33,11 @@ function AuthLayout({ title, icon, children, footer }: AuthLayoutProps) {
             </div>
 
             {footer && <p className="auth-footer">{footer}</p>}
+
+            <nav className="auth-links" aria-label="Legal">
+                <Link to="/terms">Terms of Service</Link>
+                <Link to="/privacy">Privacy Policy</Link>
+            </nav>
         </main>
     );
 }
