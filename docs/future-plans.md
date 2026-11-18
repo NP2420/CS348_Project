@@ -24,8 +24,10 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
 - **Terms and Privacy pages:** a required "I agree to the Terms of Service and have read the
   Privacy Policy" checkbox at sign-up; save the version agreed to and when. The age rule lives
   in the Terms rather than the checkbox; see [legal.md](legal.md) for why.
-- **Email sending:** a dev transport that logs emails in development and captures them in
-  tests, behind one function so a real provider can replace it.
+- **Email sending:** through Resend when `RESEND_API_KEY` is set; otherwise development prints
+  emails to the log and tests keep them in memory. The transport is picked once at startup,
+  and production refuses to start without a key and sender. Emails send in the background, so
+  response times don't reveal whether an address has an account.
 - **Backend tests** for all of the above.
 
 ## Features
@@ -81,14 +83,12 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
 These only matter once the app is deployed; most only once it runs behind a proxy or on more
 than one server.
 
-- **Real email provider:** needed before deploying, since accounts are finished from an emailed
-  link. Resend (free plan: 3,000 emails a month, 100 a day) or Postmark (best inbox placement, no
-  free plan). Either needs a domain you control with SPF and DKIM records. When adding it:
-    - Split `backend/src/lib/mailer.ts` into transports (console, in-memory for tests, provider),
-      picked once from config.
-    - Refuse to start in production without the provider's API key.
-    - Send from a background queue that retries, so a slow or failing provider doesn't fail
-      the request (today emails are sent during it).
+- **Verified sending domain:** Resend only delivers to other people once you verify a domain you
+  control (it gives you SPF and DKIM records to add), and `EMAIL_FROM` uses it. Free plan: 3,000
+  emails a month, 100 a day.
+- **Email queue with retries:** emails are sent in the background, but a failed one is only
+  logged, and one in flight is lost if the server stops. A job queue (e.g. pg-boss, which uses
+  the existing Postgres) would retry them.
 - **Trusted request IDs:** accept an incoming `X-Request-Id` only from a trusted proxy
   (`TRUST_PROXY_HOPS > 0`); today the server always generates its own.
 - **Shared rate-limit store** (e.g. Redis) so limits apply across instances; the default store

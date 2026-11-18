@@ -6,7 +6,7 @@ import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 
 import { pool } from "../src/db/pool.js";
-import { sentEmails } from "../src/lib/mailer.js";
+import { sentEmails } from "../src/lib/mail-transports.js";
 import { deleteAbandonedSignups } from "../src/modules/auth/users.repository.js";
 import { app } from "./helpers/app.js";
 import { uniqueEmail } from "./helpers/users.js";

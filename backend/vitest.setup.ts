@@ -23,7 +23,7 @@ if (!databaseName.endsWith("_test")) {
 }
 
 const { pool, closePool } = await import("./src/db/pool.js");
-const { clearSentEmails } = await import("./src/lib/mailer.js");
+const { clearSentEmails } = await import("./src/lib/mail-transports.js");
 
 beforeEach(async () => {
     await pool.query("TRUNCATE TABLE users CASCADE");

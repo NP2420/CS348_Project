@@ -11,8 +11,8 @@ function link(path: string, token?: string): string {
     return url.toString();
 }
 
-export async function sendFinishSignupEmail(to: string, name: string, token: string) {
-    await sendEmail({
+export function sendFinishSignupEmail(to: string, name: string, token: string) {
+    sendEmail({
         to,
         subject: "Finish creating your Planner account",
         text: [
@@ -28,8 +28,8 @@ export async function sendFinishSignupEmail(to: string, name: string, token: str
 
 // Sent instead of a sign-up link when the address already has an account, so the sign-up
 // response itself never reveals that.
-export async function sendAccountExistsEmail(to: string, name: string) {
-    await sendEmail({
+export function sendAccountExistsEmail(to: string, name: string) {
+    sendEmail({
         to,
         subject: "You already have a Planner account",
         text: [
@@ -44,8 +44,8 @@ export async function sendAccountExistsEmail(to: string, name: string) {
     });
 }
 
-export async function sendResetPasswordEmail(to: string, name: string, token: string) {
-    await sendEmail({
+export function sendResetPasswordEmail(to: string, name: string, token: string) {
+    sendEmail({
         to,
         subject: "Reset your Planner password",
         text: [
@@ -63,8 +63,8 @@ export async function sendResetPasswordEmail(to: string, name: string, token: st
 
 // Tells the owner even when they made the change, so a reset they didn't make doesn't go
 // unnoticed.
-export async function sendPasswordChangedEmail(to: string, name: string) {
-    await sendEmail({
+export function sendPasswordChangedEmail(to: string, name: string) {
+    sendEmail({
         to,
         subject: "Your Planner password was changed",
         text: [

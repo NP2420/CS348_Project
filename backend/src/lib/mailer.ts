@@ -1,39 +1,34 @@
 import { config } from "../config/index.js";
 import { logger } from "./logger.js";
+import {
+    consoleTransport,
+    memoryTransport,
+    resendTransport,
+    type EmailMessage,
+    type MailTransport,
+} from "./mail-transports.js";
 
-export type EmailMessage = {
-    to: string;
-    subject: string;
-    text: string;
-};
-
-const sentInTests: EmailMessage[] = [];
-
-export function sentEmails(): readonly EmailMessage[] {
-    return sentInTests;
-}
-
-export function clearSentEmails(): void {
-    sentInTests.length = 0;
-}
-
-// Returns a promise although nothing here is async yet, so callers won't change when a real
-// provider is added.
-export function sendEmail(message: EmailMessage): Promise<void> {
+function chooseTransport(): MailTransport {
     if (config.env === "test") {
-        sentInTests.push(message);
-        return Promise.resolve();
+        return memoryTransport;
     }
 
-    if (config.isProduction) {
+    if (config.email.resendApiKey !== null) {
+        return resendTransport(config.email.resendApiKey, config.email.from);
+    }
+
+    return consoleTransport;
+}
+
+const transport = chooseTransport();
+
+export const mailTransportName = transport.name;
+
+export function sendEmail(message: EmailMessage): void {
+    transport.send(message).catch((error: unknown) => {
         logger.error(
-            { subject: message.subject },
-            "No email provider is configured; the email was not sent",
+            { err: error, subject: message.subject, transport: transport.name },
+            "Failed to send email",
         );
-        return Promise.resolve();
-    }
-
-    // The links in these emails work like passwords, so never log the text outside development.
-    logger.info({ to: message.to, subject: message.subject }, `Email (not sent):\n${message.text}`);
-    return Promise.resolve();
+    });
 }

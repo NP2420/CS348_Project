@@ -5,11 +5,15 @@ import { deleteExpiredAuthTokens } from "./modules/auth/auth-tokens.repository.j
 import { deleteExpiredSessions } from "./modules/auth/sessions.repository.js";
 import { deleteAbandonedSignups } from "./modules/auth/users.repository.js";
 import { logger } from "./lib/logger.js";
+import { mailTransportName } from "./lib/mailer.js";
 
 const app = createApp();
 
 const server = app.listen(config.port, () => {
-    logger.info({ port: config.port, env: config.env }, "Server listening");
+    logger.info(
+        { port: config.port, env: config.env, email: mailTransportName },
+        "Server listening",
+    );
 });
 
 async function cleanUpExpired(): Promise<void> {

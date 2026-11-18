@@ -29,7 +29,6 @@ import {
 import { config } from "../../config/index.js";
 import type { Executor } from "../../db/executor.js";
 import { withTransaction } from "../../db/transactions.js";
-import { logger } from "../../lib/logger.js";
 import {
     ConflictError,
     InvalidLinkError,
@@ -111,7 +110,7 @@ export async function registerUser(input: RegisterUserInput): Promise<void> {
             return issueLinkToken(user.userId, "verify_email", SIGNUP_LINK_TTL_MS, client);
         });
 
-        await sendFinishSignupEmail(email, name, token);
+        sendFinishSignupEmail(email, name, token);
         return;
     } catch (error) {
         if (!(error instanceof ConflictError)) {
@@ -126,7 +125,7 @@ export async function registerUser(input: RegisterUserInput): Promise<void> {
     }
 
     if (existing.emailVerifiedAt !== null) {
-        await sendAccountExistsEmail(existing.email, existing.name);
+        sendAccountExistsEmail(existing.email, existing.name);
         return;
     }
 
@@ -139,7 +138,7 @@ export async function registerUser(input: RegisterUserInput): Promise<void> {
     });
 
     if (token !== null) {
-        await sendFinishSignupEmail(email, name, token);
+        sendFinishSignupEmail(email, name, token);
     }
 }
 
@@ -155,7 +154,7 @@ export async function resendSignupLink(email: string): Promise<void> {
     }
 
     const token = await issueLinkToken(user.userId, "verify_email", SIGNUP_LINK_TTL_MS);
-    await sendFinishSignupEmail(user.email, user.name, token);
+    sendFinishSignupEmail(user.email, user.name, token);
 }
 
 type SessionResult = {
@@ -223,12 +222,12 @@ export async function requestPasswordReset(email: string): Promise<void> {
 
     if (user.emailVerifiedAt === null) {
         const token = await issueLinkToken(user.userId, "verify_email", SIGNUP_LINK_TTL_MS);
-        await sendFinishSignupEmail(user.email, user.name, token);
+        sendFinishSignupEmail(user.email, user.name, token);
         return;
     }
 
     const token = await issueLinkToken(user.userId, "reset_password", RESET_LINK_TTL_MS);
-    await sendResetPasswordEmail(user.email, user.name, token);
+    sendResetPasswordEmail(user.email, user.name, token);
 }
 
 // Signs out every other session, since a reset often means the old password leaked.
@@ -247,12 +246,7 @@ export async function resetPassword(token: string, password: string): Promise<Se
         },
     );
 
-    // The password has already changed, so a failed notice shouldn't fail the request.
-    try {
-        await sendPasswordChangedEmail(result.user.email, result.user.name);
-    } catch (error) {
-        logger.error({ err: error }, "Failed to send the password-changed email");
-    }
+    sendPasswordChangedEmail(result.user.email, result.user.name);
 
     return result;
 }
