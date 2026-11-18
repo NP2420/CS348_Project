@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
+
 import argon2 from "argon2";
 import { TERMS_VERSION } from "shared";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { pool } from "../src/db/pool.js";
 import { sentEmails } from "../src/lib/mailer.js";
@@ -409,6 +411,53 @@ describe("password reset", () => {
         }
 
         expect(statuses).toEqual([204, 204, 204, 429]);
+    });
+});
+
+// Makes the stubbed Pwned Passwords API list this password as breached.
+function pretendBreached(password: string) {
+    const suffix = createHash("sha1").update(password).digest("hex").toUpperCase().slice(5);
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(() => Promise.resolve(new Response(`${suffix}:12345\r\n`))),
+    );
+}
+
+describe("breached passwords", () => {
+    it("are refused when finishing sign-up, without using up the link", async () => {
+        const email = uniqueEmail();
+        await register(email);
+        const token = latestToken(email);
+        pretendBreached(PASSWORD);
+
+        const rejected = await completeSignup(token);
+
+        expect(rejected.status).toBe(400);
+        expect(rejected.body.error.details.fieldErrors.password[0]).toMatch(/data breach/);
+        expect((await completeSignup(token, NEW_PASSWORD)).status).toBe(200);
+    });
+
+    it("are refused when resetting a password", async () => {
+        const email = uniqueEmail();
+        await signUpAndFinish(email);
+        await forgotPassword(email);
+        pretendBreached(NEW_PASSWORD);
+
+        const response = await resetPassword(latestToken(email));
+
+        expect(response.status).toBe(400);
+        expect(response.body.error.details.fieldErrors.password[0]).toMatch(/data breach/);
+    });
+
+    it("don't block anyone when the check can't be reached", async () => {
+        const email = uniqueEmail();
+        await register(email);
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(() => Promise.reject(new Error("network down"))),
+        );
+
+        expect((await completeSignup(latestToken(email))).status).toBe(200);
     });
 });
 

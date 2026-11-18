@@ -81,6 +81,16 @@ higher if the user's country requires it; under the GDPR member states set it be
 and the Privacy Policy says accounts found to belong to a child under 13 are deleted. Adding a real
 neutral age screen (birth month and year) would be the next step if the app ever drew young users.
 
+## Breached-password check
+
+Choosing a password sends the first 5 characters of its SHA-1 hash to Have I Been Pwned's
+Pwned Passwords API, which returns every breached hash starting with them (k-anonymity), so
+neither the password nor its full hash leaves the server. NIST's password standard (SP 800-63B)
+requires that a new or changed password be compared against a blocklist of commonly used,
+expected or compromised passwords ([Have I Been Pwned][hibp-nist]). The request comes from the
+server, so the service doesn't see the user's IP address either. The Privacy Policy mentions the
+check under "Who receives it".
+
 ## Cookies
 
 The EU ePrivacy rules require consent before storing anything on a user's device, except what's
@@ -104,6 +114,7 @@ Adding analytics, ads or any third-party script would need a consent banner firs
 - Add the items in [future plans](future-plans.md): a delete-account button, data export, and
   asking existing users to accept new Terms versions.
 
+[hibp-nist]: https://haveibeenpwned.com/NIST
 [hunton]: https://hunton.com/privacy-and-information-security-law/its-a-wrap-the-latest-from-the-ninth-circuit-on-sign-in-wrap-agreements
 [kh]: https://ktslaw.com/blog/classaction/2026/7/california-federal-court-rules-that-clicking
 [proskauer]: https://www.proskauer.com/blog/online-contract-formation-turns-on-design-and-context-lessons-from-recent-circuit-court-decisions

@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
-import { afterAll, beforeEach } from "vitest";
+import { afterAll, beforeEach, vi } from "vitest";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,6 +28,12 @@ const { clearSentEmails } = await import("./src/lib/mailer.js");
 beforeEach(async () => {
     await pool.query("TRUNCATE TABLE users CASCADE");
     clearSentEmails();
+    // Keeps tests off the network. The only outgoing request is the breached-password check, so
+    // by default it finds nothing; tests that need a breach replace this.
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(() => Promise.resolve(new Response(""))),
+    );
 });
 
 afterAll(async () => {

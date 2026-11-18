@@ -67,6 +67,9 @@ function Privacy() {
                 Only the service providers that run Planner: the hosting provider, which stores the
                 database and runs the server, and the email provider, which receives your address
                 and the account emails sent to you. They may only use it to provide their service.
+                When you choose a password, the first 5 characters of a one-way hash of it are sent
+                to the Have I Been Pwned service to check that it hasn&apos;t appeared in a known
+                data breach; your password and anything that identifies you are never sent.
                 Information is also disclosed if the law requires it. Planner&apos;s servers may be
                 outside your country, including in the United States.
             </p>

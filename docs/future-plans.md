@@ -17,9 +17,10 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
 - **Hide whether an email is registered:** sign-up always answers "check your email" (an
   existing address gets a "you already have an account" email instead), and reset always
   answers "if that email exists, we sent a link".
-- **Common-password check** at sign-up, against the Have I Been Pwned password API (it only
-  receives the first 5 characters of the password's SHA-1 hash). Sign-up still works if the
-  API is down.
+- **Breached-password check** whenever a password is chosen (finishing sign-up and reset),
+  against the Have I Been Pwned password API (it only receives the first 5 characters of the
+  password's SHA-1 hash). If the API is down or slow (2 second timeout), the password is
+  allowed. Tests stub `fetch`, so they never reach the network.
 - **Terms and Privacy pages:** a required "I agree to the Terms of Service and have read the
   Privacy Policy" checkbox at sign-up; save the version agreed to and when. The age rule lives
   in the Terms rather than the checkbox; see [legal.md](legal.md) for why.
@@ -33,9 +34,11 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
 - **Themes:** a user setting for colour themes. `archive/oauth-main` had presets in
   `frontend/src/lib/theme-presets.ts`.
 - **Download my data:** export the account and its tasks as JSON (the GDPR access right).
+- **Account settings page:** change your name, email (verified again by a link) and password
+  while signed in. Today a password can only be changed through "Forgot password".
 - **Delete-account button:** `DELETE /api/auth/me` and `useDeleteAccount` exist, but no screen
   uses them yet, so the Privacy Policy tells people to email instead. Add the button (with a
-  confirmation) and update the policy.
+  confirmation) on the settings page and update the policy.
 - **Re-accept new Terms:** when `TERMS_VERSION` changes, ask signed-in users to accept the new
   version before continuing. Accounts created before the Terms existed have no acceptance
   recorded. See [legal.md](legal.md).
@@ -65,6 +68,13 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
 - **Per-account login limit:** cap failed logins per email across all IPs. Trade-off: anyone
   could lock a real user out by failing logins on their email.
 - **Narrower CSRF check:** also compare the `Origin` header against the app's own origin.
+- **15-character minimum password:** NIST SP 800-63B revision 4 (2025) requires at least 15
+  characters for passwords used without a second factor; Planner requires 12. Only `shared`'s
+  `passwordField` and the hint change; existing passwords still log in.
+- **Two-factor sign-in or passkeys:** the largest remaining gain in account security.
+- **Bot protection on sign-up** (e.g. Cloudflare Turnstile, free): sign-up emails whatever
+  address is typed in, so once deployed a bot could use it to spam inboxes. Rate limits only
+  slow that down.
 
 ## Deployment
 
@@ -77,10 +87,14 @@ than one server.
     - Split `backend/src/lib/mailer.ts` into transports (console, in-memory for tests, provider),
       picked once from config.
     - Refuse to start in production without the provider's API key.
+    - Send from a background queue that retries, so a slow or failing provider doesn't fail
+      the request (today emails are sent during it).
 - **Trusted request IDs:** accept an incoming `X-Request-Id` only from a trusted proxy
   (`TRUST_PROXY_HOPS > 0`); today the server always generates its own.
 - **Shared rate-limit store** (e.g. Redis) so limits apply across instances; the default store
   is in memory.
+- **Error monitoring** (e.g. Sentry), so crashes raise an alert instead of only reaching the
+  logs.
 - **Separate health checks:** a liveness check that doesn't touch the database, and a readiness
   check (today's `/api/health`) that does.
 - **Graceful shutdown on fatal errors:** route uncaught exceptions through the normal shutdown

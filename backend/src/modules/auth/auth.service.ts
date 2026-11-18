@@ -14,6 +14,7 @@ import {
     replaceAuthToken,
     type AuthTokenPurpose,
 } from "./auth-tokens.repository.js";
+import { isPasswordBreached } from "./password-breach.js";
 import { createSession, revokeSession, revokeSessionsForUser } from "./sessions.repository.js";
 import {
     createUser,
@@ -69,9 +70,16 @@ async function issueLinkToken(
     return token;
 }
 
-// Same error shape as schema failures, so the client shows them the same way.
-function assertPasswordAllowed(password: string, account: { name: string; email: string }) {
+// Same error shape as schema failures, so the client shows them the same way. The breach check
+// is skipped when the password already fails, to avoid a needless network call.
+async function assertPasswordAllowed(password: string, account: { name: string; email: string }) {
     const problems = passwordPersonalInfoProblems(password, account);
+
+    if (problems.length === 0 && (await isPasswordBreached(password))) {
+        problems.push(
+            "This password has appeared in a data breach, so it's easy to guess. Choose a different one.",
+        );
+    }
 
     if (problems.length > 0) {
         throw new ValidationError("Invalid request", {
@@ -183,7 +191,7 @@ async function setPasswordFromLink(
         throw new InvalidLinkError();
     }
 
-    assertPasswordAllowed(password, user);
+    await assertPasswordAllowed(password, user);
     const passwordHash = await argon2.hash(password);
 
     return withTransaction(async (client) => {

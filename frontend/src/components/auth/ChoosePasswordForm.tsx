@@ -55,7 +55,8 @@ function ChoosePasswordForm({
                     />
                 </label>
                 <p id="password-rules" className="field-hint">
-                    At least 12 characters, and not containing your name or email.
+                    At least 12 characters, not containing your name or email, and not one that has
+                    appeared in a data breach.
                 </p>
             </div>
 
