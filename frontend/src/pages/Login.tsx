@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginBody } from "shared";
 
+import AuthLayout from "../components/auth/AuthLayout.js";
 import { useLogin } from "../hooks/auth/useAuth.js";
 
 function Login() {
@@ -13,10 +14,14 @@ function Login() {
     const navigate = useNavigate();
 
     return (
-        <main>
-            <p className="auth-brand">Planner</p>
-            <h1>Log in</h1>
-
+        <AuthLayout
+            title="Log in"
+            footer={
+                <>
+                    Don&apos;t have an account? <Link to="/register">Sign up</Link>
+                </>
+            }
+        >
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
@@ -73,11 +78,7 @@ function Login() {
                     {login.isPending ? "Logging in..." : "Log in"}
                 </button>
             </form>
-
-            <p>
-                Don&apos;t have an account? <Link to="/register">Sign up</Link>
-            </p>
-        </main>
+        </AuthLayout>
     );
 }
 

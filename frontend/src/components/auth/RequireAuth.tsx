@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom";
 
 import { useCurrentUser } from "../../hooks/auth/useAuth.js";
+import AuthLayout from "./AuthLayout.js";
 
 function RequireAuth() {
     const { data, error, isLoading } = useCurrentUser();
@@ -19,10 +20,9 @@ function RequireAuth() {
         }
 
         return (
-            <main>
-                <h1>Something went wrong</h1>
-                <p>{error.message}</p>
-            </main>
+            <AuthLayout title="Something went wrong" icon="alert">
+                <p className="auth-intro">{error.message}</p>
+            </AuthLayout>
         );
     }
 

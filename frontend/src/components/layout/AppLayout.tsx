@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { useCurrentUser, useLogout } from "../../hooks/auth/useAuth.js";
 import { TaskDraftsProvider } from "../tasks/TaskDraftsProvider.js";
+import Logo from "../ui/Logo.js";
 
 // Shell for signed-in pages: header with navigation and sign-out, page below.
 function AppLayout() {
@@ -21,7 +22,10 @@ function AppLayout() {
         <>
             <header className="app-header">
                 <div className="app-header-inner">
-                    <span className="brand">Planner</span>
+                    <span className="brand">
+                        <Logo />
+                        Planner
+                    </span>
 
                     <nav className="nav">
                         <NavLink to="/tasks">Tasks</NavLink>

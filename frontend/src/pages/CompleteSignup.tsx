@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { passwordField } from "shared";
 
+import AuthLayout from "../components/auth/AuthLayout.js";
 import ServerError from "../components/auth/ServerError.js";
 import { useCompleteSignup } from "../hooks/auth/useAuth.js";
 
@@ -16,26 +17,21 @@ function CompleteSignup() {
 
     if (token === "" || complete.error?.code === "INVALID_LINK") {
         return (
-            <main>
-                <p className="auth-brand">Planner</p>
-                <h1>This link doesn&apos;t work</h1>
-                <p>
+            <AuthLayout title="This link doesn't work" icon="alert">
+                <p className="auth-intro">
                     Links expire after 24 hours and work once, and only the newest one you were sent
                     works.
                 </p>
-                <p>
+                <p className="auth-intro">
                     <Link to="/register">Sign up again</Link> with the same email to get a new link,
                     or <Link to="/login">log in</Link> if you already finished.
                 </p>
-            </main>
+            </AuthLayout>
         );
     }
 
     return (
-        <main>
-            <p className="auth-brand">Planner</p>
-            <h1>Choose your password</h1>
-
+        <AuthLayout title="Choose your password">
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
@@ -58,23 +54,25 @@ function CompleteSignup() {
                     );
                 }}
             >
-                <label>
-                    Password
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(event) => {
-                            setPassword(event.target.value);
-                        }}
-                        autoComplete="new-password"
-                        aria-describedby="password-rules"
-                        minLength={12}
-                        required
-                    />
-                </label>
-                <p id="password-rules" className="field-hint">
-                    At least 12 characters, and not containing your name or email.
-                </p>
+                <div className="auth-field">
+                    <label>
+                        Password
+                        <input
+                            type="password"
+                            value={password}
+                            onChange={(event) => {
+                                setPassword(event.target.value);
+                            }}
+                            autoComplete="new-password"
+                            aria-describedby="password-rules"
+                            minLength={12}
+                            required
+                        />
+                    </label>
+                    <p id="password-rules" className="field-hint">
+                        At least 12 characters, and not containing your name or email.
+                    </p>
+                </div>
 
                 {validationError && <p role="alert">{validationError}</p>}
                 {complete.isError && <ServerError error={complete.error} />}
@@ -83,7 +81,7 @@ function CompleteSignup() {
                     {complete.isPending ? "Creating account..." : "Create account"}
                 </button>
             </form>
-        </main>
+        </AuthLayout>
     );
 }
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { registerBody } from "shared";
 
+import AuthLayout from "../components/auth/AuthLayout.js";
 import ResendSignupLink from "../components/auth/ResendSignupLink.js";
 import ServerError from "../components/auth/ServerError.js";
 import { useRegister } from "../hooks/auth/useAuth.js";
@@ -17,26 +18,29 @@ function Register() {
         const sentTo = register.variables.email;
 
         return (
-            <main>
-                <p className="auth-brand">Planner</p>
-                <h1>Check your email</h1>
-                <p>
-                    We sent an email to <strong>{sentTo}</strong>. Open the link in it to choose
-                    your password and finish signing up. The link expires in 24 hours.
+            <AuthLayout
+                title="Check your email"
+                icon="mail"
+                footer={<Link to="/login">Back to log in</Link>}
+            >
+                <p className="auth-intro">
+                    We sent a link to <strong>{sentTo}</strong>. Open it to choose your password and
+                    finish signing up. It expires in 24 hours.
                 </p>
                 <ResendSignupLink email={sentTo} />
-                <p>
-                    <Link to="/login">Back to log in</Link>
-                </p>
-            </main>
+            </AuthLayout>
         );
     }
 
     return (
-        <main>
-            <p className="auth-brand">Planner</p>
-            <h1>Create your account</h1>
-
+        <AuthLayout
+            title="Create your account"
+            footer={
+                <>
+                    Already have an account? <Link to="/login">Log in</Link>
+                </>
+            }
+        >
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
@@ -74,27 +78,19 @@ function Register() {
                             setEmail(event.target.value);
                         }}
                         autoComplete="email"
-                        aria-describedby="email-next-step"
                         required
                     />
                 </label>
-                <p id="email-next-step" className="field-hint">
-                    We&apos;ll email you a link to choose your password.
-                </p>
 
                 {validationError && <p role="alert">{validationError}</p>}
 
                 {register.isError && <ServerError error={register.error} />}
 
                 <button type="submit" disabled={register.isPending}>
-                    {register.isPending ? "Sending..." : "Continue"}
+                    {register.isPending ? "Sending..." : "Email me a sign-up link"}
                 </button>
             </form>
-
-            <p>
-                Already have an account? <Link to="/login">Log in</Link>
-            </p>
-        </main>
+        </AuthLayout>
     );
 }
 
