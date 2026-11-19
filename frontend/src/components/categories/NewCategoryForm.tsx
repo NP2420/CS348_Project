@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createCategoryBody, DEFAULT_CATEGORY_COLOR, type CategoryDto } from "shared";
 
 import { useCreateCategory } from "../../hooks/categories/useCategories.js";
+import "./NewCategoryForm.css";
 
 type NewCategoryFormProps = {
     onCreated: (category: CategoryDto) => void;

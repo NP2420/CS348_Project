@@ -9,6 +9,7 @@ import {
 import Icon from "../ui/Icon.js";
 import NewCategoryForm from "./NewCategoryForm.js";
 import { useToast } from "../ui/toast-context.js";
+import "./CategoriesPanel.css";
 
 type CategoriesPanelProps = {
     onClose: () => void;

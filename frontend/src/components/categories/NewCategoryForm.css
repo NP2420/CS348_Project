@@ -1,0 +1,19 @@
+.new-category {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 8px;
+}
+
+.new-category input[type="text"] {
+    flex: 1 1 160px;
+}
+
+.new-category input[type="color"] {
+    width: 40px;
+    height: 34px;
+    padding: 2px;
+    cursor: pointer;
+}
