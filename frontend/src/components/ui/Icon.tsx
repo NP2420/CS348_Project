@@ -1,3 +1,5 @@
+import "./Icon.css";
+
 // Small inline SVG icons (no icon library needed). Stroke-based, 24×24 grid,
 // drawn in the current text color.
 const PATHS = {

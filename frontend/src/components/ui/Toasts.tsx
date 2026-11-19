@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 import Icon from "./Icon.js";
 import { ToastContext, type ShowToast, type ToastOptions } from "./toast-context.js";
+import "./Toasts.css";
 
 type Toast = ToastOptions & {
     id: number;

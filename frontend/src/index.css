@@ -327,11 +327,7 @@ a {
     }
 }
 
-/* ---------- Icons and icon buttons ---------- */
-
-.icon {
-    flex: none;
-}
+/* ---------- Icon buttons ---------- */
 
 .icon-button {
     width: 32px;
@@ -423,80 +419,6 @@ a {
         0 0 0 1px var(--border);
 }
 
-/* ---------- Toasts ---------- */
-
-.toasts {
-    position: fixed;
-    right: 16px;
-    bottom: 16px;
-    z-index: 50;
-    display: grid;
-    gap: 8px;
-    width: min(360px, calc(100% - 32px));
-}
-
-.toast {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 10px 10px 14px;
-    font-size: 0.9rem;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--success);
-    border-radius: var(--radius-sm);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
-    animation: toast-in 0.18s ease-out;
-}
-
-.toast-error {
-    border-left-color: var(--danger);
-}
-
-.toast-buttons {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 4px;
-}
-
-.toast-action {
-    height: 28px;
-    padding: 0 10px;
-    font-size: 0.85rem;
-    color: var(--accent);
-    background: none;
-    border: 0;
-}
-
-.toast-action:hover:not(:disabled) {
-    background: var(--accent-soft);
-}
-
-.toast-close {
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    color: var(--muted);
-    border: 0;
-    background: none;
-}
-
-@keyframes toast-in {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .toast {
-        animation: none;
-    }
-}
-
 /* ---------- Collapsible forms ---------- */
 
 form[hidden] {
@@ -557,93 +479,6 @@ form[hidden] {
     * {
         transition-duration: 0.01ms !important;
     }
-}
-
-/* ---------- Dropdown: the one select used across the app ---------- */
-
-.dropdown {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    font-weight: 400;
-    text-align: left;
-}
-
-.dropdown-value {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.dropdown .icon {
-    flex: none;
-    color: var(--muted);
-}
-
-.dropdown-field {
-    width: 100%;
-    height: 38px;
-    padding: 0 10px;
-    font-size: 0.95rem;
-    justify-content: flex-start;
-}
-
-.dropdown-field[aria-expanded="true"] {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.dropdown-ghost {
-    height: 34px;
-    padding: 0 8px 0 10px;
-    font-size: 0.9rem;
-    font-weight: 500;
-}
-
-.dropdown-ghost .dropdown-placeholder {
-    color: var(--text);
-}
-
-.dropdown-menu {
-    position: fixed;
-    z-index: 70;
-    display: flex;
-    flex-direction: column;
-    padding: 4px;
-    overflow-y: auto;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
-}
-
-.dropdown-option {
-    justify-content: flex-start;
-    gap: 10px;
-    height: 34px;
-    padding: 0 10px;
-    font-size: 0.9rem;
-    font-weight: 400;
-    background: none;
-    border-color: transparent;
-}
-
-.dropdown-option:focus-visible {
-    background: var(--surface-sunken);
-    box-shadow: none;
-    border-color: transparent;
-}
-
-.dropdown-option-label {
-    flex: 1;
-    overflow: hidden;
-    text-align: left;
-    text-overflow: ellipsis;
-}
-
-.dropdown-option .icon {
-    color: var(--accent);
 }
 
 /* ---------- Keyboard keys ---------- */

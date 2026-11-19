@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TaskDto, TaskStatus } from "shared";
 
 import { STATUS_LABELS } from "../../lib/task-labels.js";
+import "../ui/Dropdown.css";
 import "./DoneCheckbox.css";
 
 type DoneCheckboxProps = {
