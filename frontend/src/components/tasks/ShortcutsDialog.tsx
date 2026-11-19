@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import "./ShortcutsDialog.css";
 
 type ShortcutsDialogProps = {
     onClose: () => void;

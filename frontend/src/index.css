@@ -480,32 +480,8 @@ a {
     gap: 10px;
 }
 
-.search {
-    position: relative;
-    display: flex;
-    align-items: center;
-    flex: 1 1 220px;
-    color: var(--muted);
-}
-
-.search .icon {
-    position: absolute;
-    left: 10px;
-    pointer-events: none;
-}
-
-.search input {
-    padding-left: 32px;
-}
-
 .toolbar-select {
     flex: 0 1 170px;
-}
-
-.toolbar-count {
-    margin-left: auto;
-    font-size: 0.88rem;
-    white-space: nowrap;
 }
 
 .segmented {
@@ -859,11 +835,6 @@ form[hidden] {
     color: var(--muted);
 }
 
-.page-header-actions {
-    display: flex;
-    gap: 8px;
-}
-
 .category-list {
     display: flex;
     flex-direction: column;
@@ -1057,12 +1028,6 @@ form[hidden] {
 /* ---------- Narrow screens ---------- */
 
 @media (width <= 760px) {
-    .toolbar-select,
-    .toolbar-count {
-        flex: 1 1 auto;
-        margin-left: 0;
-    }
-
     .segmented {
         overflow-x: auto;
     }
@@ -1094,13 +1059,6 @@ form[hidden] {
         font-size: 0.85rem;
         padding: 6px 8px;
     }
-}
-
-.page-actions-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: -8px;
 }
 
 /* ---------- Side panel (tasks and categories) ---------- */
@@ -1138,80 +1096,6 @@ form[hidden] {
     * {
         transition-duration: 0.01ms !important;
     }
-}
-
-/* ---------- Selection and the bulk bar ---------- */
-
-.bulk-bar {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    z-index: 55;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 8px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow:
-        0 12px 32px rgb(0 0 0 / 20%),
-        0 2px 6px rgb(0 0 0 / 8%);
-    transform: translateX(-50%);
-}
-
-/* Keep the bar clear of the side panel. */
-body:has(.page-with-panel) .bulk-bar {
-    left: calc(50% - 220px);
-}
-
-.bulk-bar button {
-    width: auto;
-    height: 34px;
-    font-size: 0.9rem;
-    font-weight: 500;
-    background-color: transparent;
-    border-color: transparent;
-    border-radius: 8px;
-    cursor: pointer;
-}
-
-.bulk-bar button:hover:not(:disabled) {
-    background-color: var(--surface-sunken);
-}
-
-.bulk-count {
-    padding: 0 8px 0 2px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.bulk-divider {
-    width: 1px;
-    height: 22px;
-    margin: 0 6px;
-    background: var(--border-strong);
-}
-
-.bulk-bar .bulk-delete {
-    gap: 7px;
-    padding: 0 12px 0 10px;
-    color: var(--danger);
-}
-
-/* The label's capital letters sit above the line's middle, so lift the icon to match. */
-.bulk-delete .icon {
-    transform: translateY(-1px);
-}
-
-.bulk-bar .bulk-delete:hover:not(:disabled) {
-    background-color: var(--danger-soft);
-}
-
-.bulk-clear {
-    width: 34px;
-    padding: 0;
-    color: var(--muted);
 }
 
 /* ---------- Dropdown: the one select used across the app ---------- */
@@ -1301,7 +1185,7 @@ body:has(.page-with-panel) .bulk-bar {
     color: var(--accent);
 }
 
-/* ---------- Keyboard shortcuts ---------- */
+/* ---------- Keyboard keys ---------- */
 
 kbd {
     display: inline-block;
@@ -1318,113 +1202,7 @@ kbd {
     border-radius: 5px;
 }
 
-.search-hint {
-    position: absolute;
-    right: 10px;
-    pointer-events: none;
-}
-
-/* The hint gives way once you click in or start typing. */
-.search input:focus ~ .search-hint,
-.search input:not(:placeholder-shown) ~ .search-hint {
-    display: none;
-}
-
-.page-footer {
-    display: flex;
-    justify-content: center;
-    padding: 4px 0 8px;
-}
-
-.link-button {
-    gap: 8px;
-    height: auto;
-    padding: 6px 10px;
-    font-size: 0.88rem;
-    font-weight: 400;
-    color: var(--muted);
-    background: none;
-    border-color: transparent;
-}
-
-.link-button:hover:not(:disabled) {
-    color: var(--text);
-    background: none;
-}
-
-.shortcuts-dialog {
-    width: min(440px, calc(100vw - 32px));
-    padding: 22px 24px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
-}
-
-.shortcuts-dialog::backdrop {
-    background: rgb(0 0 0 / 35%);
-}
-
-.shortcuts-dialog h2 {
-    margin: 0 0 14px;
-    font-size: 1.1rem;
-}
-
-.shortcuts-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-}
-
-.shortcuts-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    min-height: 34px;
-}
-
-.shortcuts-row dt {
-    display: flex;
-    gap: 4px;
-    width: 120px;
-    flex: none;
-}
-
-.shortcuts-row dd {
-    margin: 0;
-}
-
-.shortcuts-dialog:focus-visible {
-    outline: none;
-}
-
-/* ---------- View menu ---------- */
-
-.view-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--muted);
-}
-
-.view-button:hover:not(:disabled),
-.view-button[aria-expanded="true"] {
-    color: var(--text);
-}
-
-.view-panel {
-    position: fixed;
-    z-index: 30;
-    display: grid;
-    gap: 16px;
-    padding: 14px;
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    box-shadow: 0 8px 24px rgb(16 24 40 / 14%);
-}
+/* ---------- Fields shared by the view menu contents ---------- */
 
 .view-field {
     display: grid;
@@ -1441,54 +1219,4 @@ kbd {
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--muted);
-}
-
-.view-columns {
-    grid-template-columns: 1fr 1fr;
-}
-
-.view-columns legend {
-    grid-column: 1 / -1;
-    margin-bottom: 2px;
-}
-
-.view-check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.95rem;
-    font-weight: 400;
-    color: var(--text);
-    cursor: pointer;
-}
-
-.view-check input {
-    width: 16px;
-    height: 16px;
-    padding: 0;
-    accent-color: var(--accent);
-}
-
-.view-panel .dropdown {
-    width: 100%;
-}
-
-/* Removable chips that show a filter or grouping that is switched on. */
-.filter-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 8px 4px 10px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--accent);
-    background: var(--accent-soft);
-    border-color: transparent;
-    border-radius: 999px;
-}
-
-.filter-chip:hover:not(:disabled) {
-    color: var(--accent);
-    background: var(--accent-soft);
-    border-color: var(--accent);
 }

@@ -1,0 +1,27 @@
+.view-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+}
+
+.view-button:hover:not(:disabled),
+.view-button[aria-expanded="true"] {
+    color: var(--text);
+}
+
+.view-panel {
+    position: fixed;
+    z-index: 30;
+    display: grid;
+    gap: 16px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgb(16 24 40 / 14%);
+}
+
+.view-panel .dropdown {
+    width: 100%;
+}

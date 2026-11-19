@@ -8,9 +8,9 @@ import { isTyping } from "../../lib/keyboard.js";
 import { STATUS_LABELS } from "../../lib/task-labels.js";
 import Dropdown from "../ui/Dropdown.js";
 import Icon from "../ui/Icon.js";
+import "./BulkActionBar.css";
 
 type BulkActionBarProps = {
-    /** The selected tasks. */
     tasks: readonly TaskDto[];
     onClear: () => void;
 };

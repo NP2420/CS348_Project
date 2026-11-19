@@ -25,6 +25,7 @@ import { useColumnPrefs } from "../lib/column-prefs.js";
 import { readPreference, writePreference } from "../lib/preferences.js";
 import { GROUP_BY_OPTIONS, isGroupBy, type GroupBy } from "../lib/task-groups.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
+import "./TasksPage.css";
 
 const GROUP_BY_KEY = "tasks-group-by";
 
@@ -142,8 +143,8 @@ function TasksPage() {
         unsavedChanges(drafts.get(NEW_TASK_DRAFT), taskFormValues()) !== undefined;
     const showingCategories = panel?.mode === "categories";
 
-    // "N" opens the new-task panel (when not typing in a field or a dialog is open).
-    // Page-wide keys: N (new task), / (search) and ? (the shortcuts list).
+    // Page-wide keys: N (new task), / (search) and ? (the shortcuts list). They are ignored
+    // while typing in a field or when a dialog is open.
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
             if (
