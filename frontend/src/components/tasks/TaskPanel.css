@@ -1,0 +1,13 @@
+/* The panel is too narrow for the form's 12-column grid. */
+.task-panel .span-4,
+.task-panel .span-8 {
+    grid-column: 1 / -1;
+}
+
+.task-panel .span-3 {
+    grid-column: span 6;
+}
+
+.task-panel textarea {
+    min-height: 110px;
+}
