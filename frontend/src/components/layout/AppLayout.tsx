@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useCurrentUser, useLogout } from "../../hooks/auth/useAuth.js";
 import { TaskDraftsProvider } from "../tasks/TaskDraftsProvider.js";
 import Logo from "../ui/Logo.js";
+import "./AppLayout.css";
 
 // Shell for signed-in pages: header with navigation and sign-out, page below.
 function AppLayout() {

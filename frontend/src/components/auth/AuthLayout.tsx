@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import Icon, { type IconName } from "../ui/Icon.js";
 import Logo from "../ui/Logo.js";
+import "./AuthLayout.css";
 
 type AuthLayoutProps = {
     title: string;

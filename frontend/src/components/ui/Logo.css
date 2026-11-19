@@ -1,0 +1,11 @@
+.logo rect {
+    fill: var(--accent);
+}
+
+.logo path {
+    fill: none;
+    stroke: var(--accent-text);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

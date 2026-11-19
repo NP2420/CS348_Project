@@ -1,3 +1,5 @@
+import "./Logo.css";
+
 // Decorative: it always sits next to the "Planner" name, which is what screen readers read.
 function Logo({ size = 22 }: { size?: number }) {
     return (
