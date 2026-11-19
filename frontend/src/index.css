@@ -297,226 +297,12 @@ a {
     gap: 8px;
 }
 
-/* ---------- Task table ---------- */
-
-.table-wrap {
-    margin: 0 -20px -20px;
-    overflow-x: auto;
-}
-
-.task-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.92rem;
-}
-
-.task-table th,
-.task-table td {
-    padding: 11px 12px;
-    text-align: left;
-    vertical-align: middle;
-    /* Rows are told apart by space more than by lines, so the lines stay faint. */
-    border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-}
-
-.task-table th:first-child,
-.task-table td:first-child {
-    padding-left: 20px;
-}
-
-.task-table th:last-child,
-.task-table td:last-child {
-    padding-right: 20px;
-}
-
-.task-table th {
-    font-size: 0.72rem;
-    font-weight: 500;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    white-space: nowrap;
-    background: var(--surface-sunken);
-}
-
-.task-table td {
-    white-space: nowrap;
-}
-
-.task-table tbody tr:hover {
-    background: var(--row-hover);
-}
-
-/* The title column takes whatever width is left, so titles don't wrap word by word. */
-.task-table .col-title {
-    width: 100%;
-    min-width: 220px;
-    white-space: normal;
-}
-
-.col-center {
-    text-align: center !important;
-}
-
-.col-num {
-    text-align: right !important;
-    font-variant-numeric: tabular-nums;
-}
-
-.task-title {
-    font-weight: 500;
-}
-
-.task-notes {
-    margin-top: 2px;
-    font-size: 0.85rem;
-    color: var(--muted);
-}
-
-.row-done .task-title {
-    color: var(--faint);
-    text-decoration: line-through;
-}
-
-.row-done td {
-    color: var(--muted);
-}
-
-/* A group's header row: a quiet label that folds the section away when clicked. */
-.task-table tr.group-row td {
-    padding: 0;
-    background: rgb(127 127 127 / 7%);
-}
-
-.group-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-    width: 100%;
-    height: auto;
-    padding: 9px 20px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    text-align: left;
-    background: none;
-    border: 0;
-    box-shadow: none;
-}
-
-.group-count {
-    font-weight: 500;
-}
-
-.row-clickable {
-    cursor: pointer;
-}
-
-.task-table tbody tr.row-selected {
-    background: var(--accent-soft);
-    box-shadow: inset 3px 0 0 var(--accent);
-}
-
-/* The title doubles as a button (keyboard access); make it look like text. */
-.task-title-button {
-    display: inline;
-    height: auto;
-    padding: 0;
-    font: inherit;
-    font-weight: 600;
-    color: inherit;
-    text-align: left;
-    white-space: normal;
-    background: none;
-    border: 0;
-    border-radius: 2px;
-}
-
-.task-title-button:hover:not(:disabled) {
-    background: none;
-    text-decoration: underline;
-}
-
-.task-table .col-leading {
-    width: 1%;
-    padding-right: 0;
-}
-
-/* The status box: empty = to do, diagonal half = in progress, check = done. */
-.done-checkbox {
-    position: relative;
-    display: block;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    padding: 0;
-    border: 1.5px solid var(--border-strong);
-    border-radius: 4px;
-    background: transparent;
-    cursor: pointer;
-}
-
-/* The global button:hover would repaint the box, so each state sets its own. */
-.done-checkbox:hover:not(:disabled) {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-}
-
-.done-checkbox[data-state="in_progress"]:hover:not(:disabled) {
-    background: linear-gradient(135deg, var(--accent-soft) 50%, var(--accent) 50%);
-}
-
-.done-checkbox[data-state="done"]:hover:not(:disabled) {
-    background: var(--accent);
-}
-
-.done-checkbox:disabled {
-    cursor: default;
-    opacity: 0.6;
-}
-
-.done-checkbox[data-state="in_progress"] {
-    border-color: var(--accent);
-    background: linear-gradient(135deg, transparent 50%, var(--accent) 50%);
-}
-
-.done-checkbox[data-state="done"] {
-    border-color: var(--accent);
-    background: var(--accent);
-}
-
-.done-checkbox[data-state="done"]::after {
-    content: "";
-    position: absolute;
-    left: 5px;
-    top: 1px;
-    width: 4px;
-    height: 9px;
-    border: solid var(--surface);
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-}
-
-/* A faint bar on the left edge marks tasks started. */
-.row-progress td:first-child {
-    box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.due-today {
-    color: var(--accent);
-    font-weight: 600;
-}
+/* ---------- Used by the task table and other pages ---------- */
 
 .overdue,
 .due-overdue {
     color: var(--danger);
     font-weight: 600;
-}
-
-.category {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
 }
 
 .category-dot {
@@ -527,63 +313,7 @@ a {
     border-radius: 50%;
 }
 
-.priority {
-    display: inline-grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--muted);
-}
-
-/* Only the urgent priorities (4 and 5) get a color, as bold text; 1 to 3 are a plain number. */
-
-.priority-4,
-.priority-5 {
-    font-weight: 700;
-}
-
-.priority-4 {
-    color: #a3530a;
-}
-
-.priority-5 {
-    color: #b42318;
-}
-
-@media (prefers-color-scheme: dark) {
-    .priority-4 {
-        color: #ffb466;
-    }
-
-    .priority-5 {
-        color: #ff8a80;
-    }
-}
-
-.status {
-    display: inline-block;
-    padding: 2px 9px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    border-radius: 999px;
-    color: var(--muted);
-    background: var(--surface-sunken);
-    border: 1px solid var(--border);
-}
-
-.status-in_progress {
-    color: var(--accent);
-    background: var(--accent-soft);
-    border-color: transparent;
-}
-
-.status-done {
-    color: var(--faint);
-}
-
-/* ---------- Narrow screens: stack the form, turn table rows into cards ---------- */
+/* ---------- Narrow screens: stack the form ---------- */
 
 @media (width <= 760px) {
     .span-3,
@@ -594,61 +324,6 @@ a {
 
     .span-8 {
         grid-column: 1 / -1;
-    }
-
-    .table-wrap {
-        margin: 0;
-        overflow: visible;
-    }
-
-    .task-table thead {
-        display: none;
-    }
-
-    .task-table,
-    .task-table tbody {
-        display: block;
-    }
-
-    .task-table tr {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px 12px;
-        padding: 14px 0;
-        border-top: 1px solid var(--border);
-    }
-
-    .task-table td,
-    .task-table td:first-child,
-    .task-table td:last-child {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 0;
-        border: 0;
-        text-align: left !important;
-    }
-
-    .task-table td[data-label]::before {
-        content: attr(data-label);
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: var(--muted);
-    }
-
-    .task-table .col-title {
-        grid-column: 1 / -1;
-        display: block;
-        width: auto;
-        min-width: 0;
-    }
-
-    .task-table tbody tr.row-selected {
-        box-shadow: none;
-        outline: 2px solid var(--accent);
-        outline-offset: 4px;
-        border-radius: 4px;
     }
 }
 
@@ -862,56 +537,6 @@ a {
     box-shadow:
         var(--shadow),
         0 0 0 1px var(--border);
-}
-
-/* ---------- Sortable table headers ---------- */
-
-.sort-button {
-    height: auto;
-    padding: 0;
-    gap: 4px;
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    color: inherit;
-    background: none;
-    border: 0;
-}
-
-.sort-button:hover:not(:disabled) {
-    color: var(--text);
-    background: none;
-}
-
-/* The column you're sorting by keeps its color when pointed at. */
-.sort-button.sort-active:hover:not(:disabled) {
-    color: var(--accent);
-}
-
-/* The sort arrows only show while you point at a header (the sorted one always shows). */
-.sort-button .icon {
-    opacity: 0;
-}
-
-.task-table th:hover .sort-button .icon,
-.sort-button:focus-visible .icon {
-    opacity: 0.45;
-}
-
-.sort-button.sort-active {
-    color: var(--accent);
-}
-
-.sort-button.sort-active .icon {
-    opacity: 1;
-}
-
-.col-center .sort-button {
-    justify-content: center;
-}
-
-.col-num .sort-button {
-    justify-content: flex-end;
 }
 
 /* ---------- Toasts ---------- */
@@ -1613,32 +1238,7 @@ form[hidden] {
     background: var(--success);
 }
 
-/* ---------- Status menu (opens when hovering a task's status box) ---------- */
-
-.status-control {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-}
-
-.status-menu-box {
-    cursor: default;
-    pointer-events: none;
-    width: 16px;
-    height: 16px;
-}
-
-.status-menu-box[data-state="done"]::after {
-    left: 4px;
-    top: 0;
-}
-
 /* ---------- Selection and the bulk bar ---------- */
-
-.task-table tbody tr.row-checked {
-    background: var(--accent-soft);
-}
 
 .bulk-bar {
     position: fixed;
@@ -1826,15 +1426,6 @@ kbd {
 .search input:focus ~ .search-hint,
 .search input:not(:placeholder-shown) ~ .search-hint {
     display: none;
-}
-
-.task-table tbody tr.row-cursor {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-}
-
-.task-table tbody tr {
-    scroll-margin: 70px 0 90px;
 }
 
 .page-footer {

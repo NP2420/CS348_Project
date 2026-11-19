@@ -1,0 +1,326 @@
+.table-wrap {
+    margin: 0 -20px -20px;
+    overflow-x: auto;
+}
+
+.task-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+
+.task-table th,
+.task-table td {
+    padding: 11px 12px;
+    text-align: left;
+    vertical-align: middle;
+    /* Faint, because rows are separated more by space than by lines. */
+    border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.task-table th:first-child,
+.task-table td:first-child {
+    padding-left: 20px;
+}
+
+.task-table th:last-child,
+.task-table td:last-child {
+    padding-right: 20px;
+}
+
+.task-table th {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    background: var(--surface-sunken);
+}
+
+.task-table td {
+    white-space: nowrap;
+}
+
+.task-table tbody tr:hover {
+    background: var(--row-hover);
+}
+
+/* Takes the leftover width, so titles don't wrap word by word. */
+.task-table .col-title {
+    width: 100%;
+    min-width: 220px;
+    white-space: normal;
+}
+
+.col-center {
+    text-align: center !important;
+}
+
+.col-num {
+    text-align: right !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.task-title {
+    font-weight: 500;
+}
+
+.task-notes {
+    margin-top: 2px;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.row-done .task-title {
+    color: var(--faint);
+    text-decoration: line-through;
+}
+
+.row-done td {
+    color: var(--muted);
+}
+
+.task-table tr.group-row td {
+    padding: 0;
+    background: rgb(127 127 127 / 7%);
+}
+
+.group-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    padding: 9px 20px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: left;
+    background: none;
+    border: 0;
+    box-shadow: none;
+}
+
+.group-count {
+    font-weight: 500;
+}
+
+.row-clickable {
+    cursor: pointer;
+}
+
+.task-table tbody tr.row-selected {
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.task-title-button {
+    display: inline;
+    height: auto;
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    text-align: left;
+    white-space: normal;
+    background: none;
+    border: 0;
+    border-radius: 2px;
+}
+
+.task-title-button:hover:not(:disabled) {
+    background: none;
+    text-decoration: underline;
+}
+
+.task-table .col-leading {
+    width: 1%;
+    padding-right: 0;
+}
+
+.row-progress td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.due-today {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.category {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.priority {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.priority-4,
+.priority-5 {
+    font-weight: 700;
+}
+
+.priority-4 {
+    color: #a3530a;
+}
+
+.priority-5 {
+    color: #b42318;
+}
+
+@media (prefers-color-scheme: dark) {
+    .priority-4 {
+        color: #ffb466;
+    }
+
+    .priority-5 {
+        color: #ff8a80;
+    }
+}
+
+.status {
+    display: inline-block;
+    padding: 2px 9px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 999px;
+    color: var(--muted);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+}
+
+.status-in_progress {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: transparent;
+}
+
+.status-done {
+    color: var(--faint);
+}
+
+@media (width <= 760px) {
+    .table-wrap {
+        margin: 0;
+        overflow: visible;
+    }
+
+    .task-table thead {
+        display: none;
+    }
+
+    .task-table,
+    .task-table tbody {
+        display: block;
+    }
+
+    .task-table tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 12px;
+        padding: 14px 0;
+        border-top: 1px solid var(--border);
+    }
+
+    .task-table td,
+    .task-table td:first-child,
+    .task-table td:last-child {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0;
+        border: 0;
+        text-align: left !important;
+    }
+
+    .task-table td[data-label]::before {
+        content: attr(data-label);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--muted);
+    }
+
+    .task-table .col-title {
+        grid-column: 1 / -1;
+        display: block;
+        width: auto;
+        min-width: 0;
+    }
+
+    .task-table tbody tr.row-selected {
+        box-shadow: none;
+        outline: 2px solid var(--accent);
+        outline-offset: 4px;
+        border-radius: 4px;
+    }
+}
+
+.sort-button {
+    height: auto;
+    padding: 0;
+    gap: 4px;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+}
+
+.sort-button:hover:not(:disabled) {
+    color: var(--text);
+    background: none;
+}
+
+.sort-button.sort-active:hover:not(:disabled) {
+    color: var(--accent);
+}
+
+/* Arrows appear on hover; the sorted column always shows its arrow. */
+.sort-button .icon {
+    opacity: 0;
+}
+
+.task-table th:hover .sort-button .icon,
+.sort-button:focus-visible .icon {
+    opacity: 0.45;
+}
+
+.sort-button.sort-active {
+    color: var(--accent);
+}
+
+.sort-button.sort-active .icon {
+    opacity: 1;
+}
+
+.col-center .sort-button {
+    justify-content: center;
+}
+
+.col-num .sort-button {
+    justify-content: flex-end;
+}
+
+.task-table tbody tr.row-checked {
+    background: var(--accent-soft);
+}
+
+.task-table tbody tr.row-cursor {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.task-table tbody tr {
+    scroll-margin: 70px 0 90px;
+}

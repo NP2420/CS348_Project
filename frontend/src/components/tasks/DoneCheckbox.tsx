@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { TaskDto, TaskStatus } from "shared";
 
 import { STATUS_LABELS } from "../../lib/task-labels.js";
+import "./DoneCheckbox.css";
 
 type DoneCheckboxProps = {
     task: TaskDto;
     /** True while an update to this task is still on its way to the server. */
     disabled: boolean;
-    /** Click on the box: complete the task, or reopen it. */
     onToggleDone: (task: TaskDto) => void;
-    /** Pick a status from the menu. */
     onChangeStatus: (task: TaskDto, status: TaskStatus) => void;
 };
 
@@ -21,10 +20,9 @@ const MENU_HEIGHT = 2 * 34 + 10;
 
 type MenuPosition = { top: number; left: number };
 
-// The status box in front of a task row. Empty is "to do", a diagonal half is
-// "in progress" and a check is "done". Clicking the box completes or reopens the
-// task; hovering it (or pressing Arrow down on it) opens a menu with the other two statuses. Shared
-// by the Tasks and Report tables so both behave the same.
+// The status box in front of a task row. Clicking it completes or reopens the task;
+// hovering it (or pressing Arrow down) opens a menu with the other statuses.
+// Shared by the Tasks and Report tables.
 function DoneCheckbox({ task, disabled, onToggleDone, onChangeStatus }: DoneCheckboxProps) {
     const [menu, setMenu] = useState<MenuPosition | null>(null);
     const list = useRef<HTMLDivElement>(null);
@@ -40,8 +38,7 @@ function DoneCheckbox({ task, disabled, onToggleDone, onChangeStatus }: DoneChec
         [],
     );
 
-    // Close on Escape, on a click anywhere else, and when the page scrolls
-    // (the menu is positioned on screen, so it would drift away from its row).
+    // The menu is positioned on screen, so scrolling would leave it drifting from its row.
     useEffect(() => {
         if (!open) {
             return;
@@ -122,7 +119,6 @@ function DoneCheckbox({ task, disabled, onToggleDone, onChangeStatus }: DoneChec
                 aria-label={`${task.title}: ${STATUS_LABELS[task.status]}`}
                 title={task.status === "done" ? "Reopen" : "Mark done"}
                 onKeyDown={(event) => {
-                    // Keyboard route to the menu: Arrow down opens it and moves into it.
                     if (event.key === "ArrowDown" && !disabled) {
                         event.preventDefault();
                         window.clearTimeout(timer.current);
