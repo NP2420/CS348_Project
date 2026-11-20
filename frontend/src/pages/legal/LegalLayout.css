@@ -1,15 +1,5 @@
 .legal-page {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-    min-height: 100vh;
     padding: 48px 16px;
-}
-
-.legal-brand {
-    color: var(--text);
-    text-decoration: none;
 }
 
 .legal {

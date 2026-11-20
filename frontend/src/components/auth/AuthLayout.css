@@ -1,25 +1,6 @@
-.auth-page,
-.legal-page {
-    background: radial-gradient(ellipse 80% 50% at 50% 0%, var(--accent-soft), transparent);
-}
-
 .auth-page {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-    min-height: 100vh;
     /* Top offset instead of centering, so the card doesn't jump when an error appears. */
     padding: 12vh 16px 48px;
-}
-
-.auth-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 1.15rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
 }
 
 .auth-card {
@@ -143,17 +124,6 @@
     padding: 0;
     accent-color: var(--accent);
     cursor: pointer;
-}
-
-.auth-links {
-    display: flex;
-    gap: 16px;
-    font-size: 0.85rem;
-}
-
-.auth-links a {
-    color: var(--muted);
-    text-underline-offset: 2px;
 }
 
 .field-hint {

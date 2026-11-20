@@ -1,0 +1,33 @@
+.signed-out-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    min-height: 100vh;
+    background: radial-gradient(ellipse 80% 50% at 50% 0%, var(--accent-soft), transparent);
+}
+
+.signed-out-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+a.signed-out-brand {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.signed-out-links {
+    display: flex;
+    gap: 16px;
+    font-size: 0.85rem;
+}
+
+.signed-out-links a {
+    color: var(--muted);
+    text-underline-offset: 2px;
+}
