@@ -6,9 +6,9 @@ import {
     useDeleteCategory,
     useUpdateCategory,
 } from "../../hooks/categories/useManageCategories.js";
+import { useToast } from "../../hooks/ui/useToast.js";
 import Icon from "../ui/Icon.js";
 import NewCategoryForm from "./NewCategoryForm.js";
-import { useToast } from "../ui/toast-context.js";
 import "./CategoriesPanel.css";
 
 type CategoriesPanelProps = {
