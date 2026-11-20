@@ -14,7 +14,6 @@
     --accent-soft: #e8eefd;
     --accent-text: #ffffff;
     --success: #1a7f4b;
-    --success-soft: #e7f6ee;
     --danger: #c42b2b;
     --danger-soft: #fdeeee;
     --unsaved: #b45309;
@@ -54,7 +53,6 @@
         --accent-text: #0b0f1a;
         --accent-soft: #1c2541;
         --success: #4ccf8a;
-        --success-soft: #16301f;
         --danger: #ff7272;
         --danger-soft: #3a1c1f;
         --unsaved: #f0a742;
@@ -204,12 +202,6 @@ button:disabled {
     border-color: var(--accent-hover);
 }
 
-.button-small {
-    height: 30px;
-    padding: 0 10px;
-    font-size: 0.82rem;
-}
-
 .button-danger {
     color: var(--danger);
 }
@@ -246,11 +238,6 @@ a {
     gap: 20px;
 }
 
-.page-header {
-    display: grid;
-    gap: 4px;
-}
-
 .card {
     display: grid;
     gap: 16px;
@@ -259,13 +246,6 @@ a {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
-}
-
-.card-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
 }
 
 /* ---------- Task form: a 12-column grid ---------- */
@@ -346,20 +326,7 @@ a {
     background: var(--danger-soft);
 }
 
-/* ---------- Page header with an action ---------- */
-
-.page-header-row {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.card-compact {
-    gap: 12px;
-    padding-top: 12px;
-    padding-bottom: 12px;
-}
+/* ---------- Empty and loading states ---------- */
 
 .empty {
     display: grid;
@@ -382,10 +349,6 @@ a {
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-}
-
-.toolbar-select {
-    flex: 0 1 170px;
 }
 
 .segmented {
