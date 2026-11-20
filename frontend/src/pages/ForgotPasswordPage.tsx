@@ -6,7 +6,7 @@ import AuthLayout from "../components/auth/AuthLayout.js";
 import ServerError from "../components/auth/ServerError.js";
 import { useForgotPassword } from "../hooks/auth/useAuth.js";
 
-function ForgotPassword() {
+function ForgotPasswordPage() {
     const [email, setEmail] = useState("");
     const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -75,4 +75,4 @@ function ForgotPassword() {
     );
 }
 
-export default ForgotPassword;
+export default ForgotPasswordPage;

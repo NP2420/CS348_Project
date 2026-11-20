@@ -17,7 +17,7 @@ function NewTabLink({ to, children }: { to: string; children: string }) {
     );
 }
 
-function Register() {
+function RegisterPage() {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [acceptTerms, setAcceptTerms] = useState(false);
@@ -120,4 +120,4 @@ function Register() {
     );
 }
 
-export default Register;
+export default RegisterPage;

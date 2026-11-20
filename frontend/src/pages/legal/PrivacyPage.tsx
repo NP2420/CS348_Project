@@ -4,7 +4,7 @@ import LegalLayout from "./LegalLayout.js";
 import { CONTACT_EMAIL } from "./legal-info.js";
 
 // Each statement here must match what the code does; see docs/legal.md before changing either.
-function Privacy() {
+function PrivacyPage() {
     const contact = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 
     return (
@@ -138,4 +138,4 @@ function Privacy() {
     );
 }
 
-export default Privacy;
+export default PrivacyPage;
