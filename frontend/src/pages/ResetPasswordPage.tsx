@@ -2,39 +2,39 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import AuthLayout from "../components/auth/AuthLayout.js";
 import ChoosePasswordForm from "../components/auth/ChoosePasswordForm.js";
-import { useCompleteSignup } from "../hooks/auth/useAuth.js";
+import { useResetPassword } from "../hooks/auth/useAuth.js";
 
-function CompleteSignup() {
+function ResetPasswordPage() {
     const [searchParams] = useSearchParams();
     const token = searchParams.get("token") ?? "";
 
-    const complete = useCompleteSignup();
+    const reset = useResetPassword();
     const navigate = useNavigate();
 
-    if (token === "" || complete.error?.code === "INVALID_LINK") {
+    if (token === "" || reset.error?.code === "INVALID_LINK") {
         return (
             <AuthLayout title="This link doesn't work" icon="alert">
                 <p className="auth-intro">
-                    Links expire after 24 hours and work once, and only the newest one you were sent
-                    works.
+                    Reset links expire after 30 minutes and work once, and only the newest one you
+                    were sent works.
                 </p>
                 <p className="auth-intro">
-                    <Link to="/register">Sign up again</Link> with the same email to get a new link,
-                    or <Link to="/login">log in</Link> if you already finished.
+                    <Link to="/forgot-password">Ask for a new link</Link>.
                 </p>
             </AuthLayout>
         );
     }
 
     return (
-        <AuthLayout title="Choose your password">
+        <AuthLayout title="Choose a new password">
+            <p className="auth-intro">This signs you out on every other device.</p>
             <ChoosePasswordForm
-                submitLabel="Create account"
-                pendingLabel="Creating account..."
-                isPending={complete.isPending}
-                error={complete.error}
+                submitLabel="Change password"
+                pendingLabel="Changing password..."
+                isPending={reset.isPending}
+                error={reset.error}
                 onSubmit={(password) => {
-                    complete.mutate(
+                    reset.mutate(
                         { token, password },
                         {
                             onSuccess: () => {
@@ -48,4 +48,4 @@ function CompleteSignup() {
     );
 }
 
-export default CompleteSignup;
+export default ResetPasswordPage;

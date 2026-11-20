@@ -18,6 +18,7 @@ import { endOfDayIso, formatDue, formatMinutes, startOfDayIso } from "../lib/dat
 import { useColumnPrefs } from "../lib/column-prefs.js";
 import { readSession, writeSession } from "../lib/session-storage.js";
 import { STATUS_LABELS } from "../lib/task-labels.js";
+import "./ReportPage.css";
 
 const PRIORITIES = ["1", "2", "3", "4", "5"];
 

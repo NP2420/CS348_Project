@@ -12,6 +12,7 @@ import {
     type TaskDraft,
     type TaskFormValues,
 } from "./task-form-values.js";
+import "./TaskForm.css";
 
 const STATUS_VALUES: TaskStatus[] = ["todo", "in_progress", "done"];
 

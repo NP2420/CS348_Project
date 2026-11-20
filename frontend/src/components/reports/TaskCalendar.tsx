@@ -3,6 +3,7 @@ import type { TaskDto } from "shared";
 
 import { isPastDue, isoToDueDateInput } from "../../lib/dates.js";
 import Icon from "../ui/Icon.js";
+import "./TaskCalendar.css";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MAX_CHIPS = 4;

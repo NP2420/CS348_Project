@@ -1,0 +1,71 @@
+.bulk-bar {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow:
+        0 12px 32px rgb(0 0 0 / 20%),
+        0 2px 6px rgb(0 0 0 / 8%);
+    transform: translateX(-50%);
+}
+
+/* Keep the bar clear of the side panel. */
+body:has(.page-with-panel) .bulk-bar {
+    left: calc(50% - 220px);
+}
+
+.bulk-bar button {
+    width: auto;
+    height: 34px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    background-color: transparent;
+    border-color: transparent;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.bulk-bar button:hover:not(:disabled) {
+    background-color: var(--surface-sunken);
+}
+
+.bulk-count {
+    padding: 0 8px 0 2px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.bulk-divider {
+    width: 1px;
+    height: 22px;
+    margin: 0 6px;
+    background: var(--border-strong);
+}
+
+.bulk-bar .bulk-delete {
+    gap: 7px;
+    padding: 0 12px 0 10px;
+    color: var(--danger);
+}
+
+/* The label's capital letters sit above the line's middle, so lift the icon to match. */
+.bulk-delete .icon {
+    transform: translateY(-1px);
+}
+
+.bulk-bar .bulk-delete:hover:not(:disabled) {
+    background-color: var(--danger-soft);
+}
+
+.bulk-clear {
+    width: 34px;
+    padding: 0;
+    color: var(--muted);
+}

@@ -1,0 +1,47 @@
+.shortcuts-dialog {
+    width: min(440px, calc(100vw - 32px));
+    padding: 22px 24px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
+}
+
+.shortcuts-dialog::backdrop {
+    background: rgb(0 0 0 / 35%);
+}
+
+.shortcuts-dialog h2 {
+    margin: 0 0 14px;
+    font-size: 1.1rem;
+}
+
+.shortcuts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+}
+
+.shortcuts-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 34px;
+}
+
+.shortcuts-row dt {
+    display: flex;
+    gap: 4px;
+    width: 120px;
+    flex: none;
+}
+
+.shortcuts-row dd {
+    margin: 0;
+}
+
+.shortcuts-dialog:focus-visible {
+    outline: none;
+}

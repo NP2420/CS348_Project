@@ -1,0 +1,72 @@
+.done-checkbox {
+    position: relative;
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+}
+
+/* Each state sets its own hover, because the global button:hover would repaint the box. */
+.done-checkbox:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.done-checkbox[data-state="in_progress"]:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--accent-soft) 50%, var(--accent) 50%);
+}
+
+.done-checkbox[data-state="done"]:hover:not(:disabled) {
+    background: var(--accent);
+}
+
+.done-checkbox:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.done-checkbox[data-state="in_progress"] {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, transparent 50%, var(--accent) 50%);
+}
+
+.done-checkbox[data-state="done"] {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+.done-checkbox[data-state="done"]::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 1px;
+    width: 4px;
+    height: 9px;
+    border: solid var(--surface);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.status-control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.status-menu-box {
+    cursor: default;
+    pointer-events: none;
+    width: 16px;
+    height: 16px;
+}
+
+.status-menu-box[data-state="done"]::after {
+    left: 4px;
+    top: 0;
+}

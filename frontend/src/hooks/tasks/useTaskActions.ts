@@ -1,8 +1,8 @@
 import { useMutationState } from "@tanstack/react-query";
 import type { CreateTaskBody, TaskDto, TaskStatus } from "shared";
 
-import { useToast } from "../../components/ui/toast-context.js";
 import { editableFields } from "../../lib/task-fields.js";
+import { useToast } from "../ui/useToast.js";
 import {
     UPDATE_TASK_MUTATION_KEY,
     useCreateTask,

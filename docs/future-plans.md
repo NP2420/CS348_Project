@@ -1,34 +1,6 @@
 # Future plans
 
-The first section is the work in progress. Everything after it came up during development but
-isn't needed yet, and isn't scheduled.
-
-## In progress: production-ready sign-up and sign-in
-
-Branch `feature/auth-production`. The archived branch `archive/oauth-main` has earlier
-verification and reset code to borrow ideas from, without its OAuth and Tailwind.
-
-- **Email-first sign-up:** sign-up takes a name and email and sends a single-use link; the
-  password is chosen from that link, so an account can't be signed into before its email is
-  confirmed. Existing users are marked verified.
-- **Password reset:** "Forgot password" sends a single-use link that expires in 30 minutes;
-  resetting signs out every other session and emails a "password changed" notice. An
-  unfinished sign-up gets a new sign-up link instead, since it has no password yet.
-- **Hide whether an email is registered:** sign-up always answers "check your email" (an
-  existing address gets a "you already have an account" email instead), and reset always
-  answers "if that email exists, we sent a link".
-- **Breached-password check** whenever a password is chosen (finishing sign-up and reset),
-  against the Have I Been Pwned password API (it only receives the first 5 characters of the
-  password's SHA-1 hash). If the API is down or slow (2 second timeout), the password is
-  allowed. Tests stub `fetch`, so they never reach the network.
-- **Terms and Privacy pages:** a required "I agree to the Terms of Service and have read the
-  Privacy Policy" checkbox at sign-up; save the version agreed to and when. The age rule lives
-  in the Terms rather than the checkbox; see [legal.md](legal.md) for why.
-- **Email sending:** through Resend when `RESEND_API_KEY` is set; otherwise development prints
-  emails to the log and tests keep them in memory. The transport is picked once at startup,
-  and production refuses to start without a key and sender. Emails send in the background, so
-  response times don't reveal whether an address has an account.
-- **Backend tests** for all of the above.
+Ideas that came up during development but aren't needed yet, and aren't scheduled.
 
 ## Features
 
@@ -47,12 +19,9 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
 
 ## Frontend
 
-- **Split `index.css` by component:** it is one 2,000+ line file. Keep the colour variables,
-  reset, base form controls and dark mode in a small global file, and move component styles
-  next to their components (`TaskTable.css`, `TaskPanel.css`, ...), or use CSS Modules to
-  scope class names. Do it as its own change: rule order matters (later rules override
-  earlier ones) and the narrow-screen rules sit far from what they override, so check the
-  app in light and dark mode afterwards.
+- **CSS Modules:** component styles now live next to their components, but class names are
+  still global, so two components could clash on a name like `.row`. CSS Modules would scope
+  them to the file. It means renaming every `className`, so do it as its own change.
 - **Frontend tests:** there are none yet, so CI can't catch frontend regressions.
     - Unit tests with Vitest for pure logic, starting with `changedFields` and `unsavedChanges`
       in `components/tasks/task-form-values.ts`.
@@ -70,9 +39,6 @@ verification and reset code to borrow ideas from, without its OAuth and Tailwind
 - **Per-account login limit:** cap failed logins per email across all IPs. Trade-off: anyone
   could lock a real user out by failing logins on their email.
 - **Narrower CSRF check:** also compare the `Origin` header against the app's own origin.
-- **15-character minimum password:** NIST SP 800-63B revision 4 (2025) requires at least 15
-  characters for passwords used without a second factor; Planner requires 12. Only `shared`'s
-  `passwordField` and the hint change; existing passwords still log in.
 - **Two-factor sign-in or passkeys:** the largest remaining gain in account security.
 - **Bot protection on sign-up** (e.g. Cloudflare Turnstile, free): sign-up emails whatever
   address is typed in, so once deployed a bot could use it to spam inboxes. Rate limits only

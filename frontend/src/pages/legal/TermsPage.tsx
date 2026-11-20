@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import LegalLayout from "./LegalLayout.js";
 import { CONTACT_EMAIL } from "./legal-info.js";
 
-function Terms() {
+function TermsPage() {
     return (
         <LegalLayout title="Terms of Service">
             <p>
@@ -77,4 +77,4 @@ function Terms() {
     );
 }
 
-export default Terms;
+export default TermsPage;

@@ -1,0 +1,22 @@
+.field-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.unsaved-tag {
+    font-size: 0.75rem;
+    color: var(--unsaved);
+}
+
+/* Focus (or an open menu) keeps the blue border. A dropdown stays focused after a mouse
+   choice, so only keyboard focus counts; otherwise the amber mark would wait for the next click. */
+.field-unsaved :is(input, textarea):not(:focus),
+.field-unsaved .dropdown-field:not(:focus-visible, [aria-expanded="true"]) {
+    border-color: var(--unsaved);
+}
+
+.form-actions-end {
+    margin-left: auto;
+}

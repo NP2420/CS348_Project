@@ -20,6 +20,7 @@ import { groupTasks, type GroupBy, type TaskGroup } from "../../lib/task-groups.
 import { nextSort, sortTasks, type Sort, type SortKey } from "../../lib/task-sort.js";
 import Icon from "../ui/Icon.js";
 import UnsavedDot from "./UnsavedDot.js";
+import "./TaskTable.css";
 
 type Column = {
     key: SortKey;
@@ -50,8 +51,6 @@ function DueCell({ task }: { task: TaskDto }) {
     );
 }
 
-// A task's category: a colored dot and its name. With `onClick`, it is a button
-// that shows only that category's tasks.
 function CategoryLabel({
     task,
     onClick,
@@ -100,7 +99,7 @@ type TaskTableProps = {
     tasks: readonly TaskDto[];
     /** A first column before the title (the Tasks page puts its done checkbox here). */
     renderLeading?: (task: TaskDto) => ReactNode;
-    /** Called when a row is clicked. Omit for a read-only table. */
+    /** Omit for a read-only table. */
     onOpen?: (task: TaskDto) => void;
     /** Highlights the row whose task is open in the side panel. */
     selectedId?: string | null;
@@ -132,8 +131,6 @@ type GroupRowsProps = {
     renderRow: (task: TaskDto) => ReactNode;
 };
 
-// One section of a grouped table: a header row (name, task count, fold arrow)
-// followed by the group's task rows, unless the group is folded away.
 function GroupRows({ group, columnCount, collapsed, onToggle, renderRow }: GroupRowsProps) {
     return (
         <>
@@ -165,10 +162,8 @@ function hasTextSelection(): boolean {
     return (window.getSelection()?.toString() ?? "") !== "";
 }
 
-// The task table shared by the Tasks and Report pages. Click a column
-// header to sort by it (ascending, descending, then back to the default order).
-// When `onOpen` is given, clicking anywhere on a row opens that task; the title
-// is also a real button, so keyboard and screen-reader users can open it too.
+// The task table shared by the Tasks and Report pages. With `onOpen`, the title is also a
+// real button, so keyboard and screen-reader users can open a task without the row click.
 function TaskTable({
     tasks,
     renderLeading,
@@ -190,7 +185,6 @@ function TaskTable({
         () => (groupBy === "none" ? null : groupTasks(sorted, groupBy)),
         [sorted, groupBy],
     );
-    // Which groups the user has folded away.
     const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
     // The column a grouping is by would repeat the group's name on every row.
     const hidden: SortKey | null =
@@ -301,7 +295,6 @@ function TaskTable({
         };
     }, []);
 
-    // Keep the cursor row on screen as it moves.
     useEffect(() => {
         if (cursorShown && cursorId !== null) {
             document
@@ -336,7 +329,6 @@ function TaskTable({
         };
     }, [hasSelection]);
 
-    // Ctrl/Cmd+A selects every task on screen (unless you're typing somewhere).
     useEffect(() => {
         if (!selectable) {
             return;
@@ -386,7 +378,6 @@ function TaskTable({
             const to = visibleTasks.findIndex((item) => item.id === task.id);
 
             if (from === -1) {
-                // Nothing to measure from yet: start here.
                 setSelectedIds(new Set([task.id]));
                 setAnchorId(task.id);
             } else {

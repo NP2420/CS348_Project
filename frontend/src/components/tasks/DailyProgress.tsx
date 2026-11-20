@@ -1,12 +1,12 @@
 import type { DailyProgress as Progress } from "../../lib/daily-progress.js";
 import Icon from "../ui/Icon.js";
+import "./DailyProgress.css";
 
 type DailyProgressProps = {
     progress: Progress;
 };
 
-// "4 of 7 done today" with a thin bar. It updates the moment a task is checked
-// off, and reads "All done for today" once the last one is finished.
+// "4 of 7 done today" with a thin bar.
 function DailyProgress({ progress }: DailyProgressProps) {
     const { done, remaining, total } = progress;
 

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import Icon from "./Icon.js";
+import "./ViewMenu.css";
 
 type ViewMenuProps = {
     /** The controls inside the panel (each one labeled by the caller). */

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
 
+import SignedOutPage from "../layout/SignedOutPage.js";
 import Icon, { type IconName } from "../ui/Icon.js";
-import Logo from "../ui/Logo.js";
+import "./AuthLayout.css";
 
 type AuthLayoutProps = {
     title: string;
@@ -11,17 +11,10 @@ type AuthLayoutProps = {
     footer?: ReactNode;
 };
 
-// Shell for the signed-out pages, as AppLayout is for the signed-in ones.
+// The centered card used by sign-in, sign-up and the password pages.
 function AuthLayout({ title, icon, children, footer }: AuthLayoutProps) {
     return (
-        <main className="auth-page">
-            <title>{`${title} · Planner`}</title>
-
-            <p className="auth-brand">
-                <Logo size={26} />
-                Planner
-            </p>
-
+        <SignedOutPage title={title} className="auth-page">
             <div className="auth-card">
                 {icon && (
                     <span className="auth-icon">
@@ -33,12 +26,7 @@ function AuthLayout({ title, icon, children, footer }: AuthLayoutProps) {
             </div>
 
             {footer && <p className="auth-footer">{footer}</p>}
-
-            <nav className="auth-links" aria-label="Legal">
-                <Link to="/terms">Terms of Service</Link>
-                <Link to="/privacy">Privacy Policy</Link>
-            </nav>
-        </main>
+        </SignedOutPage>
     );
 }
 

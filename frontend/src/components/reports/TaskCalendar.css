@@ -1,0 +1,239 @@
+.calendar {
+    display: grid;
+    gap: 12px;
+}
+
+.calendar-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.calendar-nav,
+.calendar-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.calendar-nav h2 {
+    margin: 0 0 0 6px;
+    font-size: 1.05rem;
+}
+
+.calendar-meta {
+    font-size: 0.85rem;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    overflow: hidden;
+    /* The lines are borders on the cells, not gaps showing a background: borders
+       snap to whole device pixels, so every line has the same strength even at
+       125% or 150% display scaling. The grid supplies the top and left edges. */
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.calendar-weekday,
+.calendar-day {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.calendar-weekday {
+    padding: 6px 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: var(--surface-sunken);
+}
+
+.calendar-day {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 138px;
+    padding: 6px;
+    background: var(--surface);
+}
+
+/* Days from the neighbouring months are only faded (see .calendar-date below), not
+   shaded: a shaded cell hides the grid line next to it, so some lines looked weaker. */
+.calendar-day-outside {
+    background: var(--surface);
+}
+
+.calendar-day-outside .calendar-date {
+    color: var(--faint);
+}
+
+.calendar-date {
+    align-self: flex-start;
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 999px;
+}
+
+.calendar-day-today .calendar-date {
+    color: var(--accent-text);
+    background: var(--accent);
+}
+
+.chips {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chips-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 2px 6px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--faint);
+    border-radius: 4px;
+}
+
+.chip-button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    box-shadow: none;
+}
+
+.chip-clickable {
+    cursor: pointer;
+}
+
+.chip-clickable:hover {
+    border-color: var(--accent);
+}
+
+.chip-selected {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+.chips-inline .chip {
+    max-width: 260px;
+}
+
+.chip-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chip-done .chip-title {
+    color: var(--faint);
+    text-decoration: line-through;
+}
+
+.chip-overdue .chip-title {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.chip-priority {
+    flex: none;
+    padding: 0 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+    border-radius: 3px;
+}
+
+.calendar-more {
+    align-self: flex-start;
+    height: auto;
+    padding: 0 2px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: none;
+    border: 0;
+}
+
+.calendar-more:hover:not(:disabled) {
+    background: none;
+    text-decoration: underline;
+}
+
+.calendar-agenda {
+    display: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.calendar-undated h2 {
+    margin: 4px 0 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+@media (width <= 760px) {
+    .calendar-grid {
+        display: none;
+    }
+
+    .calendar-agenda {
+        display: grid;
+        gap: 14px;
+    }
+
+    .calendar-agenda > li {
+        display: grid;
+        gap: 6px;
+    }
+
+    .agenda-date {
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .agenda-today {
+        color: var(--accent);
+    }
+
+    .chip {
+        font-size: 0.85rem;
+        padding: 6px 8px;
+    }
+}

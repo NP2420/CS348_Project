@@ -1,0 +1,25 @@
+.view-columns {
+    grid-template-columns: 1fr 1fr;
+}
+
+.view-columns legend {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+}
+
+.view-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.view-check input {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    accent-color: var(--accent);
+}

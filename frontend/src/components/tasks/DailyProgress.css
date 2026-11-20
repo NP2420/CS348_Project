@@ -1,0 +1,39 @@
+.daily-progress {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.88rem;
+}
+
+.daily-progress-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.daily-progress-done .daily-progress-label {
+    font-weight: 600;
+    color: var(--success);
+}
+
+.progress-bar {
+    width: 120px;
+    height: 6px;
+    overflow: hidden;
+    background: var(--border);
+    border-radius: 999px;
+}
+
+.progress-fill {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: inherit;
+    transition: width 0.4s ease;
+}
+
+.daily-progress-done .progress-fill {
+    background: var(--success);
+}

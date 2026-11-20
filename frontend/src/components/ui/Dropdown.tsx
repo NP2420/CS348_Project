@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 
 import Icon from "./Icon.js";
+import "./Dropdown.css";
 
 export type DropdownOption = {
     value: string;
@@ -31,8 +32,7 @@ const GAP = 4;
 type MenuPosition = { left: number; width: number; top?: number; bottom?: number };
 
 // The one drop-down used everywhere in the app (filters, forms, the bulk bar), so
-// they all look and behave the same: click to open, arrow keys and Enter to pick,
-// Escape to close, and the current choice marked with a check.
+// they all look and behave the same.
 function Dropdown({
     value,
     options,
@@ -90,7 +90,6 @@ function Dropdown({
         }
     }, [open]);
 
-    // Close on a click elsewhere, a scroll outside the menu, or a resize.
     useEffect(() => {
         if (!open) {
             return;

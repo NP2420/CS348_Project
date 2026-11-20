@@ -5,7 +5,7 @@ import { loginBody } from "shared";
 import AuthLayout from "../components/auth/AuthLayout.js";
 import { useLogin } from "../hooks/auth/useAuth.js";
 
-function Login() {
+function LoginPage() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [validationError, setValidationError] = useState<string | null>(null);
@@ -87,4 +87,4 @@ function Login() {
     );
 }
 
-export default Login;
+export default LoginPage;

@@ -4,6 +4,7 @@ import {
     type ColumnPrefs,
     type OptionalColumn,
 } from "../../lib/column-prefs.js";
+import "./ColumnChecklist.css";
 
 type ColumnChecklistProps = {
     prefs: ColumnPrefs;
