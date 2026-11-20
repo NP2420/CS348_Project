@@ -1,4 +1,6 @@
-/* Plain CSS for the app. Colors are variables, so dark mode only redefines them. */
+/* Global styles: the color variables, base elements, and classes shared by several components.
+   A style used by one component lives in a .css file next to it. Colors are variables, so
+   dark mode only redefines them. */
 
 :root {
     --bg: #f4f5f7;
@@ -155,6 +157,8 @@ textarea:focus {
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* ---------- Buttons ---------- */
+
 button {
     display: inline-flex;
     align-items: center;
@@ -211,6 +215,8 @@ button:disabled {
     border-color: var(--danger);
 }
 
+/* ---------- Form errors ---------- */
+
 .form-errors {
     padding: 10px 12px;
     font-size: 0.9rem;
@@ -229,6 +235,8 @@ ul.form-errors {
     margin-top: 4px;
 }
 
+/* ---------- Links, page and cards ---------- */
+
 a {
     color: var(--accent);
 }
@@ -246,65 +254,6 @@ a {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
-}
-
-/* ---------- Task form: a 12-column grid ---------- */
-
-.task-form {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 14px 12px;
-}
-
-.span-3 {
-    grid-column: span 3;
-}
-
-.span-4 {
-    grid-column: span 4;
-}
-
-.span-8 {
-    grid-column: span 8;
-}
-
-.span-12 {
-    grid-column: 1 / -1;
-}
-
-.form-actions {
-    display: flex;
-    gap: 8px;
-}
-
-/* ---------- Used by the task table and other pages ---------- */
-
-.overdue,
-.due-overdue {
-    color: var(--danger);
-    font-weight: 600;
-}
-
-.category-dot {
-    flex: none;
-    width: 9px;
-    height: 9px;
-    background: var(--faint);
-    border-radius: 50%;
-}
-
-/* ---------- Narrow screens: stack the form ---------- */
-
-@media (width <= 760px) {
-    .span-3,
-    .span-4,
-    .span-8 {
-        grid-column: span 6;
-    }
-
-    .span-8 {
-        grid-column: 1 / -1;
-    }
 }
 
 /* ---------- Icon buttons ---------- */
@@ -342,7 +291,56 @@ a {
     color: var(--muted);
 }
 
-/* ---------- Toolbar: search, status filter, category filter ---------- */
+/* ---------- Task form: a 12-column grid ---------- */
+
+.task-form {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 14px 12px;
+}
+
+.span-3 {
+    grid-column: span 3;
+}
+
+.span-4 {
+    grid-column: span 4;
+}
+
+.span-8 {
+    grid-column: span 8;
+}
+
+.span-12 {
+    grid-column: 1 / -1;
+}
+
+.form-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* ---------- Collapsible forms ---------- */
+
+form[hidden] {
+    display: none;
+}
+
+/* ---------- Narrow screens: stack the form ---------- */
+
+@media (width <= 760px) {
+    .span-3,
+    .span-4,
+    .span-8 {
+        grid-column: span 6;
+    }
+
+    .span-8 {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ---------- Toolbar and segmented control ---------- */
 
 .toolbar {
     display: flex;
@@ -382,10 +380,12 @@ a {
         0 0 0 1px var(--border);
 }
 
-/* ---------- Collapsible forms ---------- */
+/* ---------- Narrow screens: segmented control ---------- */
 
-form[hidden] {
-    display: none;
+@media (width <= 760px) {
+    .segmented {
+        overflow-x: auto;
+    }
 }
 
 /* ---------- Count badge ---------- */
@@ -399,12 +399,20 @@ form[hidden] {
     border-radius: 999px;
 }
 
-/* ---------- Narrow screens ---------- */
+/* ---------- Overdue color and category dot ---------- */
 
-@media (width <= 760px) {
-    .segmented {
-        overflow-x: auto;
-    }
+.overdue,
+.due-overdue {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.category-dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    background: var(--faint);
+    border-radius: 50%;
 }
 
 /* ---------- Side panel (tasks and categories) ---------- */
@@ -461,7 +469,7 @@ kbd {
     border-radius: 5px;
 }
 
-/* ---------- Fields shared by the view menu contents ---------- */
+/* ---------- View menu fields ---------- */
 
 .view-field {
     display: grid;

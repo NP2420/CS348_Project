@@ -19,12 +19,9 @@ Ideas that came up during development but aren't needed yet, and aren't schedule
 
 ## Frontend
 
-- **Split `index.css` by component:** it is one 2,000+ line file. Keep the colour variables,
-  reset, base form controls and dark mode in a small global file, and move component styles
-  next to their components (`TaskTable.css`, `TaskPanel.css`, ...), or use CSS Modules to
-  scope class names. Do it as its own change: rule order matters (later rules override
-  earlier ones) and the narrow-screen rules sit far from what they override, so check the
-  app in light and dark mode afterwards.
+- **CSS Modules:** component styles now live next to their components, but class names are
+  still global, so two components could clash on a name like `.row`. CSS Modules would scope
+  them to the file. It means renaming every `className`, so do it as its own change.
 - **Frontend tests:** there are none yet, so CI can't catch frontend regressions.
     - Unit tests with Vitest for pure logic, starting with `changedFields` and `unsavedChanges`
       in `components/tasks/task-form-values.ts`.
