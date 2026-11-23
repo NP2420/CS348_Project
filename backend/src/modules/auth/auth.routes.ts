@@ -1,5 +1,12 @@
 import { Router } from "express";
-import { completeSignupBody, emailBody, loginBody, registerBody, resetPasswordBody } from "shared";
+import {
+    completeSignupBody,
+    emailBody,
+    loginBody,
+    registerBody,
+    resetPasswordBody,
+    updateProfileBody,
+} from "shared";
 
 import { config } from "../../config/index.js";
 import { authenticated, readSessionToken, requireAuth } from "./auth.middleware.js";
@@ -13,6 +20,7 @@ import {
     requestPasswordReset,
     resendSignupLink,
     resetPassword,
+    updateProfile,
 } from "./auth.service.js";
 import {
     loginRateLimiter,
@@ -103,6 +111,14 @@ authRouter.post("/logout", async (req, res) => {
 authRouter.get("/me", requireAuth, async (req, res) => {
     const { userId } = authenticated(req);
     const user = await getCurrentUser(userId);
+
+    res.status(200).json({ user });
+});
+
+authRouter.patch("/me", requireAuth, async (req, res) => {
+    const { userId } = authenticated(req);
+    const { name } = updateProfileBody.parse(req.body);
+    const user = await updateProfile(userId, name);
 
     res.status(200).json({ user });
 });

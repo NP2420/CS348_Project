@@ -21,6 +21,7 @@ const PATHS = {
     columns: "M4 5h16v14H4zM9.5 5v14M14.5 5v14",
     mail: "M4 6h16v12H4zM4 7l8 6 8-6",
     alert: "M12 3.5l9 16H3zM12 10v4M12 17h.01",
+    user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0",
 } as const;
 
 export type IconName = keyof typeof PATHS;

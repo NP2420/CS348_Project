@@ -11,6 +11,7 @@ import LoginPage from "./pages/LoginPage.js";
 import RegisterPage from "./pages/RegisterPage.js";
 import ReportPage from "./pages/ReportPage.js";
 import ResetPasswordPage from "./pages/ResetPasswordPage.js";
+import SettingsPage from "./pages/SettingsPage.js";
 import TasksPage from "./pages/TasksPage.js";
 
 function App() {
@@ -34,6 +35,7 @@ function App() {
                     <Route path="/" element={<Navigate to="/tasks" replace />} />
                     <Route path="/tasks" element={<TasksPage />} />
                     <Route path="/report" element={<ReportPage />} />
+                    <Route path="/settings" element={<SettingsPage />} />
                 </Route>
             </Route>
 

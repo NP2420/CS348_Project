@@ -2,7 +2,7 @@ import { useState } from "react";
 import { passwordField } from "shared";
 
 import type { ApiError } from "../../api/client.js";
-import ServerError from "./ServerError.js";
+import ServerError from "../ui/ServerError.js";
 
 type ChoosePasswordFormProps = {
     submitLabel: string;

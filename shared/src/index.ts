@@ -11,6 +11,7 @@ export {
     registerBody,
     resetPasswordBody,
     TERMS_VERSION,
+    updateProfileBody,
 } from "./schemas/auth.schema.js";
 
 export type {
@@ -21,6 +22,7 @@ export type {
     PublicUserDto,
     RegisterBody,
     ResetPasswordBody,
+    UpdateProfileBody,
 } from "./schemas/auth.schema.js";
 
 export { errorResponse } from "./schemas/errors.schema.js";

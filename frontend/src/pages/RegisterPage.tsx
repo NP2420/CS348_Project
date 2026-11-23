@@ -4,7 +4,7 @@ import { registerBody } from "shared";
 
 import AuthLayout from "../components/auth/AuthLayout.js";
 import ResendSignupLink from "../components/auth/ResendSignupLink.js";
-import ServerError from "../components/auth/ServerError.js";
+import ServerError from "../components/ui/ServerError.js";
 import { useRegister } from "../hooks/auth/useAuth.js";
 
 // A new tab keeps what's been typed into the form.

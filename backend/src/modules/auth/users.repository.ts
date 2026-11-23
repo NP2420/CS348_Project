@@ -83,6 +83,24 @@ export async function findUserById(
     return result.rows[0] ?? null;
 }
 
+export async function updateDisplayName(
+    userId: string,
+    name: string,
+    db: Executor = pool,
+): Promise<PublicUser | null> {
+    const result = await db.query<PublicUser>(
+        `
+        UPDATE users
+        SET display_name = $2
+        WHERE id = $1
+        RETURNING ${PUBLIC_USER_COLUMNS}
+        `,
+        [userId, name],
+    );
+
+    return result.rows[0] ?? null;
+}
+
 // Signing up again before finishing keeps the account but takes the newer name and records the
 // new acceptance of the Terms.
 export async function updateUnfinishedSignup(

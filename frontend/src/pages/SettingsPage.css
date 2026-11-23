@@ -1,0 +1,20 @@
+.settings {
+    max-width: 640px;
+}
+
+.settings-section form {
+    display: grid;
+    gap: 16px;
+}
+
+.settings-row {
+    display: grid;
+    gap: 6px;
+    font-size: 0.95rem;
+}
+
+.settings-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+}

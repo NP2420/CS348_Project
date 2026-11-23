@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { useCurrentUser, useLogout } from "../../hooks/auth/useAuth.js";
 import { TaskDraftsProvider } from "../tasks/TaskDraftsProvider.js";
+import Icon from "../ui/Icon.js";
 import Logo from "../ui/Logo.js";
 import "./AppLayout.css";
 
@@ -34,7 +35,12 @@ function AppLayout() {
                     </nav>
 
                     <div className="header-user">
-                        {data && <span className="muted">{data.user.name}</span>}
+                        <NavLink to="/settings" className="header-account" title="Settings">
+                            <Icon name="user" />
+                            <span className="header-account-name">
+                                {data?.user.name ?? "Settings"}
+                            </span>
+                        </NavLink>
                         <button type="button" onClick={handleLogout} disabled={logout.isPending}>
                             {logout.isPending ? "Signing out..." : "Sign out"}
                         </button>

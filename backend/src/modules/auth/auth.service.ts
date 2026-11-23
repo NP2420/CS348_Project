@@ -23,6 +23,7 @@ import {
     findUserByEmail,
     findUserById,
     replacePassword,
+    updateDisplayName,
     updateUnfinishedSignup,
 } from "./users.repository.js";
 
@@ -278,6 +279,16 @@ export async function logoutUser(sessionToken: string): Promise<void> {
 
 export async function getCurrentUser(userId: string): Promise<PublicUser> {
     const user = await findUserById(userId);
+
+    if (!user) {
+        throw new UnauthorizedError("Not authenticated");
+    }
+
+    return user;
+}
+
+export async function updateProfile(userId: string, name: string): Promise<PublicUser> {
+    const user = await updateDisplayName(userId, name);
 
     if (!user) {
         throw new UnauthorizedError("Not authenticated");

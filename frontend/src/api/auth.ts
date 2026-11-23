@@ -5,6 +5,7 @@ import {
     type LoginBody,
     type RegisterBody,
     type ResetPasswordBody,
+    type UpdateProfileBody,
 } from "shared";
 import { z } from "zod";
 
@@ -62,6 +63,13 @@ export async function logout() {
 
 export async function fetchCurrentUser() {
     return apiFetch("/auth/me", authResponse);
+}
+
+export async function updateProfile(input: UpdateProfileBody) {
+    return apiFetch("/auth/me", authResponse, {
+        method: "PATCH",
+        body: input,
+    });
 }
 
 export async function deleteAccount() {

@@ -10,6 +10,7 @@ import {
     register,
     resendSignupLink,
     resetPassword,
+    updateProfile,
 } from "../../api/auth.js";
 import type { ApiError } from "../../api/client.js";
 
@@ -106,6 +107,21 @@ export function useLogout() {
             // Remove every cached query (tasks, reports, categories), not only the
             // user, so the next person to sign in on this tab never sees this data.
             queryClient.clear();
+        },
+    });
+}
+
+export function useUpdateProfile() {
+    const queryClient = useQueryClient();
+
+    return useMutation<
+        Awaited<ReturnType<typeof updateProfile>>,
+        ApiError,
+        Parameters<typeof updateProfile>[0]
+    >({
+        mutationFn: updateProfile,
+        onSuccess: (data) => {
+            queryClient.setQueryData(AUTH_QUERY_KEY, data);
         },
     });
 }

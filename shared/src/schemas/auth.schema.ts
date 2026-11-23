@@ -89,6 +89,13 @@ export const resetPasswordBody = z.object({
 
 export type ResetPasswordBody = z.infer<typeof resetPasswordBody>;
 
+// PATCH /api/auth/me.
+export const updateProfileBody = z.object({
+    name: nameField,
+});
+
+export type UpdateProfileBody = z.infer<typeof updateProfileBody>;
+
 // The signed-in user; never includes the password hash.
 export const publicUser = z.object({
     userId: z.uuid(),

@@ -5,7 +5,7 @@ function ServerError({ error }: { error: ApiError }) {
     const fieldMessages = error.fieldErrors ? Object.values(error.fieldErrors).flat() : [];
 
     return (
-        <div role="alert">
+        <div className="form-errors" role="alert">
             {fieldMessages.length > 0 ? (
                 fieldMessages.map((message) => <p key={message}>{message}</p>)
             ) : (

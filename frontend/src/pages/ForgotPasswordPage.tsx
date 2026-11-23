@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { emailBody } from "shared";
 
 import AuthLayout from "../components/auth/AuthLayout.js";
-import ServerError from "../components/auth/ServerError.js";
+import ServerError from "../components/ui/ServerError.js";
 import { useForgotPassword } from "../hooks/auth/useAuth.js";
 
 function ForgotPasswordPage() {
