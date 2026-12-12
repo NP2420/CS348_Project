@@ -4,7 +4,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict QA6nMKdgM7hRBry26BBOUlC1yvG19eNpEbiYcLg8cmq7Y7yVisQ4IsSv5tIfwgX
+\restrict FVeU48sEijbP0M2TMn06SPEn166bRnjqCNeLShbvkre9lUuUlzi5y2BtbDGAytU
 
 -- Dumped from database version 17.11 (Debian 17.11-1.pgdg13+2)
 -- Dumped by pg_dump version 17.11 (Debian 17.11-1.pgdg13+2)
@@ -255,10 +255,10 @@ CREATE UNIQUE INDEX categories_user_name_key ON public.categories USING btree (u
 
 
 --
--- Name: sessions_active_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: sessions_expires_at_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX sessions_active_idx ON public.sessions USING btree (expires_at) WHERE (revoked_at IS NULL);
+CREATE INDEX sessions_expires_at_idx ON public.sessions USING btree (expires_at);
 
 
 --
@@ -266,6 +266,20 @@ CREATE INDEX sessions_active_idx ON public.sessions USING btree (expires_at) WHE
 --
 
 CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id);
+
+
+--
+-- Name: tasks_category_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX tasks_category_user_idx ON public.tasks USING btree (category_id, user_id);
+
+
+--
+-- Name: tasks_user_due_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX tasks_user_due_idx ON public.tasks USING btree (user_id, due_at, priority DESC, created_at);
 
 
 --
@@ -326,5 +340,5 @@ ALTER TABLE ONLY public.tasks
 -- PostgreSQL database dump complete
 --
 
-\unrestrict QA6nMKdgM7hRBry26BBOUlC1yvG19eNpEbiYcLg8cmq7Y7yVisQ4IsSv5tIfwgX
+\unrestrict FVeU48sEijbP0M2TMn06SPEn166bRnjqCNeLShbvkre9lUuUlzi5y2BtbDGAytU
 

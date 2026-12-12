@@ -65,8 +65,3 @@ than one server.
   check (today's `/api/health`) that does.
 - **Graceful shutdown on fatal errors:** route uncaught exceptions through the normal shutdown
   instead of exiting immediately.
-
-## Database
-
-- **Sessions index:** `sessions_active_idx` serves neither the session lookup nor the
-  expired-session cleanup; replace it with an index on `expires_at` if cleanup gets slow.

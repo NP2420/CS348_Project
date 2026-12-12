@@ -83,6 +83,7 @@ Log in as `alice@example.com` / `seed-password-123`.
 | `npm run db:migrate` / `db:rollback` | Apply / undo migrations                                       |
 | `npm run db:new -- name`             | Create a new migration file                                   |
 | `npm run db:seed`                    | Replace all data with the demo data                           |
+| `npm run db:seed:bulk`               | Add 2,000 extra users and 200,000 tasks, for `EXPLAIN` demos  |
 | `npm run db:reset`                   | Delete the database volume and rebuild from scratch           |
 | `npm run db:schema:dump`             | Regenerate `db/schema.sql`                                    |
 

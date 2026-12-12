@@ -27,6 +27,7 @@
         "db:new": "dbmate new",
         "db:schema:dump": "tsx --env-file=.env db/scripts/dump-schema.ts",
         "db:seed": "tsx --env-file=.env db/seeds/generate.ts",
+        "db:seed:bulk": "tsx --env-file=.env db/seeds/bulk.ts",
         "db:reset": "docker compose down -v && npm run db:up && npm run db:migrate && npm run db:schema:dump && npm run db:seed",
         "db:test:migrate": "dbmate --env-file .env.test --no-dump-schema up",
         "test": "npm run db:test:migrate && npm run test -w backend",
